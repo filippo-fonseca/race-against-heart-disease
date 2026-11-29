@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Race Against Heart Disease · Flyer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=block" rel="stylesheet" />
+<style>
+  /* US Letter, full bleed. Print at 100% / "Actual size". */
+  @page { size: 8.5in 11in; margin: 0; }
+
+  :root {
+    --ink: #141414;
+    --ink-soft: #4a4a4a;
+    --ink-faint: #737373;
+    --rule: rgba(20, 20, 20, 0.12);
+    --red: #d8121f;
+    --red-deep: #a40d18;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 8.5in;
+    height: 11in;
+    background: #fff;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  body {
+    color: var(--ink);
+    font-family: "EB Garamond", Georgia, serif;
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: "liga", "kern";
+  }
+
+  .page {
+    position: relative;
+    width: 8.5in;
+    height: 11in;
+    overflow: hidden;
+    padding: 0.5in 0.6in 0.42in;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  /* The site's dot grid, a touch lighter for paper. */
+  .dots {
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(20, 20, 20, 0.16) 0.9px, transparent 1.2px);
+    background-size: 0.2in 0.2in;
+    background-position: 0.1in 0.1in;
+    z-index: 0;
+  }
+
+  /* The hero glow: blue left, pink middle, orange right. */
+  .glow {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background:
+      radial-gradient(38% 22% at 18% 24%, rgba(120, 180, 255, 0.42), transparent 70%),
+      radial-gradient(34% 22% at 52% 32%, rgba(255, 120, 150, 0.30), transparent 72%),
+      radial-gradient(36% 22% at 86% 22%, rgba(255, 170, 110, 0.36), transparent 70%),
+      radial-gradient(50% 18% at 50% 96%, rgba(255, 130, 150, 0.16), transparent 75%);
+    filter: blur(6px);
+  }
+
+  .page > *:not(.dots):not(.glow) { position: relative; z-index: 2; flex-shrink: 0; }
+
+  .label {
+    font-family: "Courier Prime", "Courier New", monospace;
+    font-size: 9.5pt;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+
+  /* ---------- Masthead ---------- */
+  .mark { width: 0.56in; height: 0.56in; color: var(--red); }
+  .brand {
+    margin-top: 0.06in;
+    font-size: 16pt;
+    letter-spacing: -0.01em;
+  }
+  .brand + .label { margin-top: 0.05in; }
+
+  /* ---------- Headline ---------- */
+  h1 {
+    margin-top: 0.24in;
+    font-weight: 500;
+    font-size: 43pt;
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+  }
+  h1 em {
+    color: var(--red);
+    font-style: italic;
+    font-weight: 400;
+  }
+  .lede {
+    margin-top: 0.16in;
+    max-width: 6.3in;
+    font-size: 14.5pt;
+    line-height: 1.32;
+    color: var(--ink-soft);
+  }
+  .lede b { color: var(--ink); font-weight: 600; }
+
+  /* ---------- Race legs ---------- */
+  .legs {
+    margin-top: 0.24in;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr auto 1fr auto 1.15fr;
+    align-items: center;
+    width: 6.4in;
+    padding: 0.12in 0.1in;
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+  }
+  .leg .n {
+    font-family: "Courier Prime", monospace;
+    font-size: 23pt;
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+  .leg .u { margin-top: 0.06in; font-size: 8pt; }
+  .op {
+    font-family: "Courier Prime", monospace;
+    font-size: 16pt;
+    color: var(--ink-faint);
+    padding: 0 0.04in;
+  }
+  .leg.total .n { color: var(--red); font-weight: 700; }
+  .leg.total .u { color: var(--red); }
+
+  /* ---------- Author card ---------- */
+  .card {
+    margin-top: 0.2in;
+    display: flex;
+    align-items: center;
+    gap: 0.18in;
+    padding: 0.1in 0.3in 0.1in 0.1in;
+    background: #fff;
+    border-radius: 999px;
+    box-shadow:
+      0 0 0 1px rgba(20, 20, 20, 0.07),
+      0 2px 4px rgba(20, 20, 20, 0.05),
+      0 10px 26px rgba(20, 20, 20, 0.08);
+    text-align: left;
+  }
+  .card img {
+    width: 0.8in;
+    height: 0.8in;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+  .card .name { font-size: 16pt; font-weight: 600; line-height: 1.1; }
+  .card .name span { font-weight: 400; color: var(--ink-soft); }
+  .card .role {
+    margin-top: 0.03in;
+    font-style: italic;
+    font-size: 12.5pt;
+    color: var(--ink-soft);
+  }
+  .card .label { margin-top: 0.06in; font-size: 8pt; }
+
+  /* ---------- Why (stat) ---------- */
+  .why {
+    margin-top: 0.2in;
+    margin-bottom: 0.2in;
+    max-width: 6.9in;
+    font-size: 13pt;
+    line-height: 1.34;
+  }
+  .why .big {
+    font-family: "Courier Prime", monospace;
+    color: var(--red);
+    font-weight: 700;
+    letter-spacing: -0.06em;
+  }
+  .why cite {
+    display: block;
+    margin-top: 0.04in;
+    font-style: normal;
+    font-size: 7.5pt;
+  }
+
+  /* ---------- Scan block ---------- */
+  .scan {
+    margin-top: auto;
+    width: 100%;
+    margin-bottom: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.36in;
+    padding: 0.22in 0.3in;
+    background: #fff;
+    border-radius: 0.22in;
+    box-shadow:
+      0 0 0 1px rgba(20, 20, 20, 0.07),
+      0 2px 4px rgba(20, 20, 20, 0.04),
+      0 14px 34px rgba(20, 20, 20, 0.08);
+    text-align: left;
+  }
+  .qr {
+    position: relative;
+    flex: none;
+    width: 2in;
+    height: 2in;
+  }
+  .qr img { display: block; width: 100%; height: 100%; }
+  /* White pad + mark over the centre. Error correction H recovers up to 30%; this covers ~4.5%. */
+  .qr .pad {
+    position: absolute;
+    left: 50%; top: 50%;
+    width: 21.2%; height: 21.2%;
+    transform: translate(-50%, -50%);
+    background: #fff;
+    border-radius: 18%;
+    display: grid;
+    place-items: center;
+  }
+  .qr .pad svg { width: 82%; height: 82%; color: var(--red); }
+
+  .scan .label.red { color: var(--red); }
+  .scan h2 {
+    margin-top: 0.06in;
+    font-weight: 500;
+    font-size: 23pt;
+    line-height: 1.08;
+    letter-spacing: -0.015em;
+  }
+  .scan ul {
+    list-style: none;
+    margin-top: 0.1in;
+    font-size: 12.5pt;
+    line-height: 1.45;
+    color: var(--ink-soft);
+  }
+  .scan li::before {
+    content: "";
+    display: inline-block;
+    width: 0.07in; height: 0.07in;
+    margin: 0 0.1in 0.02in 0;
+    border-radius: 50%;
+    background: var(--red);
+  }
+  .url {
+    margin-top: 0.12in;
+    font-family: "Courier Prime", monospace;
+    font-weight: 700;
+    font-size: 14pt;
+    letter-spacing: 0.01em;
+    color: var(--ink);
+  }
+
+  /* ---------- Footer ---------- */
+  .foot {
+    margin-top: 0.18in;
+    font-size: 8pt;
+    letter-spacing: 0.14em;
+    color: var(--ink-faint);
+  }
+</style>
+</head>
+<body>
+  <div class="page">
+    <div class="dots"></div>
+    <div class="glow"></div>
+
+    <svg class="mark" viewBox="0 0 64 64" aria-hidden="true">
+      <path fill="currentColor" fill-rule="evenodd" d="M32 58C32 58 6 41.5 6 24.5C6 15 13.2 8 21.5 8C26.2 8 30 10.8 32 14.6C34 10.8 37.8 8 42.5 8C50.8 8 58 15 58 24.5C58 41.5 32 58 32 58Z M19 17H26.5L32 25.5L37.5 17H45L35.5 31V48H28.5V31Z" />
+    </svg>
+    <div class="brand">Race Against Heart Disease</div>
+    <div class="label">IRONMAN 70.3 Texas · Galveston, TX · April 4, 2027</div>
+
+    <h1>I&rsquo;m racing 70.3 miles<br />to help fight <em>heart disease<br />in youth.</em></h1>
+
+    <p class="lede">
+      This April I&rsquo;m racing <b>IRONMAN 70.3 Texas</b> with <b>Team IMF</b>.
+      Every dollar raised goes to <b>The IRONMAN Foundation</b>, which helps kids
+      build the habit that protects a heart for life: moving every day.
+    </p>
+
+    <div class="legs" aria-label="1.2 mile swim, 56 mile bike, 13.1 mile run: 70.3 miles">
+      <div class="leg"><div class="n">1.2</div><div class="label u">mi swim</div></div>
+      <div class="op">+</div>
+      <div class="leg"><div class="n">56</div><div class="label u">mi bike</div></div>
+      <div class="op">+</div>
+      <div class="leg"><div class="n">13.1</div><div class="label u">mi run</div></div>
+      <div class="op">=</div>
+      <div class="leg total"><div class="n">70.3</div><div class="label u">miles, one day</div></div>
+    </div>
+
+    <div class="card">
+      <img src="../../public/filippo.jpg" alt="Filippo Fonseca running" />
+      <div>
+        <div class="name">Filippo Fonseca <span>· Yale &rsquo;28</span></div>
+        <div class="role">Cardiovascular and Biomechanics Engineer / Researcher</div>
+        <div class="label">MechE + EECS · Yale University</div>
+      </div>
+    </div>
+
+    <p class="why">
+      Only <span class="big">1 in 4</span> American kids get the recommended hour of
+      daily movement. Heart disease is the world&rsquo;s leading killer, and the habits
+      that prevent it start young.
+      <cite class="label">Source: CDC</cite>
+    </p>
+
+    <div class="scan">
+      <div class="qr">
+        <img src="qr.svg" alt="QR code linking to againstheartdisease.xyz" />
+        <div class="pad">
+          <svg viewBox="0 0 64 64" aria-hidden="true">
+            <path fill="currentColor" fill-rule="evenodd" d="M32 58C32 58 6 41.5 6 24.5C6 15 13.2 8 21.5 8C26.2 8 30 10.8 32 14.6C34 10.8 37.8 8 42.5 8C50.8 8 58 15 58 24.5C58 41.5 32 58 32 58Z M19 17H26.5L32 25.5L37.5 17H45L35.5 31V48H28.5V31Z" />
+          </svg>
+        </div>
+      </div>
+      <div>
+        <div class="label red">Scan me</div>
+        <h2>Back a Yalie&rsquo;s race for <em style="color:var(--red)">young hearts.</em></h2>
+        <ul>
+          <li>Read the open letter</li>
+          <li>Follow every training session, live</li>
+          <li>Donate through Team IMF</li>
+        </ul>
+        <div class="url">againstheartdisease.xyz</div>
+      </div>
+    </div>
+
+    <div class="label foot">Team IMF · 100% to The IRONMAN Foundation · Here&rsquo;s to doing hard things</div>
+  </div>
+</body>
+</html>
