@@ -34,7 +34,7 @@
 
   .body {
     margin-top: 0.2in;
-    display: grid; grid-template-columns: 1fr 2.45in; gap: 0.32in;
+    display: grid; grid-template-columns: 1fr 2.1in; gap: 0.3in;
   }
   .story { font-size: 13pt; line-height: 1.37; }
   .story p + p { margin-top: 0.11in; }
@@ -45,18 +45,17 @@
 
   .cards { position: relative; margin-bottom: 0.3in; }
   .cards figure {
-    position: absolute; width: 1.78in;
+    position: absolute; width: 2.3in;
     background: var(--paper); padding: 0.07in 0.07in 0;
     outline: 1pt solid var(--ink);
   }
-  .cards figure:nth-child(1) { left: 0; top: 0.06in; transform: rotate(-3deg); }
-  .cards figure:nth-child(1) figcaption { text-align: left; padding-left: 0.04in; }
-  .cards figure:nth-child(2) { right: 0; bottom: 0.08in; transform: rotate(3deg); }
+  .cards figure:nth-child(1) { right: -0.18in; top: -0.04in; transform: rotate(2.5deg); }
+  
+  .cards figure:nth-child(2) { right: -0.06in; bottom: -0.22in; transform: rotate(-3deg); }
   .cards img {
-    display: block; width: 100%; height: 1.95in; object-fit: cover; object-position: 50% 26%;
-    filter: grayscale(1) contrast(1.1);
+    display: block; width: 100%; height: 2.05in; object-fit: cover; object-position: 50% 22%;
   }
-  .cards figcaption { font-family: Caveat, cursive; font-weight: 600; font-size: 17pt; line-height: 1; text-align: center; padding: 0.05in 0 0.06in; }
+  .cards figcaption { font-family: Caveat, cursive; font-weight: 600; font-size: 16pt; line-height: 1; text-align: center; padding: 0.06in 0 0.07in; white-space: nowrap; }
 
   .ask {
     margin-top: 0.24in;
@@ -91,14 +90,14 @@
       <div class="story">
         <p>Heart disease is the world&rsquo;s leading killer. What hurts me most is how much of it is preventable through an active lifestyle. If my cardiovascular research has taught me anything, it&rsquo;s that prevention starts young: kids who move every day tend to keep moving for life. Yet only <b>1&nbsp;in&nbsp;4</b> American kids get the hour a day they need, and by 2050, <b>6&nbsp;in&nbsp;10</b> American adults are projected to live with heart disease or high blood pressure. That hurts everyone: them, their families, and a healthcare system already stretched thin.</p>
         <p><b>On April 4, I&rsquo;m racing IRONMAN 70.3 Texas with Team IMF to fundraise for The IRONMAN Foundation.</b> The Foundation gives back to the communities that host IRONMAN races, through programs like Bikes For Kids, which puts bikes and helmets in the hands of kids who need them, and swim scholarships for young swimmers.</p>
-        <p>As for me: I&rsquo;m a pretty good runner (half marathon PR: 1:23), a solid biker, and a terrible swimmer (I&rsquo;m working on it!). I train every day, because every dollar raised goes to The IRONMAN Foundation.</p>
+        <p>As for me: I&rsquo;m a pretty good runner (half marathon PR:&nbsp;1:23), a solid biker, and a terrible swimmer (I&rsquo;m working on it!). I train every day, because every dollar raised goes to The IRONMAN Foundation.</p>
       </div>
       <div class="sig"><span class="hand">Filippo</span><span class="name">Filippo Fonseca, Davenport &rsquo;28</span></div>
     </div>
     <div class="cards">
       <figure>
         <img src="{{runner}}" alt="Filippo Fonseca running a half marathon" />
-        <figcaption>1:23 half PR</figcaption>
+        <figcaption>1:23 half PR (10/2025)</figcaption>
       </figure>
       <figure>
         <img src="{{bike}}" alt="Filippo training on an indoor bike" />
