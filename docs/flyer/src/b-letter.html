@@ -15,7 +15,7 @@
   html, body { width: 8.5in; height: 11in; background: var(--paper); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   body { color: var(--ink); font-family: Newsreader, Georgia, serif; font-optical-sizing: auto; }
 
-  .page { width: 8.5in; height: 11in; padding: 0.38in 0.55in 0.36in; display: flex; flex-direction: column; }
+  .page { width: 8.5in; height: 11in; padding: 0.34in 0.55in 0.4in; display: flex; flex-direction: column; }
 
   .top {
     display: flex; align-items: center; justify-content: space-between;
@@ -30,12 +30,14 @@
   }
   h1 strong { font-weight: 800; color: var(--red); }
   h1 b { font-weight: 800; }
+  /* Official wordmark in place of the word, as on the site: letters sit on the baseline at about cap height. */
+  h1 .im { display: inline-block; height: 1.08em; width: auto; vertical-align: baseline; margin: -0.3em 0.02em 0; }
   u { text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 0.07em; text-underline-offset: 0.3em; text-decoration-skip-ink: none; }
   .kicker { margin-top: 0.08in; font-style: italic; font-weight: 500; font-size: 23pt; }
   .kicker u { font-weight: 800; }
 
   .body {
-    margin-top: 0.15in;
+    margin-top: 0.12in;
     display: grid; grid-template-columns: 1fr 2.1in; gap: 0.3in;
   }
   .story { font-size: 13pt; line-height: 1.32; }
@@ -61,17 +63,17 @@
   .cards figcaption { font-family: Caveat, cursive; font-weight: 600; font-size: 16pt; line-height: 1; text-align: center; padding: 0.06in 0 0.07in; white-space: nowrap; }
 
   .ask {
-    margin-top: 0.16in;
+    margin-top: 0.13in;
     display: grid; grid-template-columns: 1.8in 1fr; gap: 0.26in; align-items: center;
-    padding-top: 0.16in;
+    padding-top: 0.14in;
     border-top: 1.5pt solid var(--ink);
   }
   .ask img { display: block; width: 1.8in; height: 1.8in; margin-left: -0.1in; }
-  .ask h2 { font-weight: 700; font-size: 27pt; line-height: 1.22; letter-spacing: -0.01em; }
+  .ask h2 { font-weight: 700; font-size: 27pt; line-height: 1.13; letter-spacing: -0.01em; }
   .ask h2 strong { color: var(--red); font-weight: 800; }
   .ask h2 .emoji { font-family: "Apple Color Emoji", "Noto Color Emoji", sans-serif; font-size: 0.92em; }
-  .ask p { margin-top: 0.09in; font-size: 13.5pt; line-height: 1.3; }
-  .ask .url { margin-top: 0.09in; font-family: "Libre Franklin", sans-serif; font-weight: 800; font-size: 15pt; }
+  .ask p { margin-top: 0.07in; font-size: 13.5pt; line-height: 1.3; }
+  .ask .url { margin-top: 0.07in; font-family: "Libre Franklin", sans-serif; font-weight: 800; font-size: 15pt; }
   .ask .url .lbl { font-weight: 600; }
   .ask .src { margin-top: 0.05in; font-family: "Libre Franklin", sans-serif; font-weight: 500; font-size: 9.5pt; }
 
@@ -87,7 +89,7 @@
     <span>IRONMAN 70.3 Texas &middot; April 4, 2027</span>
   </header>
 
-  <h1>I&rsquo;m racing an <b>IRONMAN</b> to help<br />fight <strong>heart disease in kids.</strong></h1>
+  <h1>I&rsquo;m racing an <img class="im" src="{{ironman}}" alt="IRONMAN" /> to help<br />fight <strong>heart disease in kids.</strong></h1>
   <p class="kicker">And I <u>need your help</u>.</p>
 
   <section class="body">
@@ -112,9 +114,9 @@
   </section>
 
   <section class="ask">
-    <img src="{{qr}}" alt="QR code: donate on Filippo&rsquo;s IRONMAN Foundation page" />
+    <img src="{{qr}}" alt="QR code: Filippo&rsquo;s Team IMF page at The IRONMAN Foundation" />
     <div>
-      <h2>Help a fellow Yalie<br /><strong>save young hearts.</strong> <span class="emoji" role="img" aria-label="anatomical heart">&#x1FAC0;</span></h2>
+      <h2>Help a fellow Yalie<br /><strong>save young hearts!</strong> <span class="emoji" role="img" aria-label="anatomical heart">&#x1FAC0;</span></h2>
       <p>Scan to donate on my IRONMAN Foundation page :). It would mean the world to me and to the kids The IRONMAN Foundation supports.</p>
       <div class="url"><span class="lbl">Follow every training sesh:</span> againstheartdisease.xyz</div>
       <div class="src">Sources: CDC; American Heart Association, 2024.</div>
