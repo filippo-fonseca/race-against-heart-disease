@@ -30,6 +30,8 @@
   }
   h1 strong { font-weight: 800; color: var(--red); }
   h1 b { font-weight: 800; }
+  /* Official wordmark in place of the word, as on the site: letters sit on the baseline at about cap height. */
+  h1 .im { display: inline-block; height: 1.08em; width: auto; vertical-align: baseline; margin: 0 0.02em; }
   u { text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 0.07em; text-underline-offset: 0.3em; text-decoration-skip-ink: none; }
   .kicker { margin-top: 0.08in; font-style: italic; font-weight: 500; font-size: 23pt; }
   .kicker u { font-weight: 800; }
@@ -87,7 +89,7 @@
     <span>IRONMAN 70.3 Texas &middot; April 4, 2027</span>
   </header>
 
-  <h1>I&rsquo;m racing an <b>IRONMAN</b> to help<br />fight <strong>heart disease in kids.</strong></h1>
+  <h1>I&rsquo;m racing an <img class="im" src="{{ironman}}" alt="IRONMAN" /> to help<br />fight <strong>heart disease in kids.</strong></h1>
   <p class="kicker">And I <u>need your help</u>.</p>
 
   <section class="body">
