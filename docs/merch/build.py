@@ -18,6 +18,9 @@ below are real print dimensions. For each colorway the script writes:
 import importlib.util
 import math
 import pathlib
+import re
+import struct
+import zlib
 
 HERE = pathlib.Path(__file__).resolve().parent
 DIST = HERE / "dist"
@@ -37,14 +40,27 @@ SERIF = "font-family=\"'EB Garamond', serif\""
 MONO = "font-family=\"'Courier Prime', monospace\""
 HAND = "font-family=\"Caveat, cursive\""
 
-# ink: the main print color. accent: the heart and highlights. Paper prints in
-# one ink (accent == ink); Night prints in two.
+# ink: type and lines. accent: the heart and highlights. logo: the IRONMAN
+# letters (its M-Dot always prints in accent).
 COLORWAYS = {
-    "paper": dict(name="Paper", note="White tee<br>1 ink", shirt="#f5f3ee", ink="#d8121f", accent="#d8121f",
-                  line="#b9b4aa", shade="#e4e0d7"),
-    "night": dict(name="Night", note="Black tee<br>2 inks", shirt="#1d1d1f", ink="#f2eee5", accent="#e3242f",
-                  line="#000000", shade="#121213"),
+    "paper": dict(name="Paper", note="White tee<br>2 inks", inks="red, black", shirt="#f5f3ee",
+                  ink="#d8121f", accent="#d8121f", logo="#141414", line="#b9b4aa", shade="#e4e0d7"),
+    "night": dict(name="Night", note="Black tee<br>2 inks", inks="white, red", shirt="#1d1d1f",
+                  ink="#f2eee5", accent="#e3242f", logo="#f2eee5", line="#000000", shade="#121213"),
 }
+
+# IRONMAN wordmark, traced to vector from public/ironman-logo.png so it stays
+# sharp at back-print size. Letters and M-Dot are separate groups for recoloring.
+_LOGO = (HERE / "assets" / "ironman.svg").read_text()
+LOGO_W, LOGO_H = map(float, re.search(r'viewBox="0 0 (\S+) (\S+)"', _LOGO).groups())
+LOGO_BODY = re.search(r"<svg[^>]*>(.*)</svg>", _LOGO, re.S).group(1)
+LOGO_LETTER_TOP = 0.36  # the letters start 36% down; the M-Dot head fills the rest
+
+
+def ironman(c, x, y, w):
+    """The IRONMAN wordmark, w wide, top-left at (x, y)."""
+    body = LOGO_BODY.replace('fill="#111"', f'fill="{c["logo"]}"').replace('fill="#c8102e"', f'fill="{c["accent"]}"')
+    return f'<svg x="{x}" y="{y}" width="{w}" height="{w * LOGO_H / LOGO_W:.2f}" viewBox="0 0 {LOGO_W:g} {LOGO_H:g}">{body}</svg>'
 
 
 def mark(cx, cy, size, fill, rot=0):
@@ -56,8 +72,8 @@ def mark(cx, cy, size, fill, rot=0):
 
 # ---------------------------------------------------------------- prints
 
-def front(c, uid):
-    """Left chest: a postage stamp. Solid ink with the shirt showing through."""
+def stamp(c, uid):
+    """A postage stamp, 280 x 340. Solid ink with the shirt showing through."""
     W, H = 280, 340
     holes, r, pitch = set(), 9.5, 26
     for x0, y0, x1, y1 in [(0, 0, W, 0), (W, 0, W, H), (0, H, W, H), (0, 0, 0, H)]:
@@ -68,24 +84,38 @@ def front(c, uid):
     one_ink = c["accent"] == c["ink"]
     knock = f"""
       <rect x="25" y="25" width="{W - 50}" height="{H - 50}" fill="none" stroke="#000" stroke-width="3.5"/>
-      <g {MONO} font-weight="700" font-size="19" letter-spacing="2">
-        <text x="39" y="61">USA</text><text x="{W - 37}" y="61" text-anchor="end">TX</text>
+      <g {MONO} font-weight="700" font-size="22" letter-spacing="2">
+        <text x="39" y="63">USA</text><text x="{W - 37}" y="63" text-anchor="end">TX</text>
       </g>
       {mark(W / 2, 130, 116, "#000") if one_ink else ""}
       <text x="{W / 2}" y="241" text-anchor="middle" {SERIF} font-weight="500" font-size="72" letter-spacing="-1">70.3</text>
-      <g {MONO} font-weight="700" font-size="15" letter-spacing="1.8" text-anchor="middle">
-        <text x="{W / 2 + 1}" y="275">RACE AGAINST</text><text x="{W / 2 + 1}" y="295">HEART DISEASE</text>
+      <g {MONO} font-weight="700" font-size="20" letter-spacing="1.5" text-anchor="middle">
+        <text x="{W / 2 + 1}" y="275">GALVESTON</text><text x="{W / 2 + 1}" y="298">04 APR 2027</text>
       </g>"""
-    svg = f"""
+    return f"""
     <defs><mask id="{uid}k" maskUnits="userSpaceOnUse" x="-20" y="-20" width="{W + 40}" height="{H + 40}">
       <rect x="0" y="0" width="{W}" height="{H}" fill="#fff"/><g fill="#000">{perf}</g><g fill="#000">{knock}</g>
     </mask></defs>
     <rect x="0" y="0" width="{W}" height="{H}" fill="{c['ink']}" mask="url(#{uid}k)"/>
     {"" if one_ink else mark(W / 2, 130, 116, c["accent"])}"""
-    # Drawn at 2.8 x 3.4 in, printed 15% up so the smallest type is about 7 pt.
-    s = 1.15
-    return round(W * s), round(H * s), f'<g transform="scale({s})">{svg}</g>'
 
+
+def chest_left(c, uid):
+    """Left chest, over the heart: the stamp above the campaign name."""
+    W, H, s = 380, 490, 0.93
+    return W, H, f"""
+    <g transform="translate({(W - 280 * s) / 2:.2f} 0) scale({s})">{stamp(c, uid)}</g>
+    <g {SERIF} font-weight="500" font-size="68" text-anchor="middle" letter-spacing="-0.5">
+      <text x="{W / 2}" y="396" fill="{c['ink']}">Race Against</text>
+      <text x="{W / 2}" y="462" fill="{c['accent']}" font-style="italic">Heart Disease</text>
+    </g>"""
+
+
+def chest_right(c, uid):
+    """Right chest: the IRONMAN wordmark."""
+    W = 400
+    H = round(W * LOGO_H / LOGO_W)
+    return W, H, ironman(c, 0, 0, W)
 
 
 def ecg(x, y):
@@ -97,21 +127,21 @@ def ecg(x, y):
 
 def back(c, uid):
     """Back: postmark, cancellation bars that break into a heartbeat, the race."""
-    W, H = 1100, 1300
+    W, H = 1100, 1440
     ink, acc = c["ink"], c["accent"]
     cx, cy, R1, R2 = 262, 258, 230, 156
     rt = (R1 + R2) / 2
 
     # Ring text, one glyph at a time: Courier is monospaced, so even spacing is honest.
     # The place reads clockwise over the top; the date reads upright along the bottom.
-    top, bottom, step = "GALVESTON, TEXAS", "04 APR 2027", 10.9
+    top, bottom, step = "GALVESTON, TEXAS", "04 APR 2027", 10.0
     ring = []
     for j, ch in enumerate(top):
         a = (j - (len(top) - 1) / 2) * step
-        ring.append(f'<text x="{cx}" y="{cy - rt + 13}" text-anchor="middle" transform="rotate({a:.2f} {cx} {cy})">{ch}</text>')
+        ring.append(f'<text x="{cx}" y="{cy - rt + 15}" text-anchor="middle" transform="rotate({a:.2f} {cx} {cy})">{ch}</text>')
     for j, ch in enumerate(bottom):
         a = ((len(bottom) - 1) / 2 - j) * step
-        ring.append(f'<text x="{cx}" y="{cy + rt + 13}" text-anchor="middle" transform="rotate({a:.2f} {cx} {cy})">{ch}</text>')
+        ring.append(f'<text x="{cx}" y="{cy + rt + 15}" text-anchor="middle" transform="rotate({a:.2f} {cx} {cy})">{ch}</text>')
     ring += [mark(cx - rt, cy, 30, acc), mark(cx + rt, cy, 30, acc)]  # upright hearts between the two lines
 
     # Killer bars, scaled from the site's postmark. The middle bar is a heartbeat.
@@ -124,13 +154,17 @@ def back(c, uid):
     tail = W - 10 - (x0 + seg + bw)
     bars.append(f'<path stroke="{acc}" stroke-linejoin="round" d="M{x0} {cy} c 47 -19, 94 19, {seg} 0 {beat} l {tail:.1f} 0"/>')
 
+    # Race lockup: the wordmark, with 70.3 set to the height of its letters.
+    lw, ltop = 640, 950
+    lh = lw * LOGO_H / LOGO_W
+    base = ltop + lh * 0.99
     svg = f"""
     <g fill="none" stroke="{ink}">
       <circle cx="{cx}" cy="{cy}" r="{R1}" stroke-width="11"/>
       <circle cx="{cx}" cy="{cy}" r="{R2}" stroke-width="6"/>
       <g stroke-width="10" stroke-linecap="round">{''.join(bars)}</g>
     </g>
-    <g fill="{ink}" {MONO} font-weight="700" font-size="40">{''.join(ring)}</g>
+    <g fill="{ink}" {MONO} font-weight="700" font-size="46">{''.join(ring)}</g>
     {mark(cx, cy + 2, 186, acc)}
 
     <g {SERIF} font-weight="500" font-size="172" letter-spacing="-3">
@@ -138,30 +172,38 @@ def back(c, uid):
       <text x="26" y="850" fill="{acc}" font-style="italic">Heart Disease</text>
     </g>
 
-    <g stroke="{ink}" stroke-width="5"><line x1="30" y1="918" x2="{W - 30}" y2="918"/><line x1="30" y1="1152" x2="{W - 30}" y2="1152"/></g>
-    <g fill="{ink}">
-      <g {SERIF} font-weight="500" font-size="150" letter-spacing="-2">
-        <text x="26" y="1062">1.2</text><text x="396" y="1062">56</text><text x="726" y="1062">13.1</text>
-      </g>
-      <g {MONO} font-weight="700" font-size="34" letter-spacing="3">
-        <text x="32" y="1114">MI SWIM</text><text x="402" y="1114">MI BIKE</text><text x="732" y="1114">MI RUN</text>
-      </g>
-      <text x="32" y="1236" {MONO} font-weight="700" font-size="40" letter-spacing="1">againstheartdisease.xyz</text>
-    </g>
-    <text x="{W - 34}" y="1242" text-anchor="end" transform="rotate(-5 {W - 34} 1242)" fill="{acc}" {HAND} font-weight="600" font-size="100">keep moving.</text>"""
+    <g stroke="{ink}" stroke-width="5"><line x1="30" y1="915" x2="{W - 30}" y2="915"/><line x1="30" y1="1222" x2="{W - 30}" y2="1222"/></g>
+    {ironman(c, 30, ltop, lw)}
+    <text x="{W - 30}" y="{base:.1f}" text-anchor="end" fill="{ink}" {SERIF} font-weight="500" font-size="172" letter-spacing="-2">70.3</text>
+    <text x="{W - 30 + 20}" y="{base + 80:.1f}" text-anchor="end" fill="{ink}" {MONO} font-weight="700" font-size="64" letter-spacing="20">TEXAS</text>
+
+    <text x="32" y="1300" fill="{ink}" {MONO} font-weight="700" font-size="54" letter-spacing="1">againstheartdisease.xyz</text>
+    <text x="{W - 34}" y="1378" text-anchor="end" transform="rotate(-4 {W - 34} 1378)" fill="{acc}" {HAND} font-weight="600" font-size="124">keep moving.</text>"""
     return W, H, svg
 
 
-def sleeve(c, uid):
-    """Left sleeve: the three legs, read from shoulder to cuff."""
-    W, H = 220, 1500
+SLEEVE_TYPE = f'{MONO} font-weight="700" font-size="76" letter-spacing="5"'
+
+
+def sleeve_left(c, uid):
+    """Left sleeve: the URL, read from shoulder to cuff, ending in the heart."""
+    W, H = 220, 1420
     return W, H, f"""
-    <text transform="translate(92 40) rotate(90)" fill="{c['ink']}" {MONO} font-weight="700" font-size="58" letter-spacing="5">SWIM 1.2 · BIKE 56 · RUN 13.1</text>
-    {mark(W / 2, 1380, 128, c['accent'])}"""
+    <text transform="translate(94 30) rotate(90)" fill="{c['ink']}" {SLEEVE_TYPE}>againstheartdisease.xyz</text>
+    {mark(W / 2, H - 70, 124, c['accent'])}"""
 
 
-PRINTS = {"front": front, "back": back, "sleeve": sleeve}
-PLACEMENT = {"front": "Left chest", "back": "Upper back", "sleeve": "Left sleeve"}
+def sleeve_right(c, uid):
+    """Right sleeve: the race, mirrored so its letters face the same way as the left."""
+    W, H = 220, 960
+    return W, H, f"""
+    <text transform="translate({W - 88} {H - 30}) rotate(-90)" fill="{c['ink']}" {SLEEVE_TYPE}>IRONMAN 70.3 TEXAS</text>"""
+
+
+PRINTS = {"chest-left": chest_left, "chest-right": chest_right, "back": back,
+          "sleeve-left": sleeve_left, "sleeve-right": sleeve_right}
+PLACEMENT = {"chest-left": "Left chest", "chest-right": "Right chest", "back": "Upper back",
+             "sleeve-left": "Left sleeve", "sleeve-right": "Right sleeve"}
 
 
 # ---------------------------------------------------------------- shirt
@@ -171,6 +213,16 @@ def place(fn, c, uid, x, y, w, rot=0):
     h = w * H / W
     inner = f'<svg x="{-w / 2:.2f}" y="{-h / 2:.2f}" width="{w}" height="{h:.2f}" viewBox="0 0 {W} {H}" overflow="visible">{svg}</svg>'
     return f'<g transform="translate({x} {y}) rotate({rot})">{inner}</g>'
+
+
+def sleeve_on(fn, c, uid, side):
+    """Run a sleeve print down the sleeve's centre line, starting 2.5 in below the shoulder seam.
+    side +1 is the wearer's left sleeve (the viewer's right on the front view)."""
+    W, H, _ = fn(c, uid)
+    w, h = W / 5, H / 5  # 20 units to the inch
+    ux, uy = 0.443 * side, 0.897
+    x, y = 500 + 192 * side + ux * (50 + h / 2), 145 + uy * (50 + h / 2)
+    return place(fn, c, uid, round(x, 1), round(y, 1), w, rot=-26.3 * side)
 
 
 def shirt(view, c, uid):
@@ -195,14 +247,16 @@ def shirt(view, c, uid):
       <path d="M 425 40 {front_neck}" stroke="{ln}" stroke-width="1.4"/>
       <path d="M 411 41 C 432 144, 568 144, 589 41" stroke="{ln}" stroke-width="1.4"/>
       <path d="M 405 42 C 427 152, 573 152, 595 42" stroke="{ln}" stroke-width="1" stroke-dasharray="4 3"/>"""
-        art = (place(front, c, uid + "f", 619, 192, 64)
-               + place(sleeve, c, uid + "s", 790, 336, 44, rot=-26.3))
+        art = (place(chest_left, c, uid + "l", 616, 218, 72)
+               + place(chest_right, c, uid + "r", 384, 186, 80)
+               + sleeve_on(sleeve_left, c, uid + "sl", +1)
+               + sleeve_on(sleeve_right, c, uid + "sr", -1))
     else:
         collar = f"""
       <path d="M 425 40 C 452 60, 548 60, 575 40" stroke="{ln}" stroke-width="1.4"/>
       <path d="M 412 41 C 444 76, 556 76, 588 41" stroke="{ln}" stroke-width="1.4"/>
       <path d="M 320 70 L 425 40 M 575 40 L 680 70" stroke="{ln}" stroke-width="1" stroke-dasharray="4 3"/>"""
-        art = place(back, c, uid + "b", 500, 245, 220)
+        art = place(back, c, uid + "b", 500, 262, 220)
     return f"""
     <svg viewBox="50 0 900 660" xmlns="http://www.w3.org/2000/svg">
       <defs>
@@ -249,10 +303,9 @@ def page(body, w_in, h_in, extra_css=""):
 def mockup():
     rows = []
     for key, c in COLORWAYS.items():
-        inks = "red" if c["ink"] == c["accent"] else "white, red"
         rows.append(f"""
       <section class="row">
-        <div class="cap"><b>{c['name']}</b><span>{c['note']}: {inks}</span></div>
+        <div class="cap"><b>{c['name']}</b><span>{c['note']}: {c['inks']}</span></div>
         <figure>{shirt('front', c, key + 'F')}<figcaption>Front</figcaption></figure>
         <figure>{shirt('back', c, key + 'B')}<figcaption>Back</figcaption></figure>
       </section>""")
@@ -272,8 +325,18 @@ def mockup():
   footer { margin-top: 0.12in; padding-top: 0.1in; border-top: 1px solid #cfccc4; font-size: 9.5pt; letter-spacing: 0.04em; color: #555; }"""
     head = f"""<header><svg viewBox="0 0 64 64"><path d="{MARK}" fill="#d8121f" fill-rule="evenodd"/></svg>
       Race Against Heart Disease<small>Long-sleeve run tee &middot; print artwork</small></header>"""
-    foot = f"<footer>Print sizes: {sizes}. No IRONMAN or M-Dot marks on the garment.</footer>"
+    foot = f"<footer>Print sizes: {sizes}.</footer>"
     return page(head + "".join(rows) + foot, 16, 11.7, css)
+
+
+def set_dpi(png: pathlib.Path, dpi: int) -> None:
+    """Write a pHYs chunk so upload tools read the PNG at its print resolution, not 72 dpi."""
+    data = png.read_bytes()
+    ppm = round(dpi / 0.0254)
+    body = b"pHYs" + struct.pack(">IIB", ppm, ppm, 1)
+    chunk = struct.pack(">I", 9) + body + struct.pack(">I", zlib.crc32(body))
+    ihdr_end = 8 + 4 + 4 + 13 + 4  # signature, then the IHDR chunk
+    png.write_bytes(data[:ihdr_end] + chunk + data[ihdr_end:])
 
 
 def main() -> None:
@@ -296,6 +359,7 @@ def main() -> None:
         scale = dpi / 96
         flyer.chrome(f"--force-device-scale-factor={scale}", f"--window-size={round(w_in * 96)},{round(h_in * 96)}",
                      "--default-background-color=00000000", f"--screenshot={out.with_suffix('.png')}", url)
+        set_dpi(out.with_suffix(".png"), dpi)
         out.unlink()  # the html is a build intermediate; the PDF and PNG are the deliverables
         print("built", stem)
 
