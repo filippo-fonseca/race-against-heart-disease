@@ -249,7 +249,7 @@ def page(body, w_in, h_in, extra_css=""):
 def mockup():
     rows = []
     for key, c in COLORWAYS.items():
-        inks = "red" if c["ink"] == c["accent"] else "off-white, red"
+        inks = "red" if c["ink"] == c["accent"] else "white, red"
         rows.append(f"""
       <section class="row">
         <div class="cap"><b>{c['name']}</b><span>{c['note']}: {inks}</span></div>
@@ -257,7 +257,7 @@ def mockup():
         <figure>{shirt('back', c, key + 'B')}<figcaption>Back</figcaption></figure>
       </section>""")
     sizes = " &nbsp;·&nbsp; ".join(
-        f"{PLACEMENT[k]} {fn(COLORWAYS['paper'], 'x')[0] / 100:g} × {fn(COLORWAYS['paper'], 'x')[1] / 100:g} in"
+        f"{PLACEMENT[k]} {round(fn(COLORWAYS['paper'], 'x')[0] / 100, 1):g} × {round(fn(COLORWAYS['paper'], 'x')[1] / 100, 1):g} in"
         for k, fn in PRINTS.items())
     css = """
   body { background: #ebe9e4; color: #141414; font-family: 'Courier Prime', monospace; padding: 0.42in 0.5in 0.3in; }
