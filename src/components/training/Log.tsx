@@ -26,13 +26,13 @@ export function activityStats(a: Activity): Stat[] {
   const km: Stat | null = a.distanceM > 0 ? { value: fmtKm(a.distanceM, sport), unit: "km", label: "Distance" } : null;
   const pace = fmtPace(a.movingTimeSec, a.distanceM, sport);
   const hr: Stat | null = a.avgHr ? { value: String(Math.round(a.avgHr)), unit: "bpm", label: "Avg HR" } : null;
-  const watts: Stat | null = a.avgWatts ? { value: String(Math.round(a.avgWatts)), unit: "W", label: "Avg power" } : null;
+  // No average power: without a power meter Strava only estimates watts, so the site leaves them out.
 
   let stats: (Stat | null)[];
   if (sport === "swim") stats = [km, time, pace ? { value: pace, unit: "/100m", label: "Pace" } : null, hr];
   else if (sport === "run") stats = [km, time, pace ? { value: pace, unit: "/km", label: "Pace" } : null, hr];
-  else if (sport === "bike") stats = [time, km, watts, hr];
-  else stats = [time, hr, watts];
+  else if (sport === "bike") stats = [time, km, hr];
+  else stats = [time, hr];
   return stats.filter((s): s is Stat => s !== null).slice(0, 4);
 }
 
