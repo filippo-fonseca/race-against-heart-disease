@@ -191,6 +191,11 @@
   box-shadow: var(--raised-small);
 }
 
+.neo .strava-pick:hover:not(:disabled) {
+  background: var(--lit);
+  box-shadow: var(--raised-small);
+}
+
 .neo .neo-add {
   display: grid;
   width: 1.5rem;

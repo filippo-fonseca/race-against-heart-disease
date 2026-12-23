@@ -21,7 +21,7 @@ function Bar({ done, planned }: { done: number; planned: number }) {
 }
 
 function WeekToggle({ week, open, toggle }: { week: number; open: boolean; toggle: () => void }) {
-  const { plan, a, items, shown, readOnly, go, peek } = usePlan();
+  const { plan, a, items, acts, shown, readOnly, go, peek } = usePlan();
   const meta = plan.weeks.find((w) => w.week === week);
   const w = a.weeks[week - 1];
   const now = week === a.week;
@@ -60,7 +60,7 @@ function WeekToggle({ week, open, toggle }: { week: number; open: boolean; toggl
             )}
           </div>
           {weekDates(week).map((date) => {
-            const views = dayViews(items, a, date).filter((v) => shown.has(v.item.sport));
+            const views = dayViews(items, a, acts, date).filter((v) => shown.has(v.item.sport));
             return (
               <div key={date} className="mt-4">
                 <h4 className="flex items-center justify-between">
@@ -76,7 +76,7 @@ function WeekToggle({ week, open, toggle }: { week: number; open: boolean; toggl
                 {views.length ? (
                   <ul>
                     {views.map((v) => (
-                      <ItemCard key={`${v.item.id}-${v.item.version}`} view={v} />
+                      <ItemCard key={`${v.item.id}-${v.item.status}`} view={v} />
                     ))}
                   </ul>
                 ) : (

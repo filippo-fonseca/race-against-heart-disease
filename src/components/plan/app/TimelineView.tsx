@@ -94,7 +94,7 @@ function SportLane({ sport, zoom }: { sport: SportBucket; zoom: Zoom }) {
         {over !== null ? <span className="tl-over" style={{ left: pct(over), width: pct(1) }} /> : null}
         {shown
           ? mine.map(({ item, row }) => {
-              const state = itemState(item, a.done, a.today);
+              const state = itemState(item, a.links, a.today);
               return (
                 <Ev
                   key={item.id}

@@ -3,20 +3,21 @@
 import { useState } from "react";
 import { moveItem, remove, reorder, setItemStatus } from "@/app/plan/actions";
 import { fmtDistance, fmtPlanMin } from "@/lib/plan/describe";
-import { fmtTime } from "@/lib/plan/schedule";
+import { fmtTime, type Recorded } from "@/lib/plan/schedule";
 import type { ItemState } from "@/lib/plan/metrics";
 import type { PlanItem } from "@/lib/plan/types";
 import { SportPill } from "../training/SportPill";
 import { Check, Chevron, dragProps, sizeOf } from "./app/bits";
 import { usePlan } from "./app/context";
 import { ItemForm } from "./ItemForm";
+import { StravaLinks } from "./StravaLinks";
 import { ErrorLine, TextButton, useSave } from "./ui";
 
 export interface ItemView {
   item: PlanItem;
   state: ItemState;
-  /** What was done in this sport that day; only on the day's first session of the sport. */
-  done: { min: number; m: number } | null;
+  /** The Strava activities behind it. */
+  linked: Recorded[];
   today: string;
   first: boolean;
   last: boolean;
@@ -47,19 +48,29 @@ function Stats({ item }: { item: PlanItem }) {
   );
 }
 
+/** What he did in all, when the linked activities don't already say it: several of them, or his own numbers. */
+function didInAll({ item, linked, state }: ItemView): string | null {
+  const own = item.actualDistanceM != null || item.actualMinutes != null;
+  if (state !== "done" || (linked.length < 2 && !own)) return null;
+  const m = item.actualDistanceM ?? linked.reduce((n, x) => n + x.m, 0);
+  const min = item.actualMinutes ?? linked.reduce((n, x) => n + x.min, 0);
+  return [m > 0 && item.sport !== "strength" ? fmtDistance(item.sport, m) : null, min > 0 ? fmtPlanMin(min) : null].filter(Boolean).join(" in ") || null;
+}
+
 /** Everything about one session, with its actions. Used by the open card and the side panel. */
 export function SessionBody({ view, onEdit, onRemoved }: { view: ItemView; onEdit: () => void; onRemoved?: () => void }) {
   const { readOnly } = usePlan();
-  const { item, state, done } = view;
+  const { item, state } = view;
+  const did = didInAll(view);
   const { error, pending, run } = useSave();
   const settled = state === "done" || state === "skipped";
   return (
     <div>
       <Stats item={item} />
-      {done ? (
+      {did ? (
         <p className="mt-3 flex items-center gap-2 font-serif text-[1.05rem]">
           <Check className="h-3.5 w-3.5 text-red" />
-          Did {[done.m > 0 ? fmtDistance(item.sport, done.m) : null, done.min > 0 ? fmtPlanMin(done.min) : null].filter(Boolean).join(" in ") || "it"}
+          Did {did} in all
         </p>
       ) : null}
       {item.details ? (
@@ -72,6 +83,7 @@ export function SessionBody({ view, onEdit, onRemoved }: { view: ItemView; onEdi
           ))}
         </ul>
       ) : null}
+      <StravaLinks item={item} linked={view.linked} />
       {readOnly ? null : (
         <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1">
           <TextButton onClick={onEdit}>Edit</TextButton>
@@ -179,7 +191,7 @@ export function ItemCard({ view, big = false, startOpen = false }: { view: ItemV
       </div>
       {open ? (
         <div className={big ? "mt-4" : "pb-4 pl-6 pt-1"}>
-          {editing ? <ItemForm item={item} date={item.date} onClose={() => setEditing(false)} /> : <SessionBody view={view} onEdit={() => setEditing(true)} />}
+          {editing ? <ItemForm key={item.version} item={item} date={item.date} onClose={() => setEditing(false)} /> : <SessionBody view={view} onEdit={() => setEditing(true)} />}
         </div>
       ) : null}
     </li>

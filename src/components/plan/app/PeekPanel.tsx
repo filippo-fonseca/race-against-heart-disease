@@ -10,11 +10,11 @@ import { usePlan, type Peek } from "./context";
 
 /** A session opened beside the calendar, like a page in Notion's side peek. A sheet from below on a phone. */
 export function PeekPanel({ open }: { open: Peek }) {
-  const { a, items, peek, go } = usePlan();
+  const { a, items, acts, peek, go } = usePlan();
   const panel = useRef<HTMLElement>(null);
   const [editing, setEditing] = useState(false);
   const item = "id" in open ? items.find((i) => i.id === open.id) : null;
-  const view = item ? dayViews(items, a, item.date).find((v) => v.item.id === item.id) : undefined;
+  const view = item ? dayViews(items, a, acts, item.date).find((v) => v.item.id === item.id) : undefined;
   const gone = "id" in open && !view;
 
   useEffect(() => {

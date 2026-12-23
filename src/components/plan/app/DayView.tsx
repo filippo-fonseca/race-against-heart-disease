@@ -42,19 +42,21 @@ function DayStrip({ date }: { date: string }) {
   );
 }
 
-/** Recorded that day with nothing planned in that sport. */
+/** Recorded that day and linked to none of its sessions. */
 export function Extra({ date }: { date: string }) {
-  const { acts, items } = usePlan();
-  const extra: Recorded[] = acts.filter((x) => x.date === date && !items.some((i) => i.date === date && i.sport === x.sport));
+  const { a, acts, items } = usePlan();
+  const holders = (x: Recorded) => items.filter((i) => a.links.get(i.id)?.includes(x.id));
+  const extra = acts.filter((x) => x.date === date).map((x) => ({ x, held: holders(x) })).filter(({ held }) => !held.some((i) => i.date === date));
   if (extra.length === 0) return null;
   return (
     <ul className="mt-3 space-y-1.5">
-      {extra.map((x) => (
+      {extra.map(({ x, held }) => (
         <li key={x.id} className="flex flex-wrap items-center gap-2 text-[1.02rem] text-ink-soft">
           <Check className="h-3.5 w-3.5 text-red" />
           Also did
           <SportPill sport={x.sport} />
           <span className="num text-[0.85rem]">{[x.m > 0 && x.sport !== "strength" ? fmtDistance(x.sport, x.m) : null, fmtPlanMin(x.min)].filter(Boolean).join(" in ")}</span>
+          {held.length ? <span>for {held[0].title}, {fmtPlanDay(held[0].date)}</span> : null}
         </li>
       ))}
     </ul>
@@ -62,8 +64,8 @@ export function Extra({ date }: { date: string }) {
 }
 
 export function DayView() {
-  const { plan, a, items, date, go, readOnly } = usePlan();
-  const views = dayViews(items, a, date);
+  const { plan, a, items, acts, date, go, readOnly } = usePlan();
+  const views = dayViews(items, a, acts, date);
   const doneCount = views.filter((v) => v.state === "done").length;
   const total = views.reduce((n, v) => n + (v.item.minutes ?? 0), 0);
   const notes = plan.notes.filter((n) => n.date === date);
@@ -103,7 +105,7 @@ export function DayView() {
         {views.length ? (
           <ul className="mt-6 space-y-4">
             {views.map((v) => (
-              <ItemCard key={`${v.item.id}-${v.item.version}`} view={v} big startOpen={v.item.id === openId} />
+              <ItemCard key={`${v.item.id}-${v.item.status}`} view={v} big startOpen={v.item.id === openId} />
             ))}
           </ul>
         ) : null}

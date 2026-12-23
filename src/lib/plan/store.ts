@@ -1,8 +1,11 @@
 import "server-only";
 import { db } from "../training/db";
-import { TRAINING_WEEKS, addDays, todayISO, weekStartFor } from "../training/dates";
+import { RACE_DAY, TRAINING_START, TRAINING_WEEKS, addDays, todayISO, weekStartFor } from "../training/dates";
+import { listActivities } from "../training/queries";
 import type { SportBucket } from "../training/types";
 import { PlanInputError, assertNoteDate, assertPlanDate, cleanItemPatch, estimateMinutes, scaleEasy, withScaling, type ItemPatch } from "./edit";
+import { editLinks, matchLinks, type LinkEdit } from "./links";
+import { recorded } from "./schedule";
 import {
   BENCHMARK_KINDS,
   type Benchmark,
@@ -53,6 +56,8 @@ const toItem = (r: Row): PlanItem => ({
   status: r.status as PlanItem["status"],
   actualDistanceM: num(r.actual_distance_m),
   actualMinutes: num(r.actual_minutes),
+  stravaPicked: (r.strava_picked as string[] | null) ?? [],
+  stravaRemoved: (r.strava_removed as string[] | null) ?? [],
   version: Number(r.version),
 });
 
@@ -71,6 +76,8 @@ const ITEM_COLUMN: Record<keyof ItemPatch, string> = {
   status: "status",
   actualDistanceM: "actual_distance_m",
   actualMinutes: "actual_minutes",
+  stravaPicked: "strava_picked",
+  stravaRemoved: "strava_removed",
 };
 
 function itemRow(patch: ItemPatch): Row {
@@ -219,10 +226,20 @@ export async function addItem(input: ItemPatch & Pick<PlanItem, "date" | "sport"
   return toItem(await insert("plan_items", itemRow(clean), actor));
 }
 
-/** Edit a session; distance and time scale together (see withScaling). */
-export async function updateItem(id: string, patch: ItemPatch, actor: Actor, version?: number): Promise<{ before: PlanItem; after: PlanItem }> {
+/** What an edit to a session's Strava links stores, worked out from what it is linked to right now. */
+async function linkPatch(item: PlanItem, edit: LinkEdit): Promise<ItemPatch> {
+  const [items, activities] = await Promise.all([
+    rows(db().from("plan_items").select("*").is("deleted_at", null)),
+    listActivities({ from: TRAINING_START, to: RACE_DAY }),
+  ]);
+  const acts = recorded(activities);
+  return editLinks(item, matchLinks(items.map(toItem), acts).get(item.id) ?? [], edit, new Set(acts.map((a) => a.id)));
+}
+
+/** Edit a session, its Strava links included; distance and time scale together (see withScaling). */
+export async function updateItem(id: string, patch: ItemPatch, actor: Actor, version?: number, links?: LinkEdit): Promise<{ before: PlanItem; after: PlanItem }> {
   const before = await getItem(id);
-  const next = withScaling(before, cleanItemPatch(patch));
+  const next = { ...(links ? await linkPatch(before, links) : {}), ...withScaling(before, cleanItemPatch(patch)) };
   if (next.date !== undefined && next.date !== before.date && next.position === undefined) next.position = await lastPosition(next.date);
   if (Object.keys(itemRow(next)).length === 0) throw new PlanInputError("Nothing to change was given.");
   // Always guard on a version: the scaling above was worked out from `before`.

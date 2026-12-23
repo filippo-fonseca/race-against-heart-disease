@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { endSession, isAdmin } from "@/lib/admin/auth";
 import { PlanInputError, type ItemPatch } from "@/lib/plan/edit";
+import type { LinkEdit } from "@/lib/plan/links";
 import {
   addBenchmark,
   addItem,
@@ -115,6 +116,18 @@ export async function saveItem(itemId: string | null, version: number, form: For
 
 export async function setItemStatus(itemId: string, version: number, status: "done" | "skipped" | null): Promise<SaveResult> {
   return save(() => updateItem(id.parse(itemId), { status: z.enum(["done", "skipped"]).nullable().parse(status) }, FILIPPO, requiredNumber.parse(version)));
+}
+
+const linkEdit = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("add"), id }),
+  z.object({ kind: z.literal("remove"), id }),
+  z.object({ kind: z.literal("swap"), from: id, to: id }),
+  z.object({ kind: z.literal("auto") }),
+]);
+
+/** Which Strava activities belong to a session. Changes the plan only, never Strava. */
+export async function editStravaLinks(itemId: string, version: number, edit: LinkEdit): Promise<SaveResult> {
+  return save(() => updateItem(id.parse(itemId), {}, FILIPPO, requiredNumber.parse(version), linkEdit.parse(edit)));
 }
 
 /** To another day, and to a time as well when one is given. */

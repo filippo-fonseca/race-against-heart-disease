@@ -36,7 +36,7 @@ export const SERVER_INSTRUCTIONS = [
   "Call get_overview first in every conversation: it returns today's date in America/New_York, today's day number in the training window, days to race, and totals by sport.",
   "Dates are always YYYY-MM-DD.",
   "Strava is the single source of truth for activities: log_activities and update_activity write to Filippo's Strava and the site mirrors it. Recorded workouts arrive on their own (resync_strava forces it), so use log_activities only for sessions that were never recorded.",
-  "The plan tools (get_plan_overview, get_plan, add_plan_sessions, update_plan_session, and so on) read and edit the private plan at /plan. He edits it there too, so read it fresh before you answer or change anything, and call list_plan_changes with made_in app to see what he changed himself. The plan never writes to Strava, and Strava alone decides what counts as done.",
+  "The plan tools (get_plan_overview, get_plan, add_plan_sessions, update_plan_session, and so on) read and edit the private plan at /plan. He edits it there too, so read it fresh before you answer or change anything, and call list_plan_changes with made_in app to see what he changed himself. The plan never writes to Strava, and a session counts as done when a Strava activity is linked to it.",
   "Never put anything from the plan, its notes or his tests anywhere public, including Strava names, descriptions and photo captions, unless he asks.",
   "Activities cannot be deleted through Strava's API: deletion happens in the Strava app, and the site follows automatically. Uploaded photos live only on this server.",
 ].join(" ");
@@ -325,7 +325,7 @@ export function registerTools(server: McpServer): void {
     {
       title: "Read planned days",
       description:
-        "Planned sessions day by day, with ids, details, what was really done that day, the state of each session (done, missed, skipped, today, planned), notes, and each week's planned and done totals. Give week (1 to 22), or from and to (at most 42 days). With no arguments: the next seven days.",
+        "Planned sessions day by day, with ids, details, what was really done that day, the state of each session (done, missed, skipped, today, planned), the Strava activities linked to it, activities linked to no session, notes, and each week's planned and done totals. Give week (1 to 22), or from and to (at most 42 days). With no arguments: the next seven days.",
       inputSchema: z.object({
         week: z.number().int().min(1).max(22).nullish().describe("Plan week, 1 to 22. Week 1 starts Mon 2026-11-02."),
         from: date("First day").nullish(),
@@ -376,7 +376,7 @@ export function registerTools(server: McpServer): void {
     {
       title: "Edit a planned session",
       description:
-        "Change one planned session: only the fields you pass change. A new distance scales the time at the pace it was planned at, and a ride's new time scales its distance, unless you pass both; rewrite details yourself when the set changes. Give a new date to move it. status overrules Strava (done or skipped; null hands it back to Strava). actual_distance_m and actual_minutes are only for when Strava recorded it wrong. Returns before, after and the new week totals.",
+        "Change one planned session: only the fields you pass change. A new distance scales the time at the pace it was planned at, and a ride's new time scales its distance, unless you pass both; rewrite details yourself when the set changes. Give a new date to move it. status overrules Strava (done or skipped; null hands it back to Strava). actual_distance_m and actual_minutes are only for when Strava recorded it wrong. Sessions are matched to Strava by day and sport on their own; strava_activity_ids overrules that and changes only the link, never the activity on Strava. Returns before, after and the new week totals.",
       inputSchema: z.object({
         id: z.string().min(1).describe("Session id from get_plan."),
         fields: z.object({
@@ -389,6 +389,12 @@ export function registerTools(server: McpServer): void {
           status: z.enum(["done", "skipped"]).nullable().optional(),
           actual_distance_m: z.number().min(0).max(300_000).nullish(),
           actual_minutes: z.number().min(0).max(900).nullish(),
+          strava_activity_ids: z
+            .array(z.string().regex(/^\d+$/))
+            .max(12)
+            .nullable()
+            .optional()
+            .describe("The Strava activities this session was done with: the whole list, replacing what is linked now. Ids are in get_plan (strava and unlinked_activities) and list_activities. [] unlinks everything; null goes back to automatic matching."),
         }),
         version: z.number().int().nullish().describe("The version you read. If he has edited the session since, the call is refused instead of overwriting him."),
         by,

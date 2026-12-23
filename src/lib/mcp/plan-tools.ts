@@ -15,6 +15,8 @@ import {
   updateWeek,
   type Actor,
 } from "../plan/store";
+import { linkedByHand, type LinkEdit } from "../plan/links";
+import { recorded, toClock, type Recorded } from "../plan/schedule";
 import type { BenchmarkKind, Intensity, NoteKind, Plan, PlanItem } from "../plan/types";
 import { RACE_DAY, TRAINING_START, TRAINING_WEEKS, addDays, dayNumber, daysToRace, eachDay, todayISO, weekNumber, weekStartFor } from "../training/dates";
 import { listActivities } from "../training/queries";
@@ -41,15 +43,28 @@ export function planTool<A>(fn: (args: A) => Promise<unknown>) {
   };
 }
 
-async function load(): Promise<{ plan: Plan; a: Analysis }> {
+/** The plan, what it adds up to, and the Strava activities behind it. */
+async function load(): Promise<{ plan: Plan; a: Analysis; acts: Recorded[] }> {
   const [plan, activities] = await Promise.all([loadPlan(), listActivities({ from: TRAINING_START, to: RACE_DAY })]);
-  return { plan, a: analyse(plan, activities, todayISO(plan.settings.timeZone)) };
+  return { plan, a: analyse(plan, activities, todayISO(plan.settings.timeZone)), acts: recorded(activities) };
 }
 
 const round = (n: number, digits = 0) => Number(n.toFixed(digits));
 const hours = (min: number) => round(min / 60, 2);
 
-function sessionOut(it: PlanItem, a: Analysis) {
+const actOut = (x: Recorded) => ({
+  id: x.id,
+  name: x.name,
+  sport: x.sport,
+  date: x.date,
+  start_time: toClock(x.start),
+  minutes: round(x.min),
+  distance_m: round(x.m),
+  url: `https://www.strava.com/activities/${x.id}`,
+});
+
+/** The session as written, without what became of it. */
+function plannedOut(it: PlanItem) {
   return {
     id: it.id,
     sport: it.sport,
@@ -62,9 +77,17 @@ function sessionOut(it: PlanItem, a: Analysis) {
     intensity: it.intensity,
     rpe: it.rpe,
     target: it.target,
-    state: itemState(it, a.done, a.today),
     overrides: it.status || it.actualDistanceM || it.actualMinutes ? { status: it.status, actual_distance_m: it.actualDistanceM, actual_minutes: it.actualMinutes } : null,
     version: it.version,
+  };
+}
+
+function sessionOut(it: PlanItem, a: Analysis, acts: Recorded[]) {
+  const ids = a.links.get(it.id) ?? [];
+  return {
+    ...plannedOut(it),
+    state: itemState(it, a.links, a.today),
+    strava: { matched: linkedByHand(it) ? "by hand" : "automatically", activities: acts.filter((x) => ids.includes(x.id)).map(actOut) },
   };
 }
 
@@ -84,7 +107,8 @@ function weekOut(plan: Plan, a: Analysis, week: number) {
   };
 }
 
-function daysOut(plan: Plan, a: Analysis, from: string, to: string) {
+function daysOut(plan: Plan, a: Analysis, acts: Recorded[], from: string, to: string) {
+  const linked = new Set([...a.links.values()].flat());
   return eachDay(from, to).map((date) => ({
     date,
     day: fmtPlanDay(date),
@@ -92,7 +116,8 @@ function daysOut(plan: Plan, a: Analysis, from: string, to: string) {
     sessions: plan.items
       .filter((i) => i.date === date)
       .sort((x, y) => x.position - y.position)
-      .map((i) => sessionOut(i, a)),
+      .map((i) => sessionOut(i, a, acts)),
+    unlinked_activities: acts.filter((x) => x.date === date && !linked.has(x.id)).map(actOut),
     done: Object.fromEntries(
       (["swim", "bike", "run", "strength"] as const).flatMap((s) => {
         const d = a.done.get(date)?.[s];
@@ -122,7 +147,7 @@ const changesOut = (changes: Awaited<ReturnType<typeof listChanges>>) =>
 /* ------------------------------------------------------------------ */
 
 export async function getPlanOverview() {
-  const [{ plan, a }, changes] = await Promise.all([load(), listChanges({ limit: 50 })]);
+  const [{ plan, a, acts }, changes] = await Promise.all([load(), listChanges({ limit: 50 })]);
   const current = (kind: BenchmarkKind) => {
     const b = benchmarkAt(plan.benchmarks, kind, a.today);
     return b && { result: showBenchmark[kind](b.value), value: b.value, date: b.date, note: b.note };
@@ -135,7 +160,7 @@ export async function getPlanOverview() {
     days_to_race: daysToRace(a.today),
     block: a.block && { name: a.block.block.name, week_of_block: a.block.weekOf, weeks_in_block: a.block.weeks, focus: a.block.block.focus },
     this_week: weekOut(plan, a, a.week),
-    days: daysOut(plan, a, a.today, addDays(a.today, 1) > RACE_DAY ? a.today : addDays(a.today, 1)),
+    days: daysOut(plan, a, acts, a.today, addDays(a.today, 1) > RACE_DAY ? a.today : addDays(a.today, 1)),
     plan_done_so_far: {
       percent: a.soFar.ratio === null ? null : round(a.soFar.ratio * 100),
       percent_last_four_weeks: a.lastFourWeeks.ratio === null ? null : round(a.lastFourWeeks.ratio * 100),
@@ -169,14 +194,14 @@ export async function getPlan(args: { from?: string | null; to?: string | null; 
     from = weekStartFor(args.week);
     to = addDays(from, 6);
   }
-  const { plan, a } = await load();
+  const { plan, a, acts } = await load();
   from ??= a.today;
   const range = validateRange(from, to ?? addDays(from, 6), 42);
   const start = range.from < TRAINING_START ? TRAINING_START : range.from;
   const end = range.to > RACE_DAY ? RACE_DAY : range.to;
   if (start > end) throw new McpToolError(`The plan runs from ${TRAINING_START} to ${RACE_DAY}.`);
   const weeks = [...new Set(eachDay(start, end).map(weekNumber))];
-  return { today: a.today, weeks: weeks.map((w) => weekOut(plan, a, w)), days: daysOut(plan, a, start, end) };
+  return { today: a.today, weeks: weeks.map((w) => weekOut(plan, a, w)), days: daysOut(plan, a, acts, start, end) };
 }
 
 export async function listPlanChanges(args: { since?: string | null; after_id?: number | null; made_in?: "app" | "mcp" | null; limit?: number }) {
@@ -230,9 +255,9 @@ function toPatch(f: SessionFields): ItemPatch {
 
 /** Weekly totals after a write, so the caller can report them without another call. */
 async function after(dates: string[]) {
-  const { plan, a } = await load();
+  const { plan, a, acts } = await load();
   const weeks = [...new Set(dates.map(weekNumber))].sort((x, y) => x - y);
-  return { plan, a, weeks: weeks.map((w) => weekOut(plan, a, w)), projected_race_day: raceOut(a.raceDay) };
+  return { plan, a, acts, weeks: weeks.map((w) => weekOut(plan, a, w)), projected_race_day: raceOut(a.raceDay) };
 }
 
 export async function addPlanSessions(args: { sessions: (SessionFields & { date: string; sport: SportBucket; title: string })[]; by?: string | null }) {
@@ -247,14 +272,16 @@ export async function addPlanSessions(args: { sessions: (SessionFields & { date:
       break;
     }
   }
-  const { a, weeks, projected_race_day } = await after(added.map((i) => i.date));
-  return { added: added.map((i) => ({ date: i.date, ...sessionOut(i, a) })), stopped, weeks, projected_race_day };
+  const { a, acts, weeks, projected_race_day } = await after(added.map((i) => i.date));
+  return { added: added.map((i) => ({ date: i.date, ...sessionOut(i, a, acts) })), stopped, weeks, projected_race_day };
 }
 
-export async function updatePlanSession(args: { id: string; fields: SessionFields; version?: number | null; by?: string | null }) {
-  const { before, after: now } = await updateItem(args.id, toPatch(args.fields), actor(args.by), args.version ?? undefined);
-  const { a, weeks, projected_race_day } = await after([before.date, now.date]);
-  return { before: { date: before.date, ...sessionOut(before, a) }, after: { date: now.date, ...sessionOut(now, a) }, weeks, projected_race_day };
+export async function updatePlanSession(args: { id: string; fields: SessionFields & { strava_activity_ids?: string[] | null }; version?: number | null; by?: string | null }) {
+  const ids = args.fields.strava_activity_ids;
+  const links: LinkEdit | undefined = ids === undefined ? undefined : ids === null ? { kind: "auto" } : { kind: "set", ids };
+  const { before, after: now } = await updateItem(args.id, toPatch(args.fields), actor(args.by), args.version ?? undefined, links);
+  const { a, acts, weeks, projected_race_day } = await after([before.date, now.date]);
+  return { before: { date: before.date, ...plannedOut(before) }, after: { date: now.date, ...sessionOut(now, a, acts) }, weeks, projected_race_day };
 }
 
 export async function removePlanSession(args: { id: string; by?: string | null }) {

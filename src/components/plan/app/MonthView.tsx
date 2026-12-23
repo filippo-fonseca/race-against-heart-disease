@@ -91,12 +91,12 @@ export function MonthView() {
               </span>
               <span className="pointer-events-none mt-2 flex flex-wrap gap-1 sm:hidden">
                 {its.map((x) => (
-                  <span key={x.id} className="h-2 w-2 rounded-full" style={{ background: sportFill[x.sport], opacity: itemState(x, a.done, a.today) === "missed" ? 0.3 : 1 }} />
+                  <span key={x.id} className="h-2 w-2 rounded-full" style={{ background: sportFill[x.sport], opacity: itemState(x, a.links, a.today) === "missed" ? 0.3 : 1 }} />
                 ))}
               </span>
               <span className="relative mt-2 hidden flex-col gap-1 sm:flex">
                 {its.slice(0, more === 1 ? its.length : CHIPS).map((x) => {
-                  const state = itemState(x, a.done, a.today);
+                  const state = itemState(x, a.links, a.today);
                   return (
                     <Ev
                       key={x.id}

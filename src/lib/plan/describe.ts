@@ -102,7 +102,11 @@ export function describeChange(c: PlanChange): string {
   if (c.action === "restored") return `Put back ${subject}`;
   const before = c.before ?? {};
   const keys = Object.keys(LABEL).filter((k) => JSON.stringify(before[k] ?? null) !== JSON.stringify(row[k] ?? null));
+  // Said in words: Strava's ids mean nothing to a reader.
+  const relinked = ["strava_picked", "strava_removed"].some((k) => JSON.stringify(before[k] ?? []) !== JSON.stringify(row[k] ?? []));
+  if (relinked && keys.length === 0) return `Changed the Strava activities linked to ${subject}`;
   if (c.entity === "setting" || keys.length === 0) return `Changed ${subject}`;
   const parts = keys.map((k) => (LONG.has(k) ? `${LABEL[k]} rewritten` : `${LABEL[k]} from ${show(k, before[k], sport)} to ${show(k, row[k], sport)}`));
+  if (relinked) parts.push("Strava activities relinked");
   return `Changed ${subject}: ${parts.join(", ")}`;
 }
