@@ -669,6 +669,11 @@
 }
 
 /* The Filippo Score */
+.neo .score-stat {
+  border: 1.5px solid var(--card-edge);
+  border-radius: 14px;
+  background: #fff8f8;
+}
 .neo .day-link {
   text-decoration: underline;
   text-decoration-color: var(--red);

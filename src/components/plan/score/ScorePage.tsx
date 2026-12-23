@@ -43,7 +43,7 @@ function Chev() {
 
 function Stat({ label, icon, value, note, red = false }: { label: string; icon: ReactNode; value: string; note: string; red?: boolean }) {
   return (
-    <div className="neo-well px-4 py-3.5">
+    <div className="score-stat px-4 py-3.5">
       <p className="label flex items-center gap-1.5">
         <span className="neo-icon">{icon}</span>
         {label}
