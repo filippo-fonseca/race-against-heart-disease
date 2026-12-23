@@ -8,7 +8,7 @@
 
 The same single-admin session as `/admin` (see [ADMIN.md](ADMIN.md)): `ADMIN_PASSWORD`, a signed httpOnly cookie, `src/proxy.ts` as the first gate and `requireAdmin()` / `isAdmin()` again in the page and in every Server Action. A session in use renews itself, so it only runs out after a week away. The page is `noindex`.
 
-`/plan?demo=1` shows the page with made-up data, read-only, everywhere except production.
+`/plan?demo=1` shows the page with made-up data everywhere except production (`&edit=1` adds the editors; saving is refused without a session).
 
 ## Data (`supabase/migrations/0003_training_plan.sql`)
 

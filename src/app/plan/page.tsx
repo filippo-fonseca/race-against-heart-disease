@@ -473,10 +473,12 @@ async function Body({ searchParams }: { searchParams: Promise<SearchParams> }) {
   await connection();
   const demo = first(params.demo) === "1" && demoAllowed();
   const { plan, activities, changes, today, stravaError } = await loadSource(demo);
+  // The demo can also show the editors; saving from it is refused without a session.
+  const readOnly = demo && first(params.edit) !== "1";
   const a = analyse(plan, activities, today);
   const asked = Number.parseInt(first(params.week) ?? "", 10);
   const week = asked >= 1 && asked <= TRAINING_WEEKS ? asked : a.week;
-  const hrefFor = (w: number) => `/plan?${demo ? "demo=1&" : ""}week=${w}`;
+  const hrefFor = (w: number) => `/plan?${demo ? `demo=1&${readOnly ? "" : "edit=1&"}` : ""}week=${w}`;
   const day = today < TRAINING_START ? "Day 1 is Nov 2" : `Day ${Math.min(dayNumber(today), TRAINING_DAYS)} of ${TRAINING_DAYS}`;
   const chart = "min-w-[280px] snap-start lg:min-w-0";
 
@@ -518,17 +520,17 @@ async function Body({ searchParams }: { searchParams: Promise<SearchParams> }) {
         <BlockStrip blocks={plan.blocks} weeks={plan.weeks} a={a} selected={week} hrefFor={(w) => `${hrefFor(w)}#week`} />
       </div>
 
-      <div className="mt-12 grid grid-cols-[minmax(0,1fr)] gap-12 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-16">
-        <div className="space-y-14">
-          <Today plan={plan} a={a} readOnly={demo} />
-          <Week plan={plan} a={a} week={week} hrefFor={hrefFor} readOnly={demo} />
+      <div className="mt-12 grid grid-cols-[minmax(0,1fr)] gap-12 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-x-16 lg:gap-y-14">
+        <Today plan={plan} a={a} readOnly={readOnly} />
+        <div className="order-last space-y-14 lg:order-none lg:col-start-1">
+          <Week plan={plan} a={a} week={week} hrefFor={hrefFor} readOnly={readOnly} />
           <HowItsGoing a={a} />
-          <Blocks plan={plan} a={a} readOnly={demo} />
-          <Numbers plan={plan} a={a} readOnly={demo} />
-          <Changes changes={changes} readOnly={demo} />
+          <Blocks plan={plan} a={a} readOnly={readOnly} />
+          <Numbers plan={plan} a={a} readOnly={readOnly} />
+          <Changes changes={changes} readOnly={readOnly} />
         </div>
-        <aside className="rail rise order-first lg:order-none lg:sticky lg:top-[4.75rem] lg:max-h-[calc(100vh-5.75rem)] lg:self-start lg:overflow-y-auto" style={step(3)} aria-label="Charts">
-          <div className="rail-strip relative -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-8 overflow-x-auto px-4 pb-2 lg:mx-0 lg:flex-col lg:gap-5 lg:overflow-visible lg:px-1 lg:pb-4">
+        <aside className="rail rise lg:sticky lg:top-[4.75rem] lg:max-h-[calc(100vh-5.75rem)] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start lg:overflow-y-auto" style={step(3)} aria-label="Charts">
+          <div className="rail-strip relative -mx-4 flex items-start snap-x snap-mandatory scroll-px-4 gap-8 overflow-x-auto px-4 pb-2 lg:mx-0 lg:flex-col lg:items-stretch lg:gap-5 lg:overflow-visible lg:px-1 lg:pb-4">
             <div className={chart}>
               <PlanCalendar items={plan.items} a={a} hrefFor={(w) => `${hrefFor(w)}#week`} />
             </div>

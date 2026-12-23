@@ -48,7 +48,7 @@ export function RaceProjection({ a, settings }: { a: Analysis; settings: PlanSet
         ))}
         <path d={band} fill="var(--red)" fillOpacity={0.1} />
         <line x1={X0} x2={W - RIGHT} y1={y(settings.goalSec)} y2={y(settings.goalSec)} stroke="var(--ink)" strokeWidth={1} />
-        <text x={W - RIGHT} y={y(settings.goalSec) - 3} fontSize={8} textAnchor="end">
+        <text x={W - RIGHT} y={y(settings.goalSec) + (y(settings.goalSec) < TOP + 10 ? 9 : -3)} fontSize={8} textAnchor="end">
           GOAL {fmtRaceTime(settings.goalSec)}
         </text>
         <path d={linePath(pts.slice(0, now + 1).map((p) => at(p, p.e.totalSec)))} fill="none" stroke="var(--red)" strokeWidth={2} strokeLinejoin="round" />
@@ -92,8 +92,7 @@ export function RaceProjection({ a, settings }: { a: Analysis; settings: PlanSet
         ))}
       </ul>
       <p className="mt-2 text-[0.88rem] leading-snug text-ink-soft">
-        An estimate from your latest FTP, 5K and swim pace, moved by how planned training changes your fitness. Assumes 80% of FTP, a flat course with no wind, and 6 min of transitions. Range{" "}
-        {fmtRaceTime(race.lowSec)} to {fmtRaceTime(race.highSec)}.
+        Estimated from your latest tests and the training still planned, likely {fmtRaceTime(race.lowSec)} to {fmtRaceTime(race.highSec)}. Assumes 80% of FTP, no wind and 6 min of transitions.
       </p>
     </ChartFrame>
   );

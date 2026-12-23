@@ -2,6 +2,7 @@ import Link from "next/link";
 import { fmtHM, fmtShort } from "@/components/training/format";
 import type { Analysis } from "@/lib/plan/metrics";
 import type { PlanBlock, PlanWeek } from "@/lib/plan/types";
+import { ScrollToWeek } from "./ScrollToWeek";
 import { TRAINING_WEEKS, addDays, weekStartFor } from "@/lib/training/dates";
 
 const BAR = 46;
@@ -12,6 +13,7 @@ export function BlockStrip({ blocks, weeks, a, selected, hrefFor }: { blocks: Pl
   const h = (min: number) => Math.round((min / max) * BAR);
   return (
     <nav aria-label="Weeks and blocks" className="rail-strip relative -mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+      <ScrollToWeek week={selected} />
       <div className="grid min-w-[860px] gap-x-[3px]" style={{ gridTemplateColumns: `repeat(${TRAINING_WEEKS}, minmax(0, 1fr))` }}>
         {blocks.map((b) => {
           const here = a.week >= b.startWeek && a.week <= b.endWeek;
@@ -23,7 +25,7 @@ export function BlockStrip({ blocks, weeks, a, selected, hrefFor }: { blocks: Pl
               style={{ gridRow: 1, gridColumn: `${b.startWeek} / ${b.endWeek + 1}` }}
             >
               <div className={`truncate font-serif text-[1.08rem] leading-tight ${here ? "text-red" : "text-ink"}`}>{b.name}</div>
-              <div className="label truncate !text-[0.66rem] !tracking-[0.02em]">
+              <div className="label !text-[0.66rem] !leading-tight !tracking-[0.02em]">
                 {fmtShort(weekStartFor(b.startWeek))} to {fmtShort(addDays(weekStartFor(b.endWeek), 6))}
               </div>
             </div>
