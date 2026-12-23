@@ -1,3 +1,4 @@
+import { CalendarDays, HandHeart, Route, type LucideIcon } from "lucide-react";
 import { formatUsd, getFundraising } from "@/lib/fundraising";
 import { site } from "@/lib/site";
 import { CountdownDays } from "./Countdown";
@@ -77,11 +78,11 @@ export async function CampaignHero({ className = "" }: { className?: string }) {
   return (
     <section className={`text-center ${className}`} aria-label="Campaign at a glance">
       <dl className="grid grid-cols-3 divide-x divide-rule">
-        <Figure label="Days to IRONMAN Texas">
+        <Figure icon={CalendarDays} label="Days to IRONMAN Texas">
           <CountdownDays />
         </Figure>
-        <Figure label={`Raised of ${formatUsd(f.goalUsd)}`}>{formatUsd(f.raisedUsd)}</Figure>
-        <Figure label="Miles on race day">{site.race.totalMiles}</Figure>
+        <Figure icon={HandHeart} label={`Raised of ${formatUsd(f.goalUsd)}`}>{formatUsd(f.raisedUsd)}</Figure>
+        <Figure icon={Route} label="Miles on race day">{site.race.totalMiles}</Figure>
       </dl>
 
       <div className="mx-auto mt-5 max-w-[560px]">
@@ -113,10 +114,13 @@ export async function CampaignHero({ className = "" }: { className?: string }) {
   );
 }
 
-function Figure({ label, children }: { label: string; children: React.ReactNode }) {
+function Figure({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col-reverse items-center justify-end gap-2 sm:px-6">
-      <dt className="label">{label}</dt>
+    <div className="flex flex-col-reverse items-center justify-end gap-2 px-1 sm:px-6">
+      <dt className="label flex flex-col items-center gap-1.5 sm:flex-row">
+        <Icon aria-hidden="true" className="ico" />
+        {label}
+      </dt>
       <dd className="num text-[2.4rem] leading-none text-ink sm:text-[2.8rem]">{children}</dd>
     </div>
   );

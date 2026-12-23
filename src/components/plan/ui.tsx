@@ -37,15 +37,15 @@ export function Field({ label, icon, hint, className = "", children }: { label: 
   );
 }
 
-/** Small button with an icon, used for every secondary action. */
-export function TextButton({ onClick, icon, disabled, danger, label, children }: { onClick: () => void; icon?: ReactNode; disabled?: boolean; danger?: boolean; label?: string; children: ReactNode }) {
+/** Small button with an icon. `main` fills it red, for the one action that matters most where it stands. */
+export function TextButton({ onClick, icon, disabled, danger, main, label, children }: { onClick: () => void; icon?: ReactNode; disabled?: boolean; danger?: boolean; main?: boolean; label?: string; children: ReactNode }) {
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
-      className="neo-act"
+      className={main ? "neo-act neo-btn-red" : "neo-act"}
       data-danger={danger || undefined}
     >
       {icon}

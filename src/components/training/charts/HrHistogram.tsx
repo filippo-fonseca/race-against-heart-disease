@@ -1,3 +1,4 @@
+import { HeartPulse } from "lucide-react";
 import type { Activity } from "@/lib/training/types";
 import { ChartFrame } from "./frame";
 import { fmtHM } from "../format";
@@ -62,6 +63,7 @@ export function HrHistogram({
 
   return (
     <ChartFrame
+      icon={<HeartPulse aria-hidden="true" className="ico" />}
       title="Heart rate"
       meta={mean ? `${mean} bpm avg` : "no data"}
       label="Histogram of training minutes by average heart rate"
@@ -86,7 +88,7 @@ export function HrHistogram({
                 y={y(b.minutes)}
                 width={bar}
                 height={Math.max(0, plot.y1 - y(b.minutes))}
-                fill="#cfc9c1"
+                fill="var(--bar)"
                 shapeRendering="crispEdges"
               />
               {i % 2 === 1 ? (

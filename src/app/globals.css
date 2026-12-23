@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* `dark:` follows the switch in the header, not only the system setting. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 :root {
   --paper: #ffffff;
   --desk: #fafafa;
@@ -11,12 +14,64 @@
   --red: #d8121f;
   --red-deep: #a40d18;
   --wax: #c40f22;
+  /* Red as a surface with white text on it; --red is for text and lines. */
+  --red-fill: #d8121f;
+  /* Behind a button being hovered or already picked. */
+  --red-wash: #fff1f2;
+  /* The hairline ring around raised surfaces. */
+  --hair: rgba(20, 20, 20, 0.06);
+  /* Sports. The bike is --red, the run is --ink. */
+  --swim: #b4ada5;
+  --swim-line: #857d74;
+  --lift: #c08a3e;
+  /* Days and bars with nothing in them yet. */
+  --empty: #f3f0eb;
+  --bar: #cfc9c1;
+  /* Warmth behind a chart, and the halo of its line. */
+  --ember: rgba(216, 18, 31, 0.07);
+  --halo: rgba(216, 18, 31, 0.35);
+  --dot: rgba(20, 20, 20, 0.13);
+  /* What a sport's colour is pushed towards when it has to stand out as an outline. */
+  --contrast: #000;
+  /* Outline of anything you can click. */
+  --edge: #d2cdca;
+  --button: 0 1px 2px rgba(20, 20, 20, 0.1), 0 3px 8px rgba(20, 20, 20, 0.08);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   /* Layered ring + lift, instead of a border. */
   --shadow-surface:
-    0 0 0 1px rgba(20, 20, 20, 0.04),
+    0 0 0 1px var(--hair),
     0 1px 2px rgba(20, 20, 20, 0.04),
     0 12px 32px rgba(20, 20, 20, 0.06);
+}
+
+/* Near black, with the same red a step brighter so it reads on it. */
+[data-theme="dark"] {
+  --paper: #151517;
+  --desk: #0b0b0c;
+  --ink: #f4f2ef;
+  --ink-soft: #b9b5b0;
+  --ink-faint: #918d89;
+  --rule: rgba(255, 255, 255, 0.11);
+  --red: #ff3f45;
+  --red-deep: #b4101b;
+  --red-fill: #dd1d2a;
+  --red-wash: #34181b;
+  --hair: rgba(255, 255, 255, 0.09);
+  --swim: #99a3b0;
+  --swim-line: #a9b3c0;
+  --lift: #d09a4c;
+  --empty: #26262a;
+  --bar: #4a4a50;
+  --ember: rgba(255, 60, 50, 0.2);
+  --halo: rgba(255, 63, 69, 0.65);
+  --dot: rgba(255, 255, 255, 0.11);
+  --contrast: #fff;
+  --edge: #57343a;
+  --button: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 2px 6px rgba(0, 0, 0, 0.45);
+  --shadow-surface:
+    0 0 0 1px var(--hair),
+    0 1px 2px rgba(0, 0, 0, 0.4),
+    0 16px 40px rgba(0, 0, 0, 0.5);
 }
 
 @theme inline {
@@ -29,6 +84,7 @@
   --color-red: var(--red);
   --color-red-deep: var(--red-deep);
   --color-wax: var(--wax);
+  --color-red-fill: var(--red-fill);
   --font-serif: var(--font-garamond);
   --font-mono: var(--font-courier);
   --font-hand: var(--font-caveat);
@@ -37,6 +93,9 @@
 html {
   background: var(--desk);
   color-scheme: light;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 /* No body background: html paints the desk, so the DotField canvas (z -10) shows between the two. */
@@ -91,20 +150,44 @@ body {
   pointer-events: none;
 }
 
-/* Pill buttons */
+/* Buttons. White with an edge and a red icon, or red for the main action; never gray, which reads as disabled. */
 .pill {
   display: inline-flex;
   height: 2.75rem;
   align-items: center;
+  justify-content: center;
   gap: 0.5rem;
-  border-radius: 9999px;
+  border-radius: 13px;
   padding: 0 1.25rem;
   font-family: var(--font-garamond), Georgia, serif;
   font-size: 1rem;
+  white-space: nowrap;
   transition:
     background-color 200ms var(--ease),
+    border-color 200ms var(--ease),
     transform 200ms var(--ease),
     color 200ms var(--ease);
+}
+
+.pill > svg {
+  width: 1.05em;
+  height: 1.05em;
+  flex: none;
+}
+
+.pill-sm {
+  height: 2.1rem;
+  gap: 0.4rem;
+  border-radius: 10px;
+  padding: 0 0.75rem;
+}
+
+/* A small red icon beside a label, a title or a figure. */
+.ico {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  color: var(--red);
 }
 
 .pill:active {
@@ -112,8 +195,8 @@ body {
 }
 
 .pill-red {
-  background: var(--red);
-  color: var(--paper);
+  background: var(--red-fill);
+  color: #fff;
 }
 
 .pill-red:hover {
@@ -129,7 +212,7 @@ body {
   position: relative;
   overflow: hidden;
   isolation: isolate;
-  background: linear-gradient(180deg, #f0303d 0%, var(--red) 52%, var(--red-deep) 100%);
+  background: linear-gradient(180deg, #f0303d 0%, var(--red-fill) 52%, var(--red-deep) 100%);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.35),
     0 0 0 1px rgba(164, 13, 24, 0.35),
@@ -162,12 +245,22 @@ body {
 }
 
 .pill-ghost {
-  box-shadow: 0 0 0 1px var(--rule);
+  border: 1px solid var(--edge);
+  background: var(--paper);
+  box-shadow: var(--button);
   color: var(--ink);
 }
 
-.pill-ghost:hover {
-  background: rgba(20, 20, 20, 0.03);
+.pill-ghost > svg {
+  color: var(--red);
+}
+
+.pill-ghost:hover:not(:disabled),
+.pill-ghost[aria-current="page"],
+.pill-ghost[aria-pressed="true"] {
+  border-color: var(--red);
+  background: var(--red-wash);
+  color: var(--red);
 }
 
 /* Red drop cap on the first line of the letter */
@@ -387,7 +480,7 @@ body {
  */
 .strava-card {
   box-shadow:
-    0 0 0 1px rgba(20, 20, 20, 0.06),
+    0 0 0 1px var(--hair),
     0 1px 2px rgba(20, 20, 20, 0.04),
     0 18px 40px -24px rgba(252, 76, 2, 0.3);
 }
@@ -401,6 +494,17 @@ body {
   background: radial-gradient(closest-side, rgba(252, 76, 2, 0.22), rgba(255, 150, 90, 0.1) 60%, transparent);
   filter: blur(24px);
   pointer-events: none;
+}
+.strava-link {
+  color: #fc5200;
+}
+.strava-link > span {
+  padding-bottom: 2px;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1.5px no-repeat;
+  transition: background-size 240ms var(--ease);
+}
+.strava-link:hover > span {
+  background-size: 100% 1.5px;
 }
 .strava-follow {
   background: linear-gradient(180deg, #ff7a3d 0%, #fc4c02 55%, #e04300 100%);
@@ -426,7 +530,7 @@ body {
 /* "Why it matters" figures as lifted cards, like the dashboard cards in the hero mocks. */
 .stat-card {
   box-shadow:
-    0 0 0 1px rgba(20, 20, 20, 0.05),
+    0 0 0 1px var(--hair),
     0 1px 2px rgba(20, 20, 20, 0.04),
     0 14px 30px -20px rgba(20, 20, 20, 0.25);
   transition:
@@ -436,7 +540,7 @@ body {
 .stat-card:hover {
   transform: translateY(-2px);
   box-shadow:
-    0 0 0 1px rgba(20, 20, 20, 0.06),
+    0 0 0 1px var(--hair),
     0 2px 4px rgba(20, 20, 20, 0.05),
     0 20px 40px -20px rgba(20, 20, 20, 0.3);
 }
@@ -452,15 +556,16 @@ body {
   border-radius: 16px;
   background: var(--paper);
   box-shadow:
-    0 0 0 1px rgba(20, 20, 20, 0.06),
+    0 0 0 1px var(--hair),
     0 1px 2px rgba(20, 20, 20, 0.04),
     0 14px 32px -22px rgba(20, 20, 20, 0.28);
 }
 
-/* Training log activity cards: the same surface, lifting a touch on hover. */
+/* Training log activity cards: white, edged in the sport's colour (--c), lifting a touch on hover. */
 .activity-card {
+  border: 1.5px solid color-mix(in srgb, var(--c) 88%, var(--contrast));
+  border-left-width: 6px;
   box-shadow:
-    0 0 0 1px rgba(20, 20, 20, 0.06),
     0 1px 2px rgba(20, 20, 20, 0.04),
     0 14px 32px -22px rgba(20, 20, 20, 0.28);
   transition:
@@ -470,7 +575,6 @@ body {
 .activity-card:hover {
   transform: translateY(-2px);
   box-shadow:
-    0 0 0 1px rgba(20, 20, 20, 0.07),
     0 2px 4px rgba(20, 20, 20, 0.05),
     0 22px 44px -22px rgba(20, 20, 20, 0.34);
 }
@@ -484,4 +588,56 @@ body {
 /* Shorter hero glow for page headers such as the training log. */
 .hero-aura--compact {
   height: 420px;
+}
+[data-theme="dark"] .hero-aura {
+  opacity: 0.55;
+}
+
+/* The header's light and dark switch shows the mode it goes to. */
+.theme-switch svg:first-child,
+[data-theme="dark"] .theme-switch svg:last-child {
+  display: none;
+}
+[data-theme="dark"] .theme-switch svg:first-child {
+  display: block;
+}
+
+/* A figure read at a glance: the number at full size, its unit small and quiet. */
+.measure-unit {
+  margin-left: 0.12em;
+  font-size: 0.68em;
+  color: var(--ink-soft);
+}
+
+/* Figures side by side in one strip, an icon to each and a hairline between. */
+.stat-strip {
+  display: flex;
+  flex-wrap: wrap;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+.stat-strip > div {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 0.65rem;
+  margin: 0.7rem 0 0.7rem -1px;
+  border-left: 1px solid var(--rule);
+  padding: 0 1rem;
+}
+.stat-strip svg {
+  width: 1.2rem;
+  height: 1.2rem;
+  flex: none;
+  color: var(--red);
+}
+
+/* A chart line that glows a little, in its own colour, and warmth rising behind it. */
+.glow-line {
+  filter: drop-shadow(0 0 3px var(--halo));
+}
+.ember {
+  background-image: radial-gradient(120% 90% at 100% 100%, var(--ember), transparent 65%) !important;
 }

@@ -72,7 +72,7 @@ function Header({ children }: { children?: ReactNode }) {
         </h1>
         {children}
       </div>
-      <Image src="/ironman-703-texas.png" alt={site.race.name} width={964} height={415} className="hidden h-14 w-auto sm:block" priority />
+      <Image src="/ironman-703-texas.png" alt={site.race.name} width={964} height={415} className="dark:brightness-110 hidden h-14 w-auto sm:block" priority />
     </header>
   );
 }
@@ -185,7 +185,7 @@ async function Body({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const a = analyse(plan, activities, today);
   const score = scoreReport(plan, activities, a);
   const acts = recorded(activities);
-  const stats: PlanStats = { today: a.today, week: a.week, done: a.done, links: a.links, weeks: a.weeks, block: a.block, raceDay: a.raceDay, raceStretch: a.raceStretch, soFar: a.soFar, score: { now: score.now, gap: score.gap, weekChange: score.weekChange } };
+  const stats: PlanStats = { today: a.today, week: a.week, done: a.done, links: a.links, weeks: a.weeks, block: a.block, race: a.race, raceDay: a.raceDay, raceStretch: a.raceStretch, soFar: a.soFar, score: { now: score.now, gap: score.gap, weekChange: score.weekChange } };
   const dayHref = (date: string) => `/plan?${demo ? `demo=1&${readOnly ? "" : "edit=1&"}` : ""}view=day&date=${date}`;
 
   return (

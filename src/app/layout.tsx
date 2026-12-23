@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Caveat, Courier_Prime, EB_Garamond } from "next/font/google";
 import { DotField } from "@/components/DotField";
 import { site } from "@/lib/site";
+import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 const garamond = EB_Garamond({
@@ -60,8 +61,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
+      // The script sets data-theme before React starts.
+      suppressHydrationWarning
       className={`${garamond.variable} ${courier.variable} ${caveat.variable} h-full antialiased`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="desk min-h-full flex flex-col">
         <DotField />
         {children}

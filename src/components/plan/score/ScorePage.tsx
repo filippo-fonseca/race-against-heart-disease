@@ -64,7 +64,7 @@ function mainReason(r: ScoreReport): string {
 
 function Hero({ r }: { r: ScoreReport }) {
   return (
-    <section aria-label="Filippo Score now" className="neo-card grid gap-6 px-5 py-6 sm:px-8 sm:py-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:items-center">
+    <section aria-label="Filippo Score now" className="neo-card ember grid gap-6 px-5 py-6 sm:px-8 sm:py-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:items-center">
       <div>
         <p className="label flex items-center gap-1.5">
           <span className="neo-icon">
@@ -179,14 +179,14 @@ function Sports({ r }: { r: ScoreReport }) {
               <span className="relative block h-full">
                 <span className="absolute inset-y-0 left-0 rounded-full opacity-25" style={{ width: pct(s.raceDay), background: sportFill[s.sport] }} />
                 <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: pct(s.now), background: sportFill[s.sport] }} />
-                <span className="absolute -inset-y-1.5 w-[3px] -translate-x-1/2 rounded-full bg-ink shadow-[0_0_0_2px_var(--surface)]" style={{ left: pct(s.plan) }} />
+                <span className="absolute -inset-y-1.5 w-[3px] -translate-x-1/2 rounded-full bg-ink shadow-[0_0_0_2px_var(--fill)]" style={{ left: pct(s.plan) }} />
               </span>
             </div>
           </li>
         ))}
       </ul>
       <p className="mt-5 text-[1rem] leading-snug text-ink-soft">
-        Solid is now, faded is where race day likely lands, and the dark tick is the plan done exactly. The three add up to your score.
+        Solid is now, faded is where race day likely lands, and the thin tick is the plan done exactly. The three add up to your score.
       </p>
     </>
   );
@@ -227,7 +227,7 @@ function Bucket({ r }: { r: ScoreReport }) {
       </defs>
       <g clipPath="url(#score-bucket)">
         <rect x="50" y="48" width="110" height="90" fill="var(--shade)" />
-        <rect x="50" y={level} width="110" height="90" fill="var(--red)" fillOpacity="0.85" />
+        <rect x="50" y={level} width="110" height="90" fill="var(--red-fill)" />
       </g>
       <path d="M57 48 L71 128 Q72 132 76 132 L134 132 Q138 132 139 128 L153 48" fill="none" stroke="var(--ink)" strokeWidth="2.5" strokeLinecap="round" />
       {[86, 105, 124].map((x, i) => (
@@ -337,7 +337,7 @@ export function ScorePage({ r, blocks, hrefFor }: { r: ScoreReport; blocks: Plan
         Filippo Score
       </h2>
       <Hero r={r} />
-      <figure className="neo-card chart px-4 py-5 sm:px-7" aria-label="Filippo Score to race day">
+      <figure className="neo-card ember chart px-4 py-5 sm:px-7" aria-label="Filippo Score to race day">
         <figcaption className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3">
           <span className="flex items-center gap-2.5 font-serif text-[1.5rem] leading-tight tracking-tight">
             <span className="neo-icon">

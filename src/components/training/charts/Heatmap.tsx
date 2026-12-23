@@ -1,3 +1,4 @@
+import { CalendarDays } from "lucide-react";
 import { totalsBySport } from "@/lib/training/aggregate";
 import { dayNumber } from "@/lib/training/dates";
 import type { Activity } from "@/lib/training/types";
@@ -78,6 +79,7 @@ export function Heatmap({
 
   return (
     <ChartFrame
+      icon={<CalendarDays aria-hidden="true" className="ico" />}
       title="Calendar"
       meta={`${trained} / ${pastDays} days`}
       label="Calendar heatmap of training days"
@@ -101,7 +103,7 @@ export function Heatmap({
           const isToday = c.date === today;
           const isRace = c.date === raceDay;
           const t = Math.min(1, c.min / 150);
-          const fill = c.min > 0 ? "var(--red)" : future ? "#f3f0eb" : "none";
+          const fill = c.min > 0 ? "var(--red)" : future ? "var(--empty)" : "none";
           const opacity = c.min > 0 ? 0.18 + 0.82 * t : 1;
           const rect = (
             <rect

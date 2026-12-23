@@ -83,12 +83,13 @@ export function ScoreChart({ r, blocks, width, height, className }: { r: ScoreRe
       <path d={linePath(plan)} fill="none" stroke="var(--ink)" strokeWidth={1.5} strokeLinejoin="round" strokeOpacity={0.75} />
       <path d={linePath(every)} fill="none" stroke="var(--red)" strokeWidth={1} strokeOpacity={0.45} />
       <path d={linePath(likely)} fill="none" stroke="var(--red)" strokeWidth={2} strokeDasharray="4 4" strokeLinejoin="round" />
-      <path d={linePath(done)} fill="none" stroke="var(--red)" strokeWidth={2.5} strokeLinejoin="round" />
+      <path className="glow-line" d={linePath(done)} fill="none" stroke="var(--red)" strokeWidth={2.5} strokeLinejoin="round" />
 
       {now >= 0 ? (
         <>
           <line x1={done[now][0]} x2={done[now][0]} y1={TOP} y2={y1} stroke="var(--red)" strokeOpacity={0.35} shapeRendering="crispEdges" />
-          <circle cx={done[now][0]} cy={done[now][1]} r={small ? 4 : 5.5} fill="var(--red)" stroke="var(--surface)" strokeWidth={2} />
+          <circle cx={done[now][0]} cy={done[now][1]} r={small ? 9 : 13} fill="var(--red)" fillOpacity={0.2} />
+          <circle cx={done[now][0]} cy={done[now][1]} r={small ? 4 : 5.5} fill="var(--red)" stroke="var(--fill)" strokeWidth={2} />
           <text x={done[now][0] + 9} y={Math.min(y1 - 8, done[now][1] + (small ? 20 : 26))} fontSize={small ? 10 : 13} style={{ fill: "var(--ink)", fontWeight: 700 }}>
             {r.now.toFixed(1)} now
           </text>

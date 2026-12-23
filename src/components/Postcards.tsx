@@ -1,3 +1,4 @@
+import { Images } from "lucide-react";
 import Image from "next/image";
 import { site } from "@/lib/site";
 import { ABOUT_ID } from "./AboutLink";
@@ -39,7 +40,10 @@ export function Postcards({ className = "" }: { className?: string }) {
   return (
     <section id={ABOUT_ID} className={`scroll-mt-24 ${className}`} aria-labelledby="postcards-title">
       <div className="mx-auto max-w-[640px] px-1">
-        <div className="label text-center">Postcards</div>
+        <div className="label flex items-center justify-center gap-2">
+          <Images aria-hidden="true" className="ico" />
+          Postcards
+        </div>
         <h2 id="postcards-title" className="mt-2 text-center font-serif text-[1.6rem] leading-tight tracking-tight sm:text-[1.9rem]">
           From building robots to running races
         </h2>

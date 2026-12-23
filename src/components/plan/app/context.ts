@@ -11,7 +11,7 @@ export const VIEWS = ["day", "score", "week", "month", "timeline", "blocks", "st
 export type View = (typeof VIEWS)[number];
 
 /** The parts of the analysis the views read; the rest stays on the server with the charts. */
-export type PlanStats = Pick<Analysis, "today" | "week" | "done" | "links" | "weeks" | "block" | "raceDay" | "raceStretch" | "soFar"> & {
+export type PlanStats = Pick<Analysis, "today" | "week" | "done" | "links" | "weeks" | "block" | "race" | "raceDay" | "raceStretch" | "soFar"> & {
   score: Pick<ScoreReport, "now" | "gap" | "weekChange">;
 };
 

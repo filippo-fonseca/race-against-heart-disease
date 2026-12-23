@@ -1,3 +1,4 @@
+import { Activity as ActivityIcon, ArrowUpRight, ChartColumn, ChevronRight, Clock, Flag, ListChecks, type LucideIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -61,28 +62,30 @@ export async function StravaEmbed({ className = "" }: { className?: string }) {
             href={profileUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="strava-follow inline-flex h-9 shrink-0 items-center rounded-full px-4 text-[0.85rem] font-semibold text-white"
+            className="strava-follow inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-[0.9rem] font-semibold text-white"
           >
-            Follow ↗
+            Follow
+            <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
           </a>
         ) : (
           <Link
             href="/training"
-            className="strava-follow inline-flex h-9 shrink-0 items-center rounded-full px-4 text-[0.85rem] font-semibold text-white"
+            className="strava-follow inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-[0.9rem] font-semibold text-white"
           >
-            Training log →
+            <ActivityIcon aria-hidden="true" className="h-4 w-4" />
+            Training log
           </Link>
         )}
       </div>
 
       <dl className="relative mt-5 grid grid-cols-4 divide-x divide-rule border-y border-rule">
-        <Stat label="Sessions" value={mine.length.toLocaleString()} />
-        <Stat label="Hours" value={`${fmtHours(totalSec)}h`} />
+        <Stat icon={ListChecks} label="Sessions" value={mine.length.toLocaleString()} />
+        <Stat icon={Clock} label="Hours" value={`${fmtHours(totalSec)}h`} />
         <Suspense
           fallback={
             <>
-              <Stat label="Avg / week" value="–" />
-              <Stat label={`of ${TRAINING_DAYS}`} value="Day" />
+              <Stat icon={ChartColumn} label="Avg / week" value="–" />
+              <Stat icon={Flag} label={`of ${TRAINING_DAYS}`} value="Day" />
             </>
           }
         >
@@ -132,9 +135,7 @@ export async function StravaEmbed({ className = "" }: { className?: string }) {
                 {latest.distanceM > 0 ? ` · ${fmtKm(latest.distanceM, latest.sport)} km` : ""} · Day {dayNumber(latest.date)}
               </span>
             </span>
-            <span aria-hidden="true" className="shrink-0 text-ink-faint transition-transform group-hover:translate-x-0.5">
-              →
-            </span>
+            <ChevronRight aria-hidden="true" className="ico !h-5 !w-5 transition-transform group-hover:translate-x-0.5" />
           </Link>
         ) : (
           <p className="px-2 py-1 font-serif text-ink-soft">
@@ -157,8 +158,8 @@ async function TodayStats({ activities }: { activities: Activity[] }) {
   const n = today < TRAINING_START ? 0 : Math.min(dayNumber(today), TRAINING_DAYS);
   return (
     <>
-      <Stat label="Avg / week" value={`${fmtHours(avgPerCompletedWeekSec(activities, today))}h`} />
-      <Stat label={`of ${TRAINING_DAYS}`} value={`Day ${n}`} />
+      <Stat icon={ChartColumn} label="Avg / week" value={`${fmtHours(avgPerCompletedWeekSec(activities, today))}h`} />
+      <Stat icon={Flag} label={`of ${TRAINING_DAYS}`} value={`Day ${n}`} />
     </>
   );
 }
@@ -174,10 +175,13 @@ async function Ago({ iso }: { iso: string }) {
   ) : null;
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: string }) {
   return (
-    <div className="flex flex-col-reverse items-center gap-1.5 px-1 py-3.5">
-      <dt className="label !text-[0.68rem] sm:!text-[0.75rem]">{label}</dt>
+    <div className="flex flex-col-reverse items-center justify-end gap-1.5 px-1 py-3.5 text-center">
+      <dt className="label flex flex-col items-center gap-1 !text-[0.68rem] sm:flex-row sm:gap-1.5 sm:!text-[0.75rem]">
+        <Icon aria-hidden="true" className="ico !h-3.5 !w-3.5" />
+        {label}
+      </dt>
       <dd className="num whitespace-nowrap text-[1.3rem] leading-none text-ink sm:text-[1.6rem]">{value}</dd>
     </div>
   );

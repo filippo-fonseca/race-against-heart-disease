@@ -1,23 +1,28 @@
 "use client";
 
+import { Pause, Play, Repeat, RotateCcw } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import type { SportBucket } from "@/lib/training/types";
 import { fmtDay, fmtHM, fmtHours } from "./format";
+import { useTheme, type Theme } from "../theme";
 import { MiniTrace, graphPeak } from "./SessionGraph";
-import { SportPill, pillLabel } from "./SportPill";
+import { SportPill } from "./SportPill";
 import type { SkylineDay } from "./skyline";
 import { WEEKDAY_LABELS, pickCallouts, totalMinutes } from "./skyline";
 
 /** Stack order, bottom to top, and the chart palette (sportFill, resolved for WebGL). */
 const STACK: SportBucket[] = ["swim", "bike", "run", "strength"];
-const COLOR: Record<SportBucket, string> = {
-  swim: "#b4ada5",
-  bike: "#d8121f",
-  run: "#1f1f1f",
-  strength: "#c08a3e",
+const COLOR: Record<Theme, Record<SportBucket, string>> = {
+  light: { swim: "#b4ada5", bike: "#d8121f", run: "#1f1f1f", strength: "#c08a3e" },
+  dark: { swim: "#8d97a4", bike: "#e01f2c", run: "#efece8", strength: "#c98f3f" },
+};
+/** Everything in the scene that isn't a sport: day tiles, labels, and the flag on today. */
+const SCENE: Record<Theme, { past: string; future: string; ink: string; soft: string; faint: string; red: string }> = {
+  light: { past: "#e7e3dd", future: "#f1eee9", ink: "#141414", soft: "#4a4a4a", faint: "#737373", red: "#d8121f" },
+  dark: { past: "#3a3a3f", future: "#232327", ink: "#f4f2ef", soft: "#b9b5b0", faint: "#918d89", red: "#ff3f45" },
 };
 /** Scene units per minute: a 150-minute day stands 3 units tall, unless the biggest day would pass TALLEST. */
 const UNITS_PER_MIN = 3 / 150;
@@ -99,6 +104,8 @@ export function Skyline3D({ days, variant = "page" }: { days: SkylineDay[]; vari
   const totalStacked = days.reduce((n, d, i) => (i <= lastIndex ? n + totalMinutes(d) : n), 0);
   const restLabel = lastIndex >= 0 ? `Day ${days[lastIndex].day} · ${fmtDay(days[lastIndex].date)}` : "Day 1 is Nov 2";
 
+  const theme = useTheme();
+
   useEffect(() => {
     const el = mount.current;
     if (!el) return;
@@ -120,6 +127,7 @@ export function Skyline3D({ days, variant = "page" }: { days: SkylineDay[]; vari
       }
       const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       const hero = variant === "hero";
+      const tone = SCENE[theme];
       // Callouts: during playback they follow the days as they stack (below, in the loop). Without playback
       // (reduced motion, or nothing logged yet) a random few are shown; random picks run here in the browser,
       // never during the server render. Each slot holds a day index, or -1 when empty.
@@ -179,13 +187,13 @@ export function Skyline3D({ days, variant = "page" }: { days: SkylineDay[]; vari
         mats.push(m);
         return m;
       };
-      const sportMat = Object.fromEntries(STACK.map((s) => [s, mat(COLOR[s])])) as Record<
+      const sportMat = Object.fromEntries(STACK.map((s) => [s, mat(COLOR[theme][s])])) as Record<
         SportBucket,
         InstanceType<typeof THREE.MeshStandardMaterial>
       >;
-      const pastTile = mat("#e7e3dd");
-      const futureTile = mat("#f1eee9", { transparent: true, opacity: 0.85 });
-      const todayTile = mat("#141414");
+      const pastTile = mat(tone.past);
+      const futureTile = mat(tone.future, { transparent: true, opacity: 0.85 });
+      const todayTile = mat(tone.ink);
 
       const pickables: InstanceType<typeof THREE.Mesh>[] = [];
       const groups: { group: InstanceType<typeof THREE.Group>; index: number }[] = [];
@@ -277,16 +285,16 @@ export function Skyline3D({ days, variant = "page" }: { days: SkylineDay[]; vari
         const m = new Date(`${d.date}T00:00:00Z`).toLocaleString("en-US", { month: "short", timeZone: "UTC" }).toUpperCase();
         if (m === lastMonth) continue;
         lastMonth = m;
-        const s = label(m, "#4a4a4a", 0.5);
+        const s = label(m, tone.soft, 0.5);
         s.position.set(d.week - cx + 0.5, 0.42, 3 - cz + 1.45);
         scene.add(s);
       }
       WEEKDAY_LABELS.forEach((name, row) => {
-        const s = label(name, "#737373", 0.38);
+        const s = label(name, tone.faint, 0.38);
         s.position.set(-cx - 1.35, 0.3, row - cz);
         scene.add(s);
       });
-      const raceLabel = label("RACE DAY", "#d8121f", 0.5);
+      const raceLabel = label("RACE DAY", tone.red, 0.5);
       raceLabel.position.set(race.week - cx, 5.15, race.weekday - cz);
       scene.add(raceLabel);
 
@@ -297,13 +305,13 @@ export function Skyline3D({ days, variant = "page" }: { days: SkylineDay[]; vari
         const tx = td.week - cx;
         const tz = td.weekday - cz;
         const poleTop = Math.max(2.4, totalMinutes(td) * unitsPerMin + 1.2);
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, poleTop, 12), mat("#141414"));
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, poleTop, 12), mat(tone.ink));
         pole.position.set(tx, poleTop / 2, tz);
         scene.add(pole);
-        const knob = new THREE.Mesh(new THREE.SphereGeometry(0.11, 20, 12), mat("#141414"));
+        const knob = new THREE.Mesh(new THREE.SphereGeometry(0.11, 20, 12), mat(tone.ink));
         knob.position.set(tx, poleTop, tz);
         scene.add(knob);
-        const tag = label("TODAY", "#141414", 0.46);
+        const tag = label("TODAY", tone.ink, 0.46);
         tag.position.set(tx, poleTop + 0.45, tz);
         scene.add(tag);
       }
@@ -621,7 +629,7 @@ export function Skyline3D({ days, variant = "page" }: { days: SkylineDay[]; vari
       disposed = true;
       cleanup();
     };
-  }, [days, router, variant, lastIndex, restLabel, totalStacked]);
+  }, [days, router, variant, lastIndex, restLabel, totalStacked, theme]);
 
   const size = variant === "hero" ? "h-[460px] sm:h-[560px]" : "h-[62vh] min-h-[420px] sm:h-[70vh]";
 
@@ -641,7 +649,7 @@ export function Skyline3D({ days, variant = "page" }: { days: SkylineDay[]; vari
             markerHeight="7"
             orient="auto-start-reverse"
           >
-            <path d="M0 0 L10 5 L0 10 z" fill="#141414" />
+            <path d="M0 0 L10 5 L0 10 z" fill="var(--ink)" />
           </marker>
         </defs>
         {callouts.map((index, k) =>
@@ -652,7 +660,7 @@ export function Skyline3D({ days, variant = "page" }: { days: SkylineDay[]; vari
                 pathRefs.current[k] = n;
               }}
               fill="none"
-              stroke="#141414"
+              stroke="var(--ink)"
               strokeWidth="1.25"
               strokeDasharray="4 4"
               markerEnd={`url(#arrow-${markerId})`}
@@ -664,7 +672,7 @@ export function Skyline3D({ days, variant = "page" }: { days: SkylineDay[]; vari
               }}
               r="5"
               fill="none"
-              stroke="#d8121f"
+              stroke="var(--red)"
               strokeWidth="1.5"
               style={{ opacity: 0 }}
             />
@@ -688,7 +696,7 @@ export function Skyline3D({ days, variant = "page" }: { days: SkylineDay[]; vari
 
       {/* Playback: play / pause / replay, loop on or off, the running count and a progress bar. */}
       {/* Centred at the bottom so it never covers the weekday labels on the left. */}
-      <div className="absolute bottom-3 left-1/2 z-10 w-[min(320px,calc(100%-1.5rem))] -translate-x-1/2 rounded-2xl bg-paper/92 p-2 pr-3 shadow-[0_0_0_1px_rgba(20,20,20,0.07),0_10px_24px_-12px_rgba(20,20,20,0.35)] backdrop-blur sm:bottom-4">
+      <div className="absolute bottom-3 left-1/2 z-10 w-[min(320px,calc(100%-1.5rem))] -translate-x-1/2 rounded-2xl bg-paper/92 p-2 pr-3 shadow-[0_0_0_1px_var(--hair),0_10px_24px_-12px_rgba(20,20,20,0.35)] backdrop-blur sm:bottom-4">
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -702,23 +710,9 @@ export function Skyline3D({ days, variant = "page" }: { days: SkylineDay[]; vari
             }}
             aria-label={ended ? "Replay from day one" : playing ? "Pause" : "Play"}
             title={ended ? "Replay" : playing ? "Pause" : "Play"}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ink text-paper transition-transform active:scale-95 motion-reduce:hidden"
+            className="pill pill-red pill-sm !w-[2.1rem] shrink-0 !px-0 motion-reduce:hidden"
           >
-            {ended ? (
-              <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M3 8a5 5 0 1 0 1.6-3.7" />
-                <path d="M3 2.5v3h3" />
-              </svg>
-            ) : playing ? (
-              <svg viewBox="0 0 12 12" className="h-3 w-3" fill="currentColor" aria-hidden="true">
-                <rect x="2" y="1.5" width="2.6" height="9" rx="0.6" />
-                <rect x="7.4" y="1.5" width="2.6" height="9" rx="0.6" />
-              </svg>
-            ) : (
-              <svg viewBox="0 0 12 12" className="ml-0.5 h-3 w-3" fill="currentColor" aria-hidden="true">
-                <path d="M3 1.8v8.4a.6.6 0 0 0 .9.5l6.6-4.2a.6.6 0 0 0 0-1L3.9 1.3a.6.6 0 0 0-.9.5Z" />
-              </svg>
-            )}
+            {ended ? <RotateCcw aria-hidden="true" /> : playing ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
           </button>
           <button
             type="button"
@@ -729,16 +723,9 @@ export function Skyline3D({ days, variant = "page" }: { days: SkylineDay[]; vari
             aria-pressed={looping}
             aria-label={looping ? "Looping: on. Turn off to stop at the end" : "Looping: off. Turn on to repeat"}
             title={looping ? "Loop on" : "Loop off"}
-            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors motion-reduce:hidden ${
-              looping ? "bg-red text-paper" : "text-ink-faint shadow-[0_0_0_1px_var(--rule)] hover:text-ink"
-            }`}
+            className="pill pill-ghost pill-sm !w-[2.1rem] shrink-0 !px-0 motion-reduce:hidden"
           >
-            <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M2.5 7V6a2.5 2.5 0 0 1 2.5-2.5h7.5" />
-              <path d="M10.5 1.5l2 2-2 2" />
-              <path d="M13.5 9v1a2.5 2.5 0 0 1-2.5 2.5H3.5" />
-              <path d="M5.5 14.5l-2-2 2-2" />
-            </svg>
+            <Repeat aria-hidden="true" />
           </button>
           <span className="min-w-0 leading-tight">
             <span ref={hudDayRef} className="label block truncate !text-[0.66rem] !text-ink sm:!text-[0.7rem]">
@@ -749,7 +736,7 @@ export function Skyline3D({ days, variant = "page" }: { days: SkylineDay[]; vari
             </span>
           </span>
         </div>
-        <span className="mt-2 block h-1 overflow-hidden rounded-full bg-[rgba(20,20,20,0.08)]" aria-hidden="true">
+        <span className="mt-2 block h-1 overflow-hidden rounded-full bg-rule" aria-hidden="true">
           <span ref={progressRef} className="block h-full origin-left rounded-full bg-red" style={{ transform: "scaleX(1)" }} />
         </span>
       </div>
@@ -803,7 +790,7 @@ function CalloutCard({
       </span>
     </>
   );
-  const cls = `absolute z-10 w-[148px] rounded-xl bg-paper/95 p-2 text-left shadow-[0_0_0_1px_rgba(20,20,20,0.07),0_14px_30px_-14px_rgba(20,20,20,0.35)] backdrop-blur transition-transform hover:-translate-y-0.5 sm:w-[196px] sm:p-2.5 ${className}`;
+  const cls = `absolute z-10 w-[148px] rounded-xl bg-paper/95 p-2 text-left shadow-[0_0_0_1px_var(--hair),0_14px_30px_-14px_rgba(20,20,20,0.35)] backdrop-blur transition-transform hover:-translate-y-0.5 sm:w-[196px] sm:p-2.5 ${className}`;
   return day.href ? (
     <Link href={day.href} ref={cardRef} className={cls}>
       {body}
@@ -820,7 +807,7 @@ function Tooltip({ hover }: { hover: Hover }) {
   const total = totalMinutes(d);
   return (
     <div
-      className="pointer-events-none absolute z-20 w-max max-w-[260px] rounded-xl bg-paper/95 px-3.5 py-2.5 shadow-[0_0_0_1px_rgba(20,20,20,0.08),0_12px_28px_-12px_rgba(20,20,20,0.35)] backdrop-blur"
+      className="pointer-events-none absolute z-20 w-max max-w-[260px] rounded-xl bg-paper/95 px-3.5 py-2.5 shadow-[0_0_0_1px_var(--hair),0_12px_28px_-12px_rgba(20,20,20,0.35)] backdrop-blur"
       style={{ left: hover.x, top: Math.max(8, hover.y - 18), transform: "translate(-50%, -100%)" }}
     >
       <div className="label !text-ink">
@@ -829,10 +816,8 @@ function Tooltip({ hover }: { hover: Hover }) {
       {d.sessions.length > 0 ? (
         <ul className="mt-1.5 space-y-1">
           {d.sessions.map((s, i) => (
-            <li key={i} className="flex items-baseline gap-2 text-[0.85rem] leading-snug">
-              <span className="font-mono text-[0.62rem] font-bold tracking-[0.1em]" style={{ color: COLOR[s.sport] }}>
-                {pillLabel[s.sport]}
-              </span>
+            <li key={i} className="flex items-center gap-2 text-[0.85rem] leading-snug">
+              <SportPill sport={s.sport} />
               <span className="text-ink">{fmtHM(s.minutes * 60)}</span>
             </li>
           ))}

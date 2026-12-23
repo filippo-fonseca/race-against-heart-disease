@@ -29,13 +29,15 @@ export function Fitness({ a, score }: { a: Analysis; score: ScoreReport }) {
       meta={`${score.now.toFixed(1)} now, ${Math.round(f[last].total)} at race`}
       label="Filippo Score to race day"
       summary={`Filippo Score, estimated fitness as a ${FITNESS_DAYS}-day average of training load: ${score.now.toFixed(1)} now, peaking at ${Math.round(f[peak].total)} on ${fmtDay(f[peak].date)} if the plan is followed.`}
+      className="ember"
     >
       <svg viewBox={`0 0 ${W} ${H}`} className="block w-full">
         {ticks.map((t) => (
           <GridLine key={t} y={y(t)} label={String(t)} />
         ))}
-        <path d={linePath(pts(0, now))} fill="none" stroke="var(--red)" strokeWidth={2} strokeLinejoin="round" />
+        <path className="glow-line" d={linePath(pts(0, now))} fill="none" stroke="var(--red)" strokeWidth={2.25} strokeLinejoin="round" strokeLinecap="round" />
         <path d={linePath(pts(now, last))} fill="none" stroke="var(--red)" strokeWidth={2} strokeDasharray="3 3" strokeOpacity={0.7} />
+        <circle cx={x(now)} cy={y(at(now))} r={7} fill="var(--red)" fillOpacity={0.2} />
         <circle cx={x(now)} cy={y(at(now))} r={3} fill="var(--red)" stroke="var(--paper)" strokeWidth={1.5} />
         <line x1={LEFT} x2={W - RIGHT} y1={y1} y2={y1} stroke="var(--ink)" strokeWidth={1} shapeRendering="crispEdges" />
         <text x={LEFT} y={H - 3} fontSize={8}>

@@ -37,7 +37,7 @@ export function PeekPanel({ open }: { open: Peek }) {
   const date = view?.item.date ?? ("date" in open ? open.date : a.today);
   return (
     <>
-      <button type="button" className="fixed inset-0 z-[55] bg-ink/25 md:hidden" aria-label="Close" tabIndex={-1} onClick={() => peek(null)} />
+      <button type="button" className="fixed inset-0 z-[55] bg-black/40 md:hidden" aria-label="Close" tabIndex={-1} onClick={() => peek(null)} />
       <aside ref={panel} tabIndex={-1} role="dialog" aria-label={view?.item.title ?? "Plan a session"} className={`peek z-[56] outline-none ${view ? "session" : ""}`} style={view ? sportVar(view.item.sport) : undefined}>
         <div className="flex items-center justify-between gap-3">
           <button
