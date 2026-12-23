@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import { leadSession } from "../../../components/training/skyline";
 import type { AthleteRow } from "../db";
 import { syncActivity } from "../sync";
-import { HIDE_RADIUS_M, buildRoute, buildTrace, parseTrace } from "../trace";
+import { mapFrame, mercator } from "../map";
+import { placeName } from "../place";
+import { buildRoute, buildTrace, parseTrace } from "../trace";
 import { fakeBackend, pointDbAtFakeSupabase, stravaDetail, type FakeBackend } from "./fake-backend";
 import { activity } from "./fixtures";
 
@@ -16,14 +18,50 @@ function outAndBack(metres: number): [number, number][] {
   return [...out, ...out.slice(0, -1).reverse()];
 }
 
-test("a route loses everything near its start and end, and keeps no coordinates", () => {
+test("a route loses everything near its start and end", () => {
   const route = buildRoute(outAndBack(2000))!;
   assert.ok(route);
-  // 2000 m out, minus the hidden 500: the 1500 m left fill the box.
+  // 2000 m out, minus the 500 m square it starts in and 500 m around that: the 1000 m left fill the box.
   assert.equal(route.h, 100);
   assert.equal(route.w, 0);
   assert.match(route.path, /^[ML\d. ]+$/);
   assert.equal(route.path.match(/M/g)!.length, 1);
+});
+
+test("starts a few doors apart hide the same area, so routes cannot be compared to find the door", () => {
+  const south = (r: { at?: number[]; h: number }) => r.at![1] + r.h * r.at![2];
+  const from = (m: number) => buildRoute(outAndBack(3000).filter(([lat]) => lat >= m * M))!;
+  // The southern end of the line is the same wherever in the square the session began (points are 10 m apart).
+  assert.ok(Math.abs(south(from(0)) - south(from(120))) < 12 / 40_075_000);
+  assert.ok(Math.abs(south(from(0)) - south(from(450))) < 12 / 40_075_000);
+  // And it is never closer than 500 m to the start.
+  assert.ok(mercator(450 * M, 0).y - south(from(450)) > 500 / 40_075_000);
+});
+
+test("a scrap left between two cuts is dropped", () => {
+  // Starts 1700 m from where it ends: 200 m of line is left between the two hidden areas.
+  const line = Array.from({ length: 171 }, (_, i): [number, number] => [i * 10 * M, 0]);
+  const far = Array.from({ length: 200 }, (_, i): [number, number] => [0, i * 10 * M]);
+  assert.equal(buildRoute([...line].reverse()), null);
+  const route = buildRoute([...line.slice().reverse(), ...far, ...far.slice().reverse()])!;
+  assert.equal(route.path.match(/M/g)!.length, 1);
+});
+
+test("the map frame holds the whole route and is covered by tiles", () => {
+  const route = buildRoute(outAndBack(4000))!;
+  const { tiles, viewBox } = mapFrame(route, 4 / 3, 280)!;
+  const [x, y, w, h] = viewBox.split(" ").map(Number);
+  assert.ok(x < 0 && y < 0 && x + w > route.w && y + h > route.h);
+  assert.ok(Math.min(...tiles.map((t) => t.left)) <= 0 && Math.max(...tiles.map((t) => t.left + t.width)) >= 100);
+  assert.ok(Math.min(...tiles.map((t) => t.top)) <= 0 && Math.max(...tiles.map((t) => t.top + t.height)) >= 100);
+  assert.ok(tiles.length <= 16, `${tiles.length} tiles`);
+  assert.equal(mapFrame({ ...route, at: undefined }, 4 / 3, 280), null);
+});
+
+test("places are towns, and nowhere near one is no place", async () => {
+  assert.equal(await placeName([29.3, -94.8]), "Galveston, TX");
+  assert.equal(await placeName([41.9, 12.5]), "Rome, Italy");
+  assert.equal(await placeName([0, -30]), null);
 });
 
 test("passing the start again mid-session is hidden too, splitting the line", () => {
@@ -31,10 +69,9 @@ test("passing the start again mid-session is hidden too, splitting the line", ()
   const south = outAndBack(2000).map(([lat, lng]): [number, number] => [-lat, lng]);
   const route = buildRoute([...north, ...south])!;
   assert.equal(route.path.match(/M/g)!.length, 2);
-  // The gap in the middle is the hidden radius on both sides: 1000 of 4000 m.
+  // The gap in the middle is the hidden 500 m to the south, and the square and 500 m to the north: 1500 of 4000 m.
   const ys = [...route.path.matchAll(/[ML][\d.]+ ([\d.]+)/g)].map((m) => Number(m[1]));
-  const gap = (HIDE_RADIUS_M * 2) / 4000;
-  assert.ok(ys.every((y) => y <= 50 - gap * 45 || y >= 50 + gap * 45), "nothing is drawn around the start");
+  assert.ok(ys.every((y) => y <= 25.5 || y >= 62), "nothing is drawn around the start");
 });
 
 test("a session that never leaves the hidden radius has no map", () => {
@@ -113,7 +150,7 @@ const athlete = {
 let backend: FakeBackend;
 beforeEach(() => {
   backend = fakeBackend();
-  const latlng = outAndBack(2000);
+  const latlng = outAndBack(2000).map(([lat, lng]): [number, number] => [29.76 + lat, -95.37 + lng]);
   backend.streams.set(ID, {
     latlng: { data: latlng },
     time: { data: latlng.map((_, i) => i * 3) },
@@ -122,11 +159,12 @@ beforeEach(() => {
 });
 afterEach(() => backend.restore());
 
-test("syncing an activity stores its trace without coordinates", async () => {
+test("syncing an activity stores its trace, town included", async () => {
   backend.strava.set(ID, { detail: stravaDetail(ID), photos: [] });
   await syncActivity(athlete, ID);
-  const { trace } = backend.traces.get(ID) as { trace: { route: object; graph: { kind: string } } };
-  assert.deepEqual(Object.keys(trace.route).sort(), ["h", "path", "w"]);
+  const { trace } = backend.traces.get(ID) as { trace: { route: object; graph: { kind: string }; place: string | null } };
+  assert.deepEqual(Object.keys(trace.route).sort(), ["at", "h", "path", "w"]);
+  assert.equal(trace.place, "Houston, TX");
   assert.equal(trace.graph.kind, "run-pace");
 });
 

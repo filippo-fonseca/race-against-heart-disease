@@ -1,6 +1,7 @@
 import { bucketOf, toSport, type Activity, type ActivityPhoto, type ActivityTrace } from "./types";
 import { db, toActivityRow, type AthleteRow } from "./db";
 import { keepUploadedPhotos } from "./photos";
+import { placeName } from "./place";
 import {
   getActivity,
   getActivityLaps,
@@ -153,7 +154,7 @@ export async function syncActivity(athlete: AthleteRow, id: number | string): Pr
 }
 
 /**
- * Build and store one activity's route shape and marquee graph (one Strava
+ * Build and store one activity's route, town and marquee graph (one Strava
  * request, two for a swim). An activity hidden on Strava gets an empty one, which also clears
  * whatever was stored before it was hidden.
  */
@@ -163,7 +164,11 @@ async function syncTrace(token: string, activity: StravaSummaryActivity): Promis
   let trace: ActivityTrace = { route: null, graph: null };
   if (!hidden) {
     const laps = sport === "swim" ? await getActivityLaps(token, activity.id) : [];
-    trace = buildTrace(sport, await getActivityStreams(token, activity.id), laps);
+    const streams = await getActivityStreams(token, activity.id);
+    // A virtual ride's GPS is a place in a game.
+    if (/^Virtual/.test(activity.sport_type ?? "")) delete streams.latlng;
+    const start = streams.latlng?.[0];
+    trace = { ...buildTrace(sport, streams, laps), place: start ? await placeName(start) : null };
   }
   const { error } = await db()
     .from("activity_traces")

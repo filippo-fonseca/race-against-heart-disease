@@ -49,7 +49,7 @@ Every activity lands in one of four buckets, shown everywhere as pills (`src/com
 - **Numerals**: days to race, hours trained, sessions, active days, rest days, then one total per sport (SWIM km, BIKE time, RUN km, LIFT time).
 - **Views**: "By week" (the feed, default) and "Calendar" (`?view=calendar&month=2026-12`, `Month.tsx`), a month of day squares with a chip per session done; a chip opens its day in the feed. Both show only what was logged, never the plan.
 - **Feed**: one toggle per week, newest first and only the newest open; a closed week still shows its dates, hours and sport totals. Inside, one card per activity, edged in its sport's colour, under quiet day headers ("Day 8 · Sun, Nov 8"). Days with nothing logged are absent. Each card has the pill, the name, the local start time and a line of description, two to four stat figures, and the photos (Strava's plus any attached through the MCP) as a large single image or a grid with a "+N" tile, opening in an accessible lightbox.
-- **Route and marquee graph** on each card (`SessionGraph.tsx`), built from Strava's streams by `src/lib/training/trace.ts`. Swims show pace per 100 m from Strava's laps (rests and miscounted laps left out), runs pace per km, rides and lifts heart rate. Runs and rides with GPS also show the shape of the route. The 3D skyline's cards and hover show the same pair for the day's leading session.
+- **Route and marquee graph** on each card (`SessionGraph.tsx`), built from Strava's streams by `src/lib/training/trace.ts`. Swims show pace per 100 m from Strava's laps (rests and miscounted laps left out), runs pace per km, rides and lifts heart rate. Runs and rides with GPS also show the route on a street map: OpenStreetMap's own tiles, loaded by the visitor's browser when the card comes into view and tinted by CSS for light and dark (`map.ts` works out which tiles). Its tile policy needs the credit on the map and an ordinary referrer, and forbids preloading. The town beside the start time is looked up offline from `data/cities.json` (GeoNames, CC BY 4.0; rebuilt by `scripts/build-cities.mjs`), and a session without GPS shows none. The 3D skyline's cards and hover show the bare line and the graph for the day's leading session.
 - **Strava link**: "View on Strava" is a bold link in Strava's #FC5200, as its [brand guidelines](https://developers.strava.com/guidelines/) ask. Keep the wording and the colour.
 - **Icons and buttons**: icons come from `lucide-react`; `ico` is the small red one. Anything clickable is a `pill`: `pill-ghost` (white, edged, red icon) or `pill-red` (main action, or the picked tab). Never gray, which reads as disabled.
 - **Chart rail** (sticky on desktop, a swipeable strip on phones): calendar heatmap, hours per week stacked by sport, cumulative hours per sport, and a heart-rate histogram. As each week of cards scrolls past a reading line, `ScrollSpy.tsx` highlights that week in every chart through the `data-week` marks.
@@ -60,7 +60,9 @@ The homepage Strava card (`src/components/StravaEmbed.tsx`) reads the same cache
 
 ## Route privacy
 
-The site's token has `activity:read_all`, so assume the GPS track it gets is the full one, whatever map privacy is set on Strava. The trim therefore happens in the sync, before anything is stored: every point within 500 m of where the session started or ended is dropped, wherever in the session it falls. What is left is scaled into a unitless box, so neither the database nor the page holds coordinates, a street map or a scale. A session set to "Only You" on Strava gets no route and no graph. "View on Strava" still opens Strava's own map, which follows the privacy settings there.
+The site's token has `activity:read_all`, so assume the GPS track it gets is the full one, whatever map privacy is set on Strava. The trim therefore happens in the sync, before anything is stored. The spot a session started or ended is first widened to the fixed 500 m map square it falls in, and every point within 500 m of that square is dropped, wherever in the session it falls. A plain circle around the start would give it away once streets are visible, because the cut ends of a few routes are enough to find its centre; this way they only give away the square, and every session from the same place hides the same area. Pieces under 300 m left between two cuts are dropped too.
+
+What is stored is the trimmed line and where it sits on the world map, so visitors can see the streets he runs and rides, the town, and roughly which part of town he sets off from, but not the address. The full track is never stored. A session set to "Only You" on Strava gets no route, town or graph. "View on Strava" still opens Strava's own map, which follows the privacy settings there.
 
 ## Supabase schema (`supabase/migrations/`)
 
@@ -93,7 +95,7 @@ activities (
 )
 ```
 
-`activity_traces` (migration 0004) holds one row per activity with its route shape and graph, and the `TRACE_VERSION` it was built with. The webhook writes it with the activity; the cron and `resync_strava` fill in up to 40 missing or outdated ones a run. The cards render without maps and graphs when it is missing or empty.
+`activity_traces` (migration 0004) holds one row per activity with its route, town and graph, and the `TRACE_VERSION` it was built with. The webhook writes it with the activity; the cron and `resync_strava` fill in up to 40 missing or outdated ones a run. The cards render without maps and graphs when it is missing or empty.
 
 Row Level Security is enabled on every table with no anon policies. The server uses the service-role key only in server code; tokens never reach the client. An older `plan_sessions` table from migration 0002 still exists but nothing reads or writes it.
 

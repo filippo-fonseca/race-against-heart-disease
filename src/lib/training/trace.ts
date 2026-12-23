@@ -1,17 +1,23 @@
 /**
  * Turns Strava's second-by-second streams into the two small drawings a
- * session card shows: the shape of the route, and one marquee graph picked by
+ * session card shows: the route, and one marquee graph picked by
  * sport (swim: pace per 100 m, run: pace per km, bike and lift: heart rate).
  * Pure, so the privacy trim and the maths can be tested.
  */
 
+import { mercator } from "./map";
 import type { ActivityTrace, SportBucket, TraceGraph, TraceRoute } from "./types";
 
 /** Bump when the output changes; the sync rebuilds rows with an older version. */
-export const TRACE_VERSION = 1;
+export const TRACE_VERSION = 2;
 
-/** Everything this close to where a session started or ended is left off the map. */
+/** Everything this close to the area where a session started or ended is left off the map. */
 export const HIDE_RADIUS_M = 500;
+/** Side of the fixed squares that stand in for the exact start and end. */
+const HIDE_SQUARE_M = 500;
+const M_PER_DEG = 111_320;
+/** A shorter piece than this between two cuts is a scrap, not a route. */
+const MIN_PART_M = 300;
 /** With less than this left after the trim, there is no map. */
 const MIN_ROUTE_M = 600;
 /** Most points kept in one route. */
@@ -48,42 +54,64 @@ interface Pt {
   y: number;
 }
 
-/** Local metres east and north of the first point. Fine at the scale of a ride. */
-function project(latlng: [number, number][]): Pt[] {
-  const [lat0, lng0] = latlng[0];
-  const kx = 111_320 * Math.cos((lat0 * Math.PI) / 180);
-  return latlng.map(([lat, lng]) => ({ x: (lng - lng0) * kx, y: (lat - lat0) * 111_320 }));
-}
+/** Metres east and north, on a plane that is true near the given latitude. */
+const metres = (lat: number, lng: number, near: number): Pt => ({
+  x: lng * M_PER_DEG * Math.cos((near * Math.PI) / 180),
+  y: lat * M_PER_DEG,
+});
 
 const dist = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /**
- * The route's shape, safe to publish. Strava hands the owner the whole track,
- * hidden zones included, so the trim happens here: every point within
- * HIDE_RADIUS_M of the start or the end goes, wherever in the session it
- * falls (laps pass the front door too), which can split the line into parts.
- * What is left is scaled into a box with no coordinates, scale or place.
+ * Whether a point is too close to where a session started or ended. The
+ * distance is measured from the fixed map square the spot falls in, not from
+ * the spot itself: lines that all stop on a circle give away its centre, and
+ * these only give away the square. Every session from the same place hides the
+ * same area, so comparing routes adds nothing.
+ */
+function hiddenAround([lat, lng]: [number, number]): (p: [number, number]) => boolean {
+  const row = Math.floor((lat * M_PER_DEG) / HIDE_SQUARE_M);
+  const near = ((row + 0.5) * HIDE_SQUARE_M) / M_PER_DEG;
+  const x0 = Math.floor(metres(lat, lng, near).x / HIDE_SQUARE_M) * HIDE_SQUARE_M;
+  const y0 = row * HIDE_SQUARE_M;
+  return (p) => {
+    const { x, y } = metres(p[0], p[1], near);
+    const dx = Math.max(x0 - x, 0, x - x0 - HIDE_SQUARE_M);
+    const dy = Math.max(y0 - y, 0, y - y0 - HIDE_SQUARE_M);
+    return Math.hypot(dx, dy) <= HIDE_RADIUS_M;
+  };
+}
+
+/**
+ * The route as it can be published over a street map. Strava hands the owner
+ * the whole track, hidden zones included, so the trim happens here: every
+ * point near the start or the end goes, wherever in the session it falls (laps
+ * pass the front door too), which can split the line into parts. Scraps left
+ * between two cuts go too.
  */
 export function buildRoute(latlng: [number, number][] | undefined): TraceRoute | null {
   const clean = (latlng ?? []).filter((p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]));
   if (clean.length < 2) return null;
-  const pts = project(clean);
-  const start = pts[0];
-  const end = pts[pts.length - 1];
+  const nearStart = hiddenAround(clean[0]);
+  const nearEnd = hiddenAround(clean[clean.length - 1]);
+  // Metres to measure by, and the same points on the world map to draw by.
+  const pts = clean.map((p) => ({ ...metres(p[0], p[1], clean[0][0]), map: mercator(p[0], p[1]) }));
 
-  const parts: Pt[][] = [];
-  let part: Pt[] = [];
+  let parts: (typeof pts)[] = [];
+  let part: typeof pts = [];
   const close = () => {
     if (part.length > 1) parts.push(part);
     part = [];
   };
-  for (const p of pts) {
-    if (dist(p, start) <= HIDE_RADIUS_M || dist(p, end) <= HIDE_RADIUS_M) close();
-    else part.push(p);
-  }
+  clean.forEach((p, i) => {
+    if (nearStart(p) || nearEnd(p)) close();
+    else part.push(pts[i]);
+  });
   close();
+  const lengthOf = (ps: Pt[]) => ps.slice(1).reduce((m, p, i) => m + dist(ps[i], p), 0);
+  parts = parts.filter((ps) => lengthOf(ps) >= MIN_PART_M);
 
-  const length = parts.reduce((n, ps) => n + ps.slice(1).reduce((m, p, i) => m + dist(ps[i], p), 0), 0);
+  const length = parts.reduce((n, ps) => n + lengthOf(ps), 0);
   if (length < MIN_ROUTE_M) return null;
 
   // Thin to evenly spaced points, always keeping each part's ends.
@@ -101,17 +129,19 @@ export function buildRoute(latlng: [number, number][] | undefined): TraceRoute |
     return out;
   });
 
-  const all = thinned.flat();
+  const all = thinned.flat().map((p) => p.map);
   const minX = Math.min(...all.map((p) => p.x));
-  const maxY = Math.max(...all.map((p) => p.y));
+  const minY = Math.min(...all.map((p) => p.y));
   const w = Math.max(...all.map((p) => p.x)) - minX;
-  const h = maxY - Math.min(...all.map((p) => p.y));
-  const k = ROUTE_BOX / Math.max(w, h, 1);
+  const h = Math.max(...all.map((p) => p.y)) - minY;
+  const unit = Math.max(w, h) / ROUTE_BOX;
   const r1 = (n: number) => Math.round(n * 10) / 10;
   const path = thinned
-    .map((ps) => ps.map((p, i) => `${i === 0 ? "M" : "L"}${r1((p.x - minX) * k)} ${r1((maxY - p.y) * k)}`).join(""))
+    .map((ps) => ps.map(({ map }, i) => `${i === 0 ? "M" : "L"}${r1((map.x - minX) / unit)} ${r1((map.y - minY) / unit)}`).join(""))
     .join("");
-  return { path, w: r1(w * k), h: r1(h * k) };
+  // Eight decimals is under half a metre.
+  const at: TraceRoute["at"] = [Number(minX.toFixed(8)), Number(minY.toFixed(8)), Number(unit.toPrecision(6))];
+  return { path, w: r1(w / unit), h: r1(h / unit), at };
 }
 
 /**
@@ -209,7 +239,7 @@ function heartRate(time: number[], hr: (number | null)[]): TraceGraph | null {
   return { kind: "hr", values: values.map((v) => v || first), span: Math.round(at) };
 }
 
-/** The route shape and the marquee graph for one session. Either can be null (a manual entry has neither). */
+/** The route and the marquee graph for one session. Either can be null (a manual entry has neither). */
 export function buildTrace(sport: SportBucket, streams: Streams, laps: SwimLap[] = []): ActivityTrace {
   const { time = [], distance = [], heartrate = [], latlng } = streams;
   const moved = time.length > 1 && distance.length === time.length;
@@ -224,8 +254,11 @@ export function buildTrace(sport: SportBucket, streams: Streams, laps: SwimLap[]
 /** An old or hand-edited row must not break the page. */
 export function parseTrace(raw: unknown): ActivityTrace | null {
   if (!raw || typeof raw !== "object") return null;
-  const { route, graph } = raw as Partial<ActivityTrace>;
-  const okRoute = route && /^[ML\d. ]+$/.test(route.path) && route.w >= 0 && route.h >= 0 ? route : null;
+  const { route, graph, place } = raw as Partial<ActivityTrace>;
+  const okAt = Array.isArray(route?.at) && route.at.length === 3 && route.at.every(Number.isFinite) && route.at[2] > 0;
+  const okRoute =
+    route && /^[ML\d. ]+$/.test(route.path) && route.w >= 0 && route.h >= 0 ? { ...route, at: okAt ? route.at : undefined } : null;
+  const okPlace = typeof place === "string" && place ? place : null;
   const okGraph = graph && Array.isArray(graph.values) && graph.values.length > 1 && graph.values.every(Number.isFinite) ? graph : null;
-  return okRoute || okGraph ? { route: okRoute, graph: okGraph } : null;
+  return okRoute || okGraph || okPlace ? { route: okRoute, graph: okGraph, place: okPlace } : null;
 }

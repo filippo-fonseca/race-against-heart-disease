@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronRight, Clock, Gauge, HeartPulse, Ruler, type LucideIcon } from "lucide-react";
+import { CalendarDays, ChevronRight, Clock, Gauge, HeartPulse, MapPin, Ruler, type LucideIcon } from "lucide-react";
 import type { CSSProperties } from "react";
 import { totalsBySport } from "@/lib/training/aggregate";
 import { dayNumber } from "@/lib/training/dates";
@@ -53,6 +53,15 @@ function ActivityCard({ a }: { a: Activity }) {
         <h4 className="mt-2 font-serif text-[1.3rem] leading-snug text-ink sm:text-[1.4rem]">{a.name}</h4>
         <p className="mt-1.5 line-clamp-2 text-[0.98rem] leading-snug text-ink-soft" title={a.description ?? undefined}>
           <span className="num text-[0.82rem]">{fmtClock(a.startLocal)}</span>
+          {a.trace?.place ? (
+            <>
+              <span aria-hidden="true"> · </span>
+              <span className="whitespace-nowrap">
+                <MapPin className="ico mr-1 inline !h-3.5 !w-3.5 align-[-0.15em]" aria-hidden="true" />
+                {a.trace.place}
+              </span>
+            </>
+          ) : null}
           {a.description ? (
             <>
               <span aria-hidden="true"> · </span>

@@ -1,4 +1,6 @@
 import { ChartSpline, HeartPulse, Map } from "lucide-react";
+import type { CSSProperties } from "react";
+import { mapFrame } from "@/lib/training/map";
 import type { ActivityTrace, SportBucket, TraceGraph, TraceRoute } from "@/lib/training/types";
 import { fmtHM, fmtMS } from "./format";
 import { sportFill } from "./charts/frame";
@@ -65,7 +67,7 @@ function Line({ g, sport }: { g: TraceGraph; sport: SportBucket }) {
   );
 }
 
-/** The route's shape, north up. It carries no coordinates, and the ends near the start and finish are gone (see trace.ts). */
+/** The route alone, north up, for boxes too small for a map. */
 export function RouteShape({ route, sport, className = "" }: { route: TraceRoute; sport: SportBucket; className?: string }) {
   const pad = 6;
   return (
@@ -85,6 +87,56 @@ export function RouteShape({ route, sport, className = "" }: { route: TraceRoute
         vectorEffect="non-scaling-stroke"
       />
     </svg>
+  );
+}
+
+/** Width over height of the map on a card. */
+const MAP_ASPECT = 4 / 3;
+
+/** The route on a street map. The area around the start and finish is already cut from the line (see trace.ts). */
+function RouteMap({ route, sport }: { route: TraceRoute; sport: SportBucket }) {
+  const frame = mapFrame(route, MAP_ASPECT, 280);
+  if (!frame) return <RouteShape route={route} sport={sport} className="aspect-[4/3] w-full rounded-xl bg-desk/60 p-2" />;
+  return (
+    <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-desk">
+      <div className="map-tiles absolute inset-0" aria-hidden="true">
+        {frame.tiles.map((t) => (
+          // OpenStreetMap asks for its tiles to be loaded straight from its server, with a referrer, and only when seen.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            key={t.key}
+            src={t.url}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            referrerPolicy="strict-origin-when-cross-origin"
+            className="absolute max-w-none"
+            style={{ left: `${t.left}%`, top: `${t.top}%`, width: `${t.width}%`, height: `${t.height}%` }}
+          />
+        ))}
+      </div>
+      <svg
+        viewBox={frame.viewBox}
+        className="glow-line absolute inset-0 h-full w-full"
+        style={{ "--halo": lineColor[sport] } as CSSProperties}
+        aria-hidden="true"
+      >
+        {[
+          { stroke: "var(--paper)", strokeWidth: 6 },
+          { stroke: lineColor[sport], strokeWidth: 3 },
+        ].map((s) => (
+          <path key={s.stroke} d={route.path} fill="none" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" {...s} />
+        ))}
+      </svg>
+      <a
+        href="https://www.openstreetmap.org/copyright"
+        target="_blank"
+        rel="noopener"
+        className="absolute bottom-0 right-0 rounded-tl-md bg-paper/85 px-1.5 py-0.5 text-[0.62rem] leading-tight text-ink-soft hover:text-ink"
+      >
+        © OpenStreetMap
+      </a>
+    </div>
   );
 }
 
@@ -174,15 +226,15 @@ export function SessionTrace({ trace, sport }: { trace: ActivityTrace | null | u
   if (!trace || (!trace.route && !trace.graph)) return null;
   const { route, graph } = trace;
   return (
-    <div className={`mt-5 grid gap-5 ${route && graph ? "sm:grid-cols-[11rem_minmax(0,1fr)]" : ""}`}>
+    <div className={`mt-5 grid gap-5 ${route && graph ? "sm:grid-cols-[15rem_minmax(0,1fr)]" : ""}`}>
       {route ? (
         <figure className="flex min-w-0 flex-col">
           <figcaption className="label flex items-center gap-1.5 !text-ink">
             <Map aria-hidden="true" className="ico !h-3.5 !w-3.5" />
             Route
           </figcaption>
-          <div className="mt-2 flex h-40 items-center justify-center rounded-xl bg-desk/60 p-2 sm:h-auto sm:min-h-32 sm:flex-1">
-            <RouteShape route={route} sport={sport} className="h-full max-h-36 w-full" />
+          <div className="mt-2 max-w-md">
+            <RouteMap route={route} sport={sport} />
           </div>
         </figure>
       ) : null}
