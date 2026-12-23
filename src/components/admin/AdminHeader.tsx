@@ -1,3 +1,4 @@
+import { LogOut } from "lucide-react";
 import { logout } from "@/app/admin/actions";
 import { Mark } from "@/components/marks";
 import { site } from "@/lib/site";
@@ -15,7 +16,8 @@ export function AdminHeader() {
           <div className="label mt-3">{site.name} · Strava activities</div>
         </div>
         <form action={logout}>
-          <button type="submit" className="pill pill-ghost !h-9 !px-4 !text-[0.95rem] text-ink-soft">
+          <button type="submit" className="pill pill-ghost !h-9 !px-4 !text-[0.95rem]">
+            <LogOut aria-hidden="true" />
             Log out
           </button>
         </form>

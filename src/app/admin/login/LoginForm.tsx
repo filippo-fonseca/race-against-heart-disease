@@ -1,5 +1,6 @@
 "use client";
 
+import { LogIn } from "lucide-react";
 import { useActionState } from "react";
 import { login, type LoginState } from "./actions";
 
@@ -29,6 +30,7 @@ export function LoginForm({ next = "admin" }: { next?: "admin" | "plan" }) {
         </p>
       ) : null}
       <button type="submit" disabled={pending} className="pill pill-red mt-6 disabled:opacity-60">
+        <LogIn aria-hidden="true" />
         {pending ? "Checking" : "Sign in"}
       </button>
     </form>

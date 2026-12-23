@@ -1,3 +1,4 @@
+import { Rotate3d } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Skyline3D } from "./training/Skyline3D";
@@ -31,8 +32,9 @@ export function HeroSkyline({ className = "" }: { className?: string }) {
         </Suspense>
       </div>
       <div className="flex justify-center">
-        <Link href="/training/3d" className="label underline decoration-rule underline-offset-4 hover:text-red">
-          Open the full 3D view →
+        <Link href="/training/3d" className="pill pill-ghost !h-10 !px-4">
+          <Rotate3d aria-hidden="true" />
+          Open the full 3D view
         </Link>
       </div>
     </section>

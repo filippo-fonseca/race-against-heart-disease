@@ -1,3 +1,4 @@
+import { HandCoins } from "lucide-react";
 import { site } from "@/lib/site";
 
 /**
@@ -9,9 +10,10 @@ export function Disclaimer({ className = "" }: { className?: string }) {
   return (
     <aside
       aria-labelledby="where-the-money-goes"
-      className={`mx-auto max-w-[640px] rounded-2xl bg-desk/70 px-5 py-4 text-left shadow-[0_0_0_1px_var(--rule)] sm:px-6 ${className}`}
+      className={`mx-auto max-w-[640px] rounded-2xl bg-paper px-5 py-4 text-left shadow-[0_0_0_1px_var(--rule)] sm:px-6 ${className}`}
     >
-      <h2 id="where-the-money-goes" className="label !text-ink">
+      <h2 id="where-the-money-goes" className="label flex items-center gap-2 !text-ink">
+        <HandCoins aria-hidden="true" className="ico" />
         Where the money goes
       </h2>
       <div className="mt-2 space-y-2 text-justify font-serif text-[0.98rem] leading-relaxed text-ink-soft hyphens-auto">

@@ -1,3 +1,4 @@
+import { ChartLine } from "lucide-react";
 import { cumulativeTime, totalsBySport } from "@/lib/training/aggregate";
 import { SPORTS, type Activity, type SportBucket } from "@/lib/training/types";
 import { ChartFrame, sportFill } from "./frame";
@@ -63,6 +64,7 @@ export function Cumulative({
 
   return (
     <ChartFrame
+      icon={<ChartLine aria-hidden="true" className="ico" />}
       title="Cumulative hours"
       meta={`${fmtHours(totalSec)} h so far`}
       label="Cumulative training hours per sport"
@@ -115,14 +117,13 @@ export function Cumulative({
           </g>
         ))}
       </svg>
-      <ul className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2">
+      {/* One row per sport, so the hours and the distances each line up in their own column. */}
+      <ul className="mt-3 space-y-1.5">
         {SPORTS.map((s) => (
-          <li key={s} className="flex items-center gap-2">
-            <SportPill sport={s} />
-            <span className="num text-[0.8rem] text-ink">
-              {fmtHours(finalSec(s))} h
-              {s === "swim" || s === "run" ? <span className="text-ink-soft"> · {fmtSportTotal(s, totals[s])}</span> : null}
-            </span>
+          <li key={s} className="num grid grid-cols-[4.5rem_1fr_1fr] items-center whitespace-nowrap text-right text-[0.8rem] text-ink">
+            <SportPill sport={s} className="justify-self-start" />
+            <span>{fmtHours(finalSec(s))} h</span>
+            <span className="text-ink-soft">{s === "swim" || s === "run" ? fmtSportTotal(s, totals[s]) : null}</span>
           </li>
         ))}
       </ul>

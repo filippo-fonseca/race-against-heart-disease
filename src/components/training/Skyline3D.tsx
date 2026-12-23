@@ -1,5 +1,6 @@
 "use client";
 
+import { Pause, Play, Repeat, RotateCcw } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -7,7 +8,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { SportBucket } from "@/lib/training/types";
 import { fmtDay, fmtHM, fmtHours } from "./format";
 import { MiniTrace, graphPeak } from "./SessionGraph";
-import { SportPill, pillLabel } from "./SportPill";
+import { SportPill } from "./SportPill";
 import type { SkylineDay } from "./skyline";
 import { WEEKDAY_LABELS, pickCallouts, totalMinutes } from "./skyline";
 
@@ -702,23 +703,9 @@ export function Skyline3D({ days, variant = "page" }: { days: SkylineDay[]; vari
             }}
             aria-label={ended ? "Replay from day one" : playing ? "Pause" : "Play"}
             title={ended ? "Replay" : playing ? "Pause" : "Play"}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ink text-paper transition-transform active:scale-95 motion-reduce:hidden"
+            className="pill pill-red pill-sm !w-[2.1rem] shrink-0 !px-0 motion-reduce:hidden"
           >
-            {ended ? (
-              <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M3 8a5 5 0 1 0 1.6-3.7" />
-                <path d="M3 2.5v3h3" />
-              </svg>
-            ) : playing ? (
-              <svg viewBox="0 0 12 12" className="h-3 w-3" fill="currentColor" aria-hidden="true">
-                <rect x="2" y="1.5" width="2.6" height="9" rx="0.6" />
-                <rect x="7.4" y="1.5" width="2.6" height="9" rx="0.6" />
-              </svg>
-            ) : (
-              <svg viewBox="0 0 12 12" className="ml-0.5 h-3 w-3" fill="currentColor" aria-hidden="true">
-                <path d="M3 1.8v8.4a.6.6 0 0 0 .9.5l6.6-4.2a.6.6 0 0 0 0-1L3.9 1.3a.6.6 0 0 0-.9.5Z" />
-              </svg>
-            )}
+            {ended ? <RotateCcw aria-hidden="true" /> : playing ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
           </button>
           <button
             type="button"
@@ -729,16 +716,9 @@ export function Skyline3D({ days, variant = "page" }: { days: SkylineDay[]; vari
             aria-pressed={looping}
             aria-label={looping ? "Looping: on. Turn off to stop at the end" : "Looping: off. Turn on to repeat"}
             title={looping ? "Loop on" : "Loop off"}
-            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors motion-reduce:hidden ${
-              looping ? "bg-red text-paper" : "text-ink-faint shadow-[0_0_0_1px_var(--rule)] hover:text-ink"
-            }`}
+            className="pill pill-ghost pill-sm !w-[2.1rem] shrink-0 !px-0 motion-reduce:hidden"
           >
-            <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M2.5 7V6a2.5 2.5 0 0 1 2.5-2.5h7.5" />
-              <path d="M10.5 1.5l2 2-2 2" />
-              <path d="M13.5 9v1a2.5 2.5 0 0 1-2.5 2.5H3.5" />
-              <path d="M5.5 14.5l-2-2 2-2" />
-            </svg>
+            <Repeat aria-hidden="true" />
           </button>
           <span className="min-w-0 leading-tight">
             <span ref={hudDayRef} className="label block truncate !text-[0.66rem] !text-ink sm:!text-[0.7rem]">
@@ -829,10 +809,8 @@ function Tooltip({ hover }: { hover: Hover }) {
       {d.sessions.length > 0 ? (
         <ul className="mt-1.5 space-y-1">
           {d.sessions.map((s, i) => (
-            <li key={i} className="flex items-baseline gap-2 text-[0.85rem] leading-snug">
-              <span className="font-mono text-[0.62rem] font-bold tracking-[0.1em]" style={{ color: COLOR[s.sport] }}>
-                {pillLabel[s.sport]}
-              </span>
+            <li key={i} className="flex items-center gap-2 text-[0.85rem] leading-snug">
+              <SportPill sport={s.sport} />
               <span className="text-ink">{fmtHM(s.minutes * 60)}</span>
             </li>
           ))}

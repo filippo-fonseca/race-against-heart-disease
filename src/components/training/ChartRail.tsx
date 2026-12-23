@@ -1,3 +1,4 @@
+import { BookOpen } from "lucide-react";
 import type { CSSProperties } from "react";
 import type { Activity } from "@/lib/training/types";
 import { Cumulative } from "./charts/Cumulative";
@@ -39,11 +40,14 @@ export function ChartRail({
   slots: WeekSlot[];
   activities: Activity[];
 }) {
-  const chart = "min-w-[280px] snap-start lg:min-w-0";
+  const chart = "min-w-[310px] snap-start lg:min-w-0";
   return (
     <aside className="rail rise lg:sticky lg:top-[4.75rem] lg:max-h-[calc(100vh-5.75rem)] lg:self-start lg:overflow-y-auto" style={step(3)} aria-label="Charts">
-      <div className="flex items-baseline justify-between border-b border-rule pb-2 lg:border-0 lg:pb-0">
-        <span className="label">Reading</span>
+      <div className="flex items-center justify-between border-b border-rule pb-2 lg:border-0 lg:pb-0">
+        <span className="label inline-flex items-center gap-2">
+          <BookOpen aria-hidden="true" className="ico" />
+          Reading
+        </span>
         <span className="label !text-ink" data-week-readout>
           {cal.currentWeek < 1
             ? "Week 1 · upcoming"
