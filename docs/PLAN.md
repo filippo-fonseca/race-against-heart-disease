@@ -26,10 +26,24 @@ Row Level Security is on with no policies and no grants to `anon` or `authentica
 
 ## Code
 
-- `src/lib/plan/metrics.ts`: all the maths, pure. Done comes from Strava. Lifts are shown but never count as training hours. Fitness is a 42-day average of an estimated load. The projected race starts from his tests and moves with fitness; its assumptions are constants in `RACE`.
+- `src/lib/plan/metrics.ts`: all the maths, pure. Done comes from Strava. Lifts are shown but never count as training hours. Fitness is a 42-day average of an estimated load. The projected race is explained below.
 - `src/lib/plan/edit.ts`: rules for an edit, shared by the form, the actions and the MCP tools. A new distance scales the time, and a ride's new time scales its distance. `scaleEasy` makes weeks or a block lighter or bigger: easy runs and rides only, from tomorrow on.
 - `src/lib/plan/store.ts`: reads and writes, undo of one change or of a batch made together.
 - `src/app/plan/**`, `src/components/plan/**`: the page, its Server Actions, editors and charts. Sessions drag between days (`DayDrop`), and `PlanEffect` says what each edit did to the hours and the projected finish.
 - `src/lib/mcp/plan-tools.ts`: the same store for Claude (see [MCP.md](MCP.md)).
 
 Planned times use 5:00/km for runs, 28 km/h for rides, and 3:06 per 100 m for swims with their rests.
+
+## Projected finish
+
+Each week gets two finishes. **Likely** assumes he keeps doing the share of each sport's plan he did in the last four weeks, in the usual wind. **Stretch** is every session done and a calm day. Both start from the newest test of each kind, so a test result moves them more than anything else.
+
+| Piece | What it does | Where it comes from |
+|---|---|---|
+| Speed gained (`GAIN_EXPONENT`) | A four-month build adds roughly 7-10% to FTP, 3-4% to run speed and 4-6% to swim speed | FTP: [TrainerRoad's medians](https://www.trainerroad.com/blog/how-much-faster-could-you-be-next-year-real-ftp-improvement-data-by-days-age-and-gender/) at 120 days. Run: [3.6-5% over 10 km in 10 weeks](https://www.researchgate.net/publication/237096628_Does_Polarized_Training_Improve_Performance_in_Recreational_Runners), taken cautiously. Swim: a judgement, no good study found |
+| Endurance (`LONG`) | Slower splits until the last eight weeks hold a 1,900 m swim, a 150 min ride and an 18 km run | A judgement |
+| Swim (`swimFade`) | 9% slower than pool pace | [5-10% slower in open water](https://sportcoaching.com.au/mastering-the-70-3-swim-distance/), less [a wetsuit's 4-6%](https://www.triathlete.com/gear/swim/how-much-faster-does-a-wetsuit-make-you-swim?scope=anon), plus swimming it in one go when the test is short repeats |
+| Bike (`bikeShare`, `cda`, `wind`) | 78% of FTP, CdA 0.30, 3 m/s of wind on an out-and-back | [Exposed courses at or under 78%](https://www.bestbikesplit.com/blog/pacing-70-3-bike-leg-intensity-factor-tss), [age-group CdA 0.25-0.30 on aero bars, 0.30-0.35 on drops](https://www.bestbikesplit.com/cda-aerodynamic-drag-coefficient-cycling), [past racers on the wind](https://forum.slowtwitch.com/t/best-texas-70-3-galveston-advice/1286227) |
+| Run (`runOffBike`) | 11% slower than an open half marathon predicted from the 5K | [Triathletes' own numbers](https://forum.slowtwitch.com/t/70-3-run-pace-x-open-marathon-pace/784694), 4-11%, and the heat. The 5K to half step is [Riegel's, which holds up to the half](https://pmc.ncbi.nlm.nih.gov/articles/PMC5000509) |
+| Transitions | 7 min | [Median of about 10 min](https://www.mdpi.com/2413-4155/8/9/265) over all 70.3 finishers, less for a faster one |
+| Range | 3-4% faster to 4-6% slower | A judgement: bad days cost more than good days give |

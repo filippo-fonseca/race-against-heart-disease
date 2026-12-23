@@ -11,11 +11,12 @@ import { BOTTOM, GridLine, RIGHT, TOP, W, WeekLabels, linePath } from "./axis";
 const H = 134;
 const X0 = 26;
 
-/** Projected finish by week: how the race would go in that week's shape, with its range and the goal. */
+/** Projected finish by week: how the race would go in that week's shape, with its range, the stretch line and the goal. */
 export function RaceProjection({ a, settings }: { a: Analysis; settings: PlanSettings }) {
   const pts = a.race.flatMap((r) => (r.estimate ? [{ ...r, e: r.estimate }] : []));
   const race = a.raceDay;
-  if (pts.length < 2 || !race) {
+  const stretch = a.raceStretch;
+  if (pts.length < 2 || !race || !stretch) {
     return (
       <ChartFrame title="Projected finish" label="Projected finish" summary="Needs a bike, run and swim test result.">
         <p className="text-[0.95rem] text-ink-soft">Add a bike, run and swim test result to see this.</p>
@@ -34,13 +35,15 @@ export function RaceProjection({ a, settings }: { a: Analysis; settings: PlanSet
   const at = (p: (typeof pts)[number], sec: number): [number, number] => [x(p.week), y(sec)];
   const band = `${linePath([...pts.map((p) => at(p, p.e.highSec)), ...pts.toReversed().map((p) => at(p, p.e.lowSec))])} Z`;
   const now = Math.max(0, pts.findLastIndex((p) => !p.projected));
+  const push = pts.slice(now).flatMap((p) => (p.stretch ? [[x(p.week), y(p.stretch.totalSec)] as [number, number]] : []));
+  const today = pts[now].e;
 
   return (
     <ChartFrame
       title="Projected finish"
       meta={`~${fmtRaceTime(race.totalSec)} on Apr 4`}
       label="Projected race finish by week"
-      summary={`An estimate, not a promise: about ${fmtRaceTime(race.totalSec)} on race day, between ${fmtRaceTime(race.lowSec)} and ${fmtRaceTime(race.highSec)}, if the plan is followed. The goal is ${fmtRaceTime(settings.goalSec)}.`}
+      summary={`An estimate, not a promise: about ${fmtRaceTime(race.totalSec)} on race day, between ${fmtRaceTime(race.lowSec)} and ${fmtRaceTime(race.highSec)}, training as in the last four weeks. About ${fmtRaceTime(stretch.totalSec)} with every session done and a calm day. The goal is ${fmtRaceTime(settings.goalSec)}.`}
     >
       <svg viewBox={`0 0 ${W} ${H}`} className="block w-full">
         {ticks.map((t) => (
@@ -53,6 +56,10 @@ export function RaceProjection({ a, settings }: { a: Analysis; settings: PlanSet
         </text>
         <path d={linePath(pts.slice(0, now + 1).map((p) => at(p, p.e.totalSec)))} fill="none" stroke="var(--red)" strokeWidth={2} strokeLinejoin="round" />
         <path d={linePath(pts.slice(now).map((p) => at(p, p.e.totalSec)))} fill="none" stroke="var(--red)" strokeWidth={2} strokeDasharray="3 3" strokeOpacity={0.7} />
+        <path d={linePath(push)} fill="none" stroke="var(--ink)" strokeWidth={1} strokeDasharray="1.5 2.5" />
+        <text x={W - RIGHT} y={Math.min(y1 - 3, y(stretch.totalSec) + 10)} fontSize={8} textAnchor="end">
+          STRETCH {fmtRaceTime(stretch.totalSec)}
+        </text>
         <circle cx={x(pts[now].week)} cy={y(pts[now].e.totalSec)} r={3} fill="var(--red)" stroke="var(--paper)" strokeWidth={1.5} />
         <line x1={X0} x2={W - RIGHT} y1={y1} y2={y1} stroke="var(--ink)" strokeWidth={1} shapeRendering="crispEdges" />
         <WeekLabels x={x} y={H - 3} />
@@ -67,7 +74,7 @@ export function RaceProjection({ a, settings }: { a: Analysis; settings: PlanSet
                 { sport: "bike", value: fmtRaceTime(p.e.bikeSec) },
                 { sport: "run", value: fmtRaceTime(p.e.runSec) },
               ],
-              note: `Range ${fmtRaceTime(p.e.lowSec)} to ${fmtRaceTime(p.e.highSec)}${p.projected ? ", if the plan is followed" : ""}.`,
+              note: `Range ${fmtRaceTime(p.e.lowSec)} to ${fmtRaceTime(p.e.highSec)}.${p.projected && p.stretch ? ` Stretch ${fmtRaceTime(p.stretch.totalSec)}.` : ""}`,
             })}
           >
             <rect className="tip-hit tip-band" x={x(p.week) - pitch / 2} y={TOP} width={pitch} height={y1 - TOP} />
@@ -77,14 +84,15 @@ export function RaceProjection({ a, settings }: { a: Analysis; settings: PlanSet
       <ul className="mt-3 space-y-1.5">
         {(
           [
-            ["swim", race.swimSec, `${fmtRaceTime(race.swimSec / (RACE.swimM / 100))}/100 m`],
-            ["bike", race.bikeSec, `${Math.round(race.ftpW * RACE.bikeShare)} W, ${(RACE.bikeM / race.bikeSec * 3.6).toFixed(1)} km/h`],
-            ["run", race.runSec, `${fmtRaceTime(race.runSec / (RACE.runM / 1000))}/km`],
+            ["swim", today.swimSec, race.swimSec, `${fmtRaceTime(race.swimSec / (RACE.swimM / 100))}/100 m`],
+            ["bike", today.bikeSec, race.bikeSec, `${Math.round(race.raceW)} W`],
+            ["run", today.runSec, race.runSec, `${fmtRaceTime(race.runSec / (RACE.runM / 1000))}/km`],
           ] as const
-        ).map(([s, sec, how]) => (
+        ).map(([s, nowSec, sec, how]) => (
           <li key={s} className="flex items-center gap-2">
             <SportPill sport={s} />
             <span className="num text-[0.8rem] text-ink">
+              <span className="text-ink-soft">{fmtRaceTime(nowSec)} today, </span>
               {fmtRaceTime(sec)}
               <span className="text-ink-soft"> at {how}</span>
             </span>
@@ -92,7 +100,8 @@ export function RaceProjection({ a, settings }: { a: Analysis; settings: PlanSet
         ))}
       </ul>
       <p className="mt-2 text-[0.88rem] leading-snug text-ink-soft">
-        Estimated from your latest tests and the training still planned, likely {fmtRaceTime(race.lowSec)} to {fmtRaceTime(race.highSec)}. Assumes 80% of FTP, no wind and 6 min of transitions.
+        Likely {fmtRaceTime(race.lowSec)} to {fmtRaceTime(race.highSec)}, from your tests, your longest sessions and the training still planned, done at the rate of your last four weeks. Assumes{" "}
+        {Math.round(RACE.bikeShare * 100)}% of FTP, the usual Galveston wind and {RACE.transitionsSec / 60} min of transitions. The stretch line is every session done and a calm day.
       </p>
     </ChartFrame>
   );
