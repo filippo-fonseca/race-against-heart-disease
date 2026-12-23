@@ -1,14 +1,17 @@
-import type { Activity, ActivityPhoto } from "./types";
+import { bucketOf, toSport, type Activity, type ActivityPhoto } from "./types";
 import { db, toActivityRow, type AthleteRow } from "./db";
 import { keepUploadedPhotos } from "./photos";
 import {
   getActivity,
+  getActivityStreams,
   getValidToken,
   listActivities,
   nearRateLimit,
   normalizeActivity,
   StravaError,
+  type StravaSummaryActivity,
 } from "./strava";
+import { TRACE_VERSION, buildTrace } from "./trace";
 
 /**
  * Strava → Supabase. The webhook calls `syncActivity`; the cron and the
@@ -28,10 +31,15 @@ export interface SyncStats {
   detailed: number;
   /** Already detailed; left alone. */
   skipped: number;
+  /** Route maps and graphs built for activities that had none. */
+  traced: number;
   /** Stopped early because the request budget or Strava's limit was reached. */
   budgetExhausted: boolean;
   errors: string[];
 }
+
+/** Most routes and graphs filled in per run, to stay inside the sync route's 60 s. */
+const TRACE_BUDGET = 40;
 
 /** How often a read-merge-write is retried when another writer got there first. */
 const WRITE_ATTEMPTS = 5;
@@ -134,7 +142,43 @@ export async function syncActivity(athlete: AthleteRow, id: number | string): Pr
   const { detail, photos } = await getActivity(token, id);
   const activity = normalizeActivity(athlete.slug, detail, photos, true);
   await upsertActivity(activity, detail);
+  try {
+    await syncTrace(token, detail);
+  } catch (err) {
+    // The card still works without its map and graph; the next cron run retries.
+    console.warn(`strava: trace for ${id} failed`, err);
+  }
   return activity;
+}
+
+/**
+ * Build and store one activity's route shape and marquee graph (one Strava
+ * request). An activity hidden on Strava gets an empty one, which also clears
+ * whatever was stored before it was hidden.
+ */
+async function syncTrace(token: string, activity: StravaSummaryActivity): Promise<void> {
+  const hidden = activity.private === true || activity.visibility === "only_me";
+  const sport = bucketOf(toSport(activity.sport_type ?? activity.type ?? ""));
+  const trace = hidden ? { route: null, graph: null } : buildTrace(sport, await getActivityStreams(token, activity.id));
+  const { error } = await db()
+    .from("activity_traces")
+    .upsert({ activity_id: activity.id, version: TRACE_VERSION, trace, updated_at: new Date().toISOString() });
+  if (error) throw error;
+}
+
+/** Ids whose stored trace is current. Null when the table cannot be read, so the sync leaves traces alone. */
+async function loadTracedIds(ids: number[]): Promise<Set<number> | null> {
+  if (ids.length === 0) return new Set();
+  const { data, error } = await db()
+    .from("activity_traces")
+    .select("activity_id")
+    .in("activity_id", ids)
+    .eq("version", TRACE_VERSION);
+  if (error) {
+    console.warn("strava: activity_traces unavailable, skipping maps and graphs", error.message);
+    return null;
+  }
+  return new Set(((data ?? []) as { activity_id: number }[]).map((r) => Number(r.activity_id)));
 }
 
 /**
@@ -174,7 +218,9 @@ export function needsDetail(summaryPhotoCount: number | undefined, storedPhotoCo
  * (detail, then photos if there are any). `budget` caps the number of
  * activities enriched per run so two athletes on a 30-minute cron stay well
  * under Strava's 100 requests / 15 minutes. Anything left over is stored as a
- * summary (`detailed=false`) and picked up by the next run.
+ * summary (`detailed=false`) and picked up by the next run. Activities that
+ * need nothing else get their route and graph built if they have none, one
+ * request each, up to TRACE_BUDGET a run.
  */
 export async function syncAthlete(
   athlete: AthleteRow,
@@ -188,11 +234,13 @@ export async function syncAthlete(
     upserted: 0,
     detailed: 0,
     skipped: 0,
+    traced: 0,
     budgetExhausted: false,
     errors: [],
   };
 
   const token = await getValidToken(athlete);
+  let traceBudget = Math.min(TRACE_BUDGET, budget * 2);
 
   for (let page = 1; ; page++) {
     const summaries = await listActivities(token, { after: since, page, perPage: 100 });
@@ -200,10 +248,25 @@ export async function syncAthlete(
     stats.listed += summaries.length;
 
     const storedPhotos = await loadDetailedPhotoCounts(summaries.map((s) => s.id));
+    const traced = await loadTracedIds(summaries.map((s) => s.id));
 
     for (const summary of summaries) {
       if (!needsDetail(summary.total_photo_count, storedPhotos.get(summary.id))) {
         stats.skipped++;
+        if (traced && !traced.has(summary.id)) {
+          if (traceBudget <= 0 || nearRateLimit()) {
+            stats.budgetExhausted = true;
+            continue;
+          }
+          traceBudget--;
+          try {
+            await syncTrace(token, summary);
+            stats.traced++;
+          } catch (err) {
+            stats.errors.push(`${summary.id} trace: ${describe(err)}`);
+            if (err instanceof StravaError && err.status === 429) traceBudget = 0;
+          }
+        }
         continue;
       }
       const canDetail = budget > 0 && !nearRateLimit();

@@ -4,6 +4,7 @@ import { bucketOf, type Activity } from "@/lib/training/types";
 import { fmtClock, fmtDay, fmtHM, fmtKm, fmtPace, fmtWeekRange } from "./format";
 import { dayAnchor, type FeedWeek } from "./model";
 import { Photos } from "./Photos";
+import { SessionTrace } from "./SessionGraph";
 import { SportPill } from "./SportPill";
 import { SocialIcon } from "../Socials";
 
@@ -89,6 +90,7 @@ function ActivityCard({ a }: { a: Activity }) {
             ))}
           </dl>
         ) : null}
+        <SessionTrace trace={a.trace} sport={bucketOf(a.sport)} />
       </article>
       <Photos photos={a.photos} alt={`${a.name}, ${fmtDay(a.date)}`} />
     </li>

@@ -48,11 +48,16 @@ Every activity lands in one of four buckets, shown everywhere as pills (`src/com
 - **Header**: title, race and date, and "Day N of 154".
 - **Numerals**: days to race, hours trained, sessions, active days, rest days, then one total per sport (SWIM km, BIKE time, RUN km, LIFT time).
 - **Feed**: one card per activity, newest first, under quiet day headers ("Day 8 · Sun, Nov 8") and subtle week separators. Days with nothing logged are absent. Each card has the pill, the name, the local start time and a line of description, two to four stat figures, and the photos (Strava's plus any attached through the MCP) as a large single image or a grid with a "+N" tile, opening in an accessible lightbox.
+- **Route and marquee graph** on each card (`SessionGraph.tsx`), built from Strava's streams by `src/lib/training/trace.ts`. Swims show pace per 100 m (rests left out), runs pace per km, rides and lifts heart rate. Runs and rides with GPS also show the shape of the route. The 3D skyline's cards and hover show the same pair for the day's leading session.
 - **Chart rail** (sticky on desktop, a swipeable strip on phones): calendar heatmap, hours per week stacked by sport, cumulative hours per sport, and a heart-rate histogram. As each week of cards scrolls past a reading line, `ScrollSpy.tsx` highlights that week in every chart through the `data-week` marks.
 
 The homepage Strava card (`src/components/StravaEmbed.tsx`) reads the same cached data: sessions, hours, "Day N of 154", the four sport totals, and the latest activity with its pill, Day number and a photo thumbnail.
 
 `/training?mock=1` renders deterministic fixtures (`src/lib/training/mock.ts`) outside production.
+
+## Route privacy
+
+The site's token has `activity:read_all`, so assume the GPS track it gets is the full one, whatever map privacy is set on Strava. The trim therefore happens in the sync, before anything is stored: every point within 500 m of where the session started or ended is dropped, wherever in the session it falls. What is left is scaled into a unitless box, so neither the database nor the page holds coordinates, a street map or a scale. A session set to "Only You" on Strava gets no route and no graph. "View on Strava" still opens Strava's own map, which follows the privacy settings there.
 
 ## Supabase schema (`supabase/migrations/`)
 
@@ -85,7 +90,9 @@ activities (
 )
 ```
 
-Row Level Security is enabled on both tables with no anon policies. The server uses the service-role key only in server code; tokens never reach the client. An older `plan_sessions` table from migration 0002 still exists but nothing reads or writes it.
+`activity_traces` (migration 0004) holds one row per activity with its route shape and graph, and the `TRACE_VERSION` it was built with. The webhook writes it with the activity; the cron and `resync_strava` fill in up to 40 missing or outdated ones a run. The cards render without maps and graphs when it is missing or empty.
+
+Row Level Security is enabled on every table with no anon policies. The server uses the service-role key only in server code; tokens never reach the client. An older `plan_sessions` table from migration 0002 still exists but nothing reads or writes it.
 
 ## Environment
 

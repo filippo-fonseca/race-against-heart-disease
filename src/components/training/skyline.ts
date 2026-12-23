@@ -5,12 +5,19 @@
  */
 
 import { addDays, dayNumber, weekdayIndex, type ISODate } from "@/lib/training/dates";
-import { SPORTS, bucketOf, type Activity, type SportBucket } from "@/lib/training/types";
+import { SPORTS, bucketOf, type Activity, type ActivityTrace, type SportBucket } from "@/lib/training/types";
 
 export interface SkylineSession {
   name: string;
   sport: SportBucket;
   minutes: number;
+}
+
+/** The session a day's card draws: its name, sport, route and marquee graph. */
+export interface SkylineLead {
+  name: string;
+  sport: SportBucket;
+  trace: ActivityTrace;
 }
 
 /** A photo from Strava (or added through the bot) for a callout card. */
@@ -36,6 +43,33 @@ export interface SkylineDay {
   href: string | null;
   /** The day's first photo, when it has one. */
   photo: SkylinePhoto | null;
+  /** The day's leading session, when it has a route or a graph. */
+  lead: SkylineLead | null;
+}
+
+/** Points kept in a card's graph; the cards are small and every day is sent to the browser. */
+const LEAD_POINTS = 32;
+
+/**
+ * The session a day leads with: one with a route first, then a swim, ride or
+ * run over a lift, then the longest.
+ */
+export function leadSession(acts: Activity[]): SkylineLead | null {
+  const rank = (a: Activity) => (a.trace?.route ? 2 : bucketOf(a.sport) !== "strength" ? 1 : 0);
+  const best = acts
+    .filter((a) => a.trace?.route || a.trace?.graph)
+    .sort((a, b) => rank(b) - rank(a) || b.movingTimeSec - a.movingTimeSec)[0];
+  if (!best?.trace) return null;
+  const { route, graph } = best.trace;
+  return { name: best.name, sport: bucketOf(best.sport), trace: { route, graph: graph && { ...graph, values: thin(graph.values, LEAD_POINTS) } } };
+}
+
+/** At most `max` values, keeping the first, the last, the lowest and the highest. */
+function thin(values: number[], max: number): number[] {
+  if (values.length <= max) return values;
+  const keep = new Set([values.indexOf(Math.min(...values)), values.indexOf(Math.max(...values))]);
+  for (let i = 0; i < max - 2; i++) keep.add(Math.round((i * (values.length - 1)) / (max - 3)));
+  return values.filter((_, i) => keep.has(i));
 }
 
 function zero(): Record<SportBucket, number> {
@@ -82,6 +116,7 @@ export function buildSkyline(opts: {
       when: date < opts.today ? "past" : date === opts.today ? "today" : "future",
       href: opts.links.get(date) ?? null,
       photo,
+      lead: leadSession(acts),
     });
   }
   return days;
