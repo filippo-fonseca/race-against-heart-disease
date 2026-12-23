@@ -160,7 +160,7 @@ export function DayView() {
               </button>
             </div>
             <p className="mt-2 text-[1.02rem] text-ink-soft">
-              On race day, {fmtRaceTime(a.raceDay.lowSec)} to {fmtRaceTime(a.raceDay.highSec)} likely. Your goal is {fmtRaceTime(plan.settings.goalSec)}.
+              On race day, {fmtRaceTime(a.raceDay.lowSec)} to {fmtRaceTime(a.raceDay.highSec)} likely. {a.raceStretch ? `Stretch: ${fmtRaceTime(a.raceStretch.totalSec)}, with every session done and a calm day. ` : null}Your goal is {fmtRaceTime(plan.settings.goalSec)}.
             </p>
           </Widget>
         ) : null}

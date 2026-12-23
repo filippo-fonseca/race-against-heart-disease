@@ -10,7 +10,7 @@ export const VIEWS = ["day", "week", "month", "timeline", "blocks", "stats"] as 
 export type View = (typeof VIEWS)[number];
 
 /** The parts of the analysis the views read; the rest stays on the server with the charts. */
-export type PlanStats = Pick<Analysis, "today" | "week" | "done" | "weeks" | "block" | "raceDay" | "soFar">;
+export type PlanStats = Pick<Analysis, "today" | "week" | "done" | "weeks" | "block" | "raceDay" | "raceStretch" | "soFar">;
 
 /** What the side panel shows: a session, or an empty form for a new one. */
 export type Peek = { id: string } | { date: string; startTime?: string };
