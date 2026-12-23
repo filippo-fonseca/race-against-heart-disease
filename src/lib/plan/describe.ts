@@ -79,6 +79,7 @@ const SETTING_NAMES: Record<string, string> = {
   goal_sec: "goal time",
   threshold_hr_bike: "bike threshold heart rate",
   threshold_hr_run: "run threshold heart rate",
+  aero_bars_from: "aero bars on the bike from",
   reference: "standing notes",
 };
 

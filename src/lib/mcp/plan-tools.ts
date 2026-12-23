@@ -151,6 +151,7 @@ export async function getPlanOverview() {
       goal: fmtRaceTime(plan.settings.goalSec),
       today: raceOut(a.raceNow),
       race_day: raceOut(a.raceDay),
+      aero_bars_from: plan.settings.aeroBarsFrom || null,
       race_day_stretch: raceOut(a.raceStretch),
       assumed_share_done: Object.fromEntries(ENDURANCE.map((s) => [s, `${round(a.follow[s] * 100)}%`])),
     },
@@ -297,6 +298,7 @@ export async function updatePlanSettings(args: {
   goal_sec?: number;
   threshold_hr_bike?: number;
   threshold_hr_run?: number;
+  aero_bars_from?: string;
   standing_notes?: string;
   by?: string | null;
 }) {
@@ -307,6 +309,7 @@ export async function updatePlanSettings(args: {
       goalSec: args.goal_sec,
       thresholdHrBike: args.threshold_hr_bike,
       thresholdHrRun: args.threshold_hr_run,
+      aeroBarsFrom: args.aero_bars_from,
       reference: args.standing_notes,
     },
     actor(args.by),

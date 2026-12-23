@@ -466,13 +466,14 @@ export function registerTools(server: McpServer): void {
     "update_plan_settings",
     {
       title: "Edit plan settings",
-      description: "Change the plan's time zone (which day counts as today), weight, goal time, the threshold heart rates used for the load estimate, or his standing notes (replaces the whole text, so read it first).",
+      description: "Change the plan's time zone (which day counts as today), weight, goal time, the threshold heart rates used for the load estimate, when the bike gets aero bars, or his standing notes (replaces the whole text, so read it first).",
       inputSchema: z.object({
         time_zone: z.string().max(60).optional().describe("e.g. America/Chicago or America/New_York."),
         weight_kg: z.number().optional(),
         goal_sec: z.number().int().optional().describe("Goal finish in seconds (5:30:00 is 19800)."),
         threshold_hr_bike: z.number().int().optional(),
         threshold_hr_run: z.number().int().optional(),
+        aero_bars_from: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/).optional().describe("Day the bike has clip-on aero bars from (YYYY-MM-DD), for the projected bike split. Empty string if none are planned."),
         standing_notes: z.string().max(6000).optional(),
         by,
       }),
