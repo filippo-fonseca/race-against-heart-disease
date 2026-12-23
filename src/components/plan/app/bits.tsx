@@ -5,11 +5,13 @@ import type { DragEvent, HTMLAttributes, ReactNode } from "react";
 import { fmtDistance, fmtPlanMin } from "@/lib/plan/describe";
 import type { ItemState } from "@/lib/plan/metrics";
 import type { PlanItem } from "@/lib/plan/types";
+import { bucketOf } from "@/lib/training/types";
 import { sportFill } from "../../training/charts/frame";
+import { onSport } from "../../training/SportPill";
 import { usePlan, useStored, type PlanContext } from "./context";
 
 /** A sport's colour, and what reads on top of it. */
-export const sportVar = (sport: PlanItem["sport"]) => ({ "--c": sportFill[sport], "--on": sport === "bike" || sport === "run" ? "#fff" : "var(--ink)" }) as React.CSSProperties;
+export const sportVar = (sport: PlanItem["sport"]) => ({ "--c": sportFill[sport], "--on": onSport[bucketOf(sport)] }) as React.CSSProperties;
 
 export function Chevron({ open, className = "" }: { open: boolean; className?: string }) {
   return (

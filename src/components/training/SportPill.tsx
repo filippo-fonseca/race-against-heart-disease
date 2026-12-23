@@ -11,11 +11,11 @@ export const pillLabel: Record<SportBucket, string> = {
 };
 
 /** Text on each fill, picked for contrast against the sportFill swatch. */
-const pillText: Record<SportBucket, string> = {
-  swim: "var(--ink)",
+export const onSport: Record<SportBucket, string> = {
+  swim: "#141414",
   bike: "#ffffff",
-  run: "#ffffff",
-  strength: "var(--ink)",
+  run: "var(--paper)",
+  strength: "#141414",
 };
 
 /**
@@ -36,7 +36,7 @@ export function SportPill({
   return (
     <span
       className={`inline-flex shrink-0 items-center rounded-full ${icon ? "h-[1.35rem] gap-1" : "h-[1.15rem]"} px-[0.45rem] font-mono text-[0.62rem] font-bold leading-none tracking-[0.1em] ${className}`}
-      style={{ background: sportFill[b], color: pillText[b] }}
+      style={{ background: b === "bike" ? "var(--red-fill)" : sportFill[b], color: onSport[b] }}
     >
       {icon}
       {pillLabel[b]}

@@ -182,7 +182,7 @@ async function Body({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const readOnly = demo && first(params.edit) !== "1";
   const a = analyse(plan, activities, today);
   const acts = recorded(activities);
-  const stats: PlanStats = { today: a.today, week: a.week, done: a.done, links: a.links, weeks: a.weeks, block: a.block, raceDay: a.raceDay, raceStretch: a.raceStretch, soFar: a.soFar };
+  const stats: PlanStats = { today: a.today, week: a.week, done: a.done, links: a.links, weeks: a.weeks, block: a.block, race: a.race, raceDay: a.raceDay, raceStretch: a.raceStretch, soFar: a.soFar };
   const dayHref = (date: string) => `/plan?${demo ? `demo=1&${readOnly ? "" : "edit=1&"}` : ""}view=day&date=${date}`;
 
   return (

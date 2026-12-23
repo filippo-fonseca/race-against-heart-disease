@@ -3,14 +3,15 @@ import { SPORTS, type Sport, type SportBucket } from "@/lib/training/types";
 
 /**
  * Sport encoding within the palette. Red is reserved for the bike (the longest
- * leg). LIFT is a warm ochre so it reads on white as a line, a bar and a pill.
+ * leg). LIFT is a warm ochre so it reads as a line, a bar and a pill. The values
+ * are in globals.css, one set for light and one for dark.
  */
 export const sportFill: Record<Sport, string> = {
-  swim: "#b4ada5",
+  swim: "var(--swim)",
   bike: "var(--red)",
   run: "var(--ink)",
-  strength: "#c08a3e",
-  other: "#c08a3e",
+  strength: "var(--lift)",
+  other: "var(--lift)",
 };
 
 /** Sports that get their own layer in the charts, in stack order (bottom first). */

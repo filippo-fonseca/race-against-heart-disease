@@ -160,7 +160,7 @@ function Lightbox({
         </div>
         <div className="flex items-center gap-4 font-mono text-[0.8rem] text-white">
           {n > 1 ? (
-            <button type="button" onClick={() => step(-1)} className="rounded-full px-3 py-1.5 ring-1 ring-white hover:bg-white hover:text-ink" aria-label="Previous photo">
+            <button type="button" onClick={() => step(-1)} className="rounded-full px-3 py-1.5 ring-1 ring-white hover:bg-white hover:text-black" aria-label="Previous photo">
               ←
             </button>
           ) : null}
@@ -169,7 +169,7 @@ function Lightbox({
             {n > 1 ? `${index + 1} / ${n}` : ""}
           </span>
           {n > 1 ? (
-            <button type="button" onClick={() => step(1)} className="rounded-full px-3 py-1.5 ring-1 ring-white hover:bg-white hover:text-ink" aria-label="Next photo">
+            <button type="button" onClick={() => step(1)} className="rounded-full px-3 py-1.5 ring-1 ring-white hover:bg-white hover:text-black" aria-label="Next photo">
               →
             </button>
           ) : null}
@@ -179,7 +179,7 @@ function Lightbox({
         type="button"
         ref={closeRef}
         onClick={close}
-        className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white text-[1.3rem] leading-none text-ink"
+        className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white text-[1.3rem] leading-none text-black"
         aria-label="Close photo"
       >
         ×

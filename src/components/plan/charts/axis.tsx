@@ -54,4 +54,28 @@ export const weekTitle = (week: number, weekStart: string) => `Week ${week} · f
 /** "M x y L x y ..." */
 export const linePath = (pts: [number, number][]) => pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join(" ");
 
+/**
+ * The same line, rounded. Monotone cubic, so it passes through every point and
+ * never rises or dips past one: a bend always comes from the data.
+ */
+export function curvePath(pts: [number, number][]): string {
+  if (pts.length < 3) return linePath(pts);
+  const slope = pts.slice(1).map(([x, y], i) => (y - pts[i][1]) / (x - pts[i][0]));
+  const m = pts.map((_, i) => {
+    if (i === 0) return slope[0];
+    if (i === pts.length - 1) return slope[i - 1];
+    const [a, b] = [slope[i - 1], slope[i]];
+    return a * b <= 0 ? 0 : (2 * a * b) / (a + b);
+  });
+  const p = (x: number, y: number) => `${x.toFixed(1)} ${y.toFixed(1)}`;
+  return pts
+    .map(([x, y], i) => {
+      if (i === 0) return `M${p(x, y)}`;
+      const [px, py] = pts[i - 1];
+      const third = (x - px) / 3;
+      return `C${p(px + third, py + m[i - 1] * third)} ${p(x - third, y - m[i] * third)} ${p(x, y)}`;
+    })
+    .join(" ");
+}
+
 export { weekNumber };

@@ -78,7 +78,7 @@ export function PlanCalendar({ items, a, hrefFor }: { items: PlanItem[]; a: Anal
                 y={c.y}
                 width={CELL}
                 height={CELL}
-                fill={isDone ? "var(--red)" : ahead ? "var(--ink)" : "#ffffff"}
+                fill={isDone ? "var(--red)" : ahead ? "var(--ink)" : "var(--paper)"}
                 fillOpacity={isDone ? shade(c.doneMin) : ahead ? 0.06 + 0.34 * Math.min(1, c.planMin / 240) : 1}
                 stroke={c.date === RACE_DAY ? "var(--red)" : c.date === a.today ? "var(--ink)" : isDone || ahead ? "none" : "var(--rule)"}
                 strokeWidth={1}

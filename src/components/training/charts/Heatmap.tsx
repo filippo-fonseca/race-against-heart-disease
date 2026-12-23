@@ -101,7 +101,7 @@ export function Heatmap({
           const isToday = c.date === today;
           const isRace = c.date === raceDay;
           const t = Math.min(1, c.min / 150);
-          const fill = c.min > 0 ? "var(--red)" : future ? "#f3f0eb" : "none";
+          const fill = c.min > 0 ? "var(--red)" : future ? "var(--empty)" : "none";
           const opacity = c.min > 0 ? 0.18 + 0.82 * t : 1;
           const rect = (
             <rect

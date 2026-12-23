@@ -6,6 +6,7 @@ import { ENDURANCE, type WeekStat } from "@/lib/plan/metrics";
 import { weekStartFor } from "@/lib/training/dates";
 import { sportFill } from "../../training/charts/frame";
 import { fmtHM, fmtWeekRange } from "../../training/format";
+import { Measure } from "../../training/StatStrip";
 import { SportTag } from "./icons";
 import { Widget } from "./bits";
 import { usePlan } from "./context";
@@ -17,8 +18,8 @@ export function Ring({ share, children }: { share: number; children: React.React
   return (
     <div className="neo-dial relative grid h-[104px] w-[104px] shrink-0 place-items-center rounded-full">
       <svg viewBox="0 0 88 88" className="absolute inset-0 -rotate-90" aria-hidden="true">
-        <circle cx="44" cy="44" r={R} fill="none" stroke="rgba(120,130,155,.16)" strokeWidth="7" />
-        {share > 0 ? <circle cx="44" cy="44" r={R} fill="none" stroke="var(--red)" strokeWidth="7" strokeLinecap="round" strokeDasharray={`${Math.min(1, share) * AROUND} ${AROUND}`} /> : null}
+        <circle cx="44" cy="44" r={R} fill="none" stroke="var(--track)" strokeWidth="7" />
+        {share > 0 ? <circle cx="44" cy="44" r={R} fill="none" stroke="var(--red)" strokeWidth="7" strokeLinecap="round" className="glow-line" strokeDasharray={`${Math.min(1, share) * AROUND} ${AROUND}`} /> : null}
       </svg>
       <div className="relative text-center">{children}</div>
     </div>
@@ -40,9 +41,9 @@ function Rows({ w, wide }: { w: WeekStat; wide: boolean }) {
       {rows.map((r) => (
         <li key={r.sport} className="grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-x-2 gap-y-1.5">
           <SportTag sport={r.sport} className="justify-self-start" />
-          <span className="num whitespace-nowrap text-right text-[0.88rem] leading-none">
-            {r.done}
-            <span className="text-ink-soft"> of {r.planned}</span>
+          <span className="num whitespace-nowrap text-right text-[1.05rem] leading-none">
+            <Measure>{r.done}</Measure>
+            <span className="text-[0.82rem] text-ink-soft"> of {r.planned}</span>
           </span>
           <span className="neo-well col-span-2 block h-2.5 !rounded-full p-[2px]">
             {r.share > 0 ? <span className="block h-full min-w-1.5 rounded-full" style={{ width: `${Math.min(100, r.share * 100)}%`, background: sportFill[r.sport] }} /> : null}
@@ -63,7 +64,7 @@ export function WeekWidget({ week, wide = false }: { week: number; wide?: boolea
       <div className={wide ? "flex flex-col gap-x-8 gap-y-5 lg:flex-row lg:items-center" : ""}>
       <div className={`flex items-center gap-4 ${wide ? "lg:w-[17rem] lg:shrink-0" : ""}`}>
         <Ring share={w.plannedMin ? w.doneMin / w.plannedMin : 0}>
-          <span className="num block text-[1.05rem] leading-none">{fmtHM(w.doneMin * 60)}</span>
+          <span className="num block text-[1.2rem] leading-none"><Measure>{fmtHM(w.doneMin * 60)}</Measure></span>
         </Ring>
         <p className="font-serif text-[1.1rem] leading-snug">
           {week > a.week ? "Nothing done yet." : `${fmtHM(w.doneMin * 60)} done`}

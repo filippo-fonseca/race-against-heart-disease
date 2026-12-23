@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Mark } from "./marks";
 import { NavName } from "./NavName";
 import { SocialIcon } from "./Socials";
+import { ThemeSwitch } from "./ThemeSwitch";
 import { site } from "@/lib/site";
 
 /** "admin" renders the bar with no active tab; "plan" adds his private plan tab, shown nowhere else. */
@@ -42,7 +43,7 @@ export function SiteHeader({ current }: { current: Current }) {
           <NavName name={site.name} revealAfterId={current === "letter" ? "letter-title" : undefined} />
         </Link>
 
-        <nav className="flex items-center gap-5 sm:gap-7" aria-label="Site">
+        <nav className="flex items-center gap-3.5 sm:gap-6" aria-label="Site">
           <Link href="/" className={`${tab(current === "letter")} ${onPhone}`} aria-current={current === "letter" ? "page" : undefined}>
             <span className="sm:hidden">Letter</span>
             <span className="hidden sm:inline">The letter</span>
@@ -69,6 +70,7 @@ export function SiteHeader({ current }: { current: Current }) {
           >
             <SocialIcon kind="github" className="h-5 w-5" />
           </a>
+          <ThemeSwitch />
           <a
             href={site.donateUrl}
             target="_blank"

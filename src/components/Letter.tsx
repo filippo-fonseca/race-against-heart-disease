@@ -117,7 +117,7 @@ export function Letter() {
         <div className="mt-1 flex flex-wrap items-center justify-center gap-2.5">
           <a
             href={`#${LETTER_ID}`}
-            className="pill !h-10 !gap-2 bg-ink !px-4 !text-[0.98rem] text-paper transition-[background-color,transform] hover:bg-[#2a2a2a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            className="pill !h-10 !gap-2 bg-ink !px-4 !text-[0.98rem] text-paper transition-[background-color,transform] hover:bg-ink/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
           >
             Read the letter <span aria-hidden="true">↓</span>
           </a>

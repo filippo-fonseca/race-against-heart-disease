@@ -50,7 +50,7 @@ export function SocialRow({ className = "", size = "md" }: { className?: string;
             rel="noopener noreferrer"
             aria-label={s.label}
             title={s.label}
-            className={`flex ${box} items-center justify-center rounded-full text-ink-soft shadow-[0_0_0_1px_var(--rule)] transition-colors hover:bg-red hover:text-paper hover:shadow-none`}
+            className={`flex ${box} items-center justify-center rounded-full text-ink-soft shadow-[0_0_0_1px_var(--rule)] transition-colors hover:bg-red-fill hover:text-white hover:shadow-none`}
           >
             <SocialIcon kind={s.kind} className={icon} />
           </a>

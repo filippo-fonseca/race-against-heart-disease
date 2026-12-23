@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronsDown, RefreshCw, Replace, Unlink, X } from "lucide-react";
+import { ChevronsDown, Gauge, HeartPulse, RefreshCw, Replace, Route, Timer, Unlink, X } from "lucide-react";
 import { useState } from "react";
 import { editStravaLinks } from "@/app/plan/actions";
 import { fmtDistance, fmtPlanDay, fmtPlanMin } from "@/lib/plan/describe";
@@ -11,6 +11,7 @@ import { daysBetween } from "@/lib/training/dates";
 import { SocialIcon } from "../Socials";
 import { fmtMS, sportLabel } from "../training/format";
 import { MiniTrace } from "../training/SessionGraph";
+import { StatStrip } from "../training/StatStrip";
 import { SportTag } from "./app/icons";
 import { STRAVA_ORANGE, StravaLink } from "../training/StravaLink";
 import { usePlan } from "./app/context";
@@ -87,7 +88,13 @@ function Picker({ item, exclude, pending, onPick, onClose }: { item: PlanItem; e
 }
 
 function LinkedCard({ act, onChange, onRemove, pending }: { act: Recorded; onChange: (() => void) | null; onRemove: () => void; pending: boolean }) {
-  const stats = [...size(act), pace(act), act.hr ? `${Math.round(act.hr)} bpm` : null].filter((s) => s !== null);
+  const speed = pace(act);
+  const stats = [
+    act.m > 0 && act.sport !== "strength" ? { label: "Distance", icon: <Route />, value: fmtDistance(act.sport, act.m) } : null,
+    { label: "Time", icon: <Timer />, value: fmtPlanMin(act.min) },
+    speed ? { label: act.sport === "bike" ? "Speed" : "Pace", icon: <Gauge />, value: speed } : null,
+    act.hr ? { label: "Avg heart", icon: <HeartPulse />, value: `${Math.round(act.hr)} bpm` } : null,
+  ].filter((s) => s !== null);
   return (
     <div className="neo-well px-4 py-3.5">
       <div className="flex items-start gap-3">
@@ -102,7 +109,7 @@ function LinkedCard({ act, onChange, onRemove, pending }: { act: Recorded; onCha
         </div>
         <StravaLink id={act.id} name={act.name} />
       </div>
-      <p className="num mt-2.5 text-[0.95rem] text-ink">{stats.join(" · ")}</p>
+      <StatStrip stats={stats} className="mt-3" />
       {act.trace ? <MiniTrace trace={act.trace} sport={act.sport} /> : null}
       {onChange ? (
         <div className="mt-2 flex flex-wrap gap-2">
