@@ -59,6 +59,7 @@ export function ScrollSpy({ rootId }: { rootId: string }) {
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
       if (frame) cancelAnimationFrame(frame);
+      delete root.dataset.activeWeek;
     };
   }, [rootId]);
 

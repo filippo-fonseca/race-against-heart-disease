@@ -101,6 +101,105 @@
   }
 }
 
+/* A week of the log: a toggle on a white bar. */
+.training .week-head {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.9rem 1.1rem;
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: var(--button);
+  cursor: pointer;
+  list-style: none;
+  transition: border-color 160ms var(--ease), background-color 160ms var(--ease);
+}
+.training .week-head::-webkit-details-marker {
+  display: none;
+}
+.training .week-head:hover {
+  border-color: var(--red);
+  background: var(--red-wash);
+}
+.training .week-head:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+.training .week-fold {
+  display: grid;
+  width: 1.8rem;
+  height: 1.8rem;
+  flex: none;
+  place-items: center;
+  border: 1px solid var(--edge);
+  border-radius: 9999px;
+  background: var(--paper);
+  color: var(--red);
+}
+.training .week-fold svg {
+  width: 1rem;
+  height: 1rem;
+  transition: transform 200ms var(--ease);
+}
+.training .week[open] .week-fold svg {
+  transform: rotate(90deg);
+}
+
+/* The calendar view: day squares with one chip per session done. */
+.training .month-day {
+  min-height: 3.4rem;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--paper);
+  padding: 0.35rem;
+}
+.training .month-day[data-out] {
+  opacity: 0.45;
+}
+.training .month-day[data-today] {
+  border: 1.5px solid var(--red);
+}
+.training .month-off {
+  border-radius: 10px;
+}
+.training .month-chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  overflow: hidden;
+  border-radius: 7px;
+  padding: 0.3rem 0.28rem;
+  background: var(--c);
+  color: var(--on);
+  white-space: nowrap;
+  transition: filter 160ms var(--ease), transform 160ms var(--ease);
+}
+.training .month-chip:hover {
+  filter: brightness(1.12);
+  transform: translateY(-1px);
+}
+.training .month-chip:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+@media (min-width: 640px) {
+  .training .month-day {
+    min-height: 6.4rem;
+    padding: 0.45rem;
+  }
+  .training .month-chip {
+    justify-content: flex-start;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .training .week-fold svg,
+  .training .month-chip {
+    transition: none;
+  }
+}
+
 /* Calendar days that link to their sessions in the feed. */
 .training .cal-day {
   cursor: pointer;

@@ -1,3 +1,4 @@
+import { ChartColumn } from "lucide-react";
 import { ChartFrame, chartSports, sportFill } from "./frame";
 import { SportPill } from "../SportPill";
 import { fmtHM, fmtHours, fmtWeekRange } from "../format";
@@ -38,6 +39,7 @@ export function WeeklyHours({ slots, currentWeek }: { slots: WeekSlot[]; current
 
   return (
     <ChartFrame
+      icon={<ChartColumn aria-hidden="true" className="ico" />}
       title="Hours per week"
       meta={`${fmtHours(logged)} h logged`}
       label="Weekly training hours by sport"

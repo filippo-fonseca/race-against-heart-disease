@@ -1,6 +1,14 @@
-import type { ReactNode } from "react";
+import { Bike, Dumbbell, Footprints, Waves, type LucideIcon } from "lucide-react";
+import type { CSSProperties } from "react";
 import { bucketOf, type Sport, type SportBucket } from "@/lib/training/types";
 import { sportFill } from "./charts/frame";
+
+export const SPORT_ICON: Record<SportBucket, LucideIcon> = { swim: Waves, bike: Bike, run: Footprints, strength: Dumbbell };
+
+export function SportIcon({ sport, className = "h-4 w-4", style }: { sport: SportBucket; className?: string; style?: CSSProperties }) {
+  const Icon = SPORT_ICON[sport];
+  return <Icon aria-hidden="true" className={`shrink-0 ${className}`} style={style} />;
+}
 
 /** Uppercase pill label per bucket. LIFT is `strength` internally. */
 export const pillLabel: Record<SportBucket, string> = {
@@ -11,7 +19,7 @@ export const pillLabel: Record<SportBucket, string> = {
 };
 
 /** Text on each fill, picked for contrast against the sportFill swatch. */
-const pillText: Record<SportBucket, string> = {
+export const pillText: Record<SportBucket, string> = {
   swim: "var(--ink)",
   bike: "#ffffff",
   run: "#ffffff",
@@ -19,26 +27,18 @@ const pillText: Record<SportBucket, string> = {
 };
 
 /**
- * Compact rounded pill naming the sport: SWIM, BIKE, RUN or LIFT. Colors match
+ * Compact rounded pill with the sport's icon and name: SWIM, BIKE, RUN or LIFT. Colors match
  * the chart palette (sportFill), so a pill in the log reads like its bar in the
  * rail.
  */
-export function SportPill({
-  sport,
-  className = "",
-  icon,
-}: {
-  sport: Sport;
-  className?: string;
-  icon?: ReactNode;
-}) {
+export function SportPill({ sport, className = "" }: { sport: Sport; className?: string }) {
   const b = bucketOf(sport);
   return (
     <span
-      className={`inline-flex shrink-0 items-center rounded-full ${icon ? "h-[1.35rem] gap-1" : "h-[1.15rem]"} px-[0.45rem] font-mono text-[0.62rem] font-bold leading-none tracking-[0.1em] ${className}`}
+      className={`inline-flex shrink-0 items-center rounded-full h-[1.35rem] gap-1 px-[0.45rem] font-mono text-[0.62rem] font-bold leading-none tracking-[0.1em] ${className}`}
       style={{ background: sportFill[b], color: pillText[b] }}
     >
-      {icon}
+      <SportIcon sport={b} className="h-3 w-3" />
       {pillLabel[b]}
     </span>
   );
