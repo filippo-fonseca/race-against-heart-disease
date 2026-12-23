@@ -281,7 +281,7 @@
   flex: none;
   place-items: center;
   border-radius: 9999px;
-  border: 2px solid #a5aec0;
+  border: 2px solid var(--tick, #a5aec0);
   background: #fff;
   color: transparent;
 }
@@ -300,6 +300,28 @@
 
 .neo .strava-pick:hover:not(:disabled) {
   background: #fff1f2;
+}
+
+/*
+ * An open session, on its day or in the side panel: white, edged in its
+ * sport's colour, with that colour carried into every outline inside it.
+ */
+.neo .session {
+  --line: color-mix(in srgb, var(--c) 88%, #000);
+  --tick: var(--line);
+  --edge: color-mix(in srgb, var(--line) 42%, #fff);
+  border: 1.5px solid var(--line);
+  border-left-width: 6px;
+  background: #fff;
+  box-shadow: 0 2px 4px rgba(70, 80, 110, 0.1), 0 8px 22px rgba(120, 130, 160, 0.22);
+}
+.neo .session .neo-well {
+  border: 1px solid var(--edge);
+  background: color-mix(in srgb, var(--c) 5%, #fff);
+  box-shadow: none;
+}
+.neo .session .neo-well .neo-field {
+  background: #fff;
 }
 
 .neo .neo-add {
@@ -586,6 +608,10 @@
   box-shadow: -10px 14px 44px rgba(90, 100, 130, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.7);
   padding: 1.25rem 1.4rem 1.6rem;
   animation: peek-in 240ms var(--ease) both;
+}
+.neo .peek.session {
+  background: #fff;
+  box-shadow: -10px 14px 44px rgba(90, 100, 130, 0.35);
 }
 @keyframes peek-in {
   from {

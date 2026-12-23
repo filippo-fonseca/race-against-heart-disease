@@ -7,6 +7,7 @@ import { SportTag } from "./icons";
 import { SessionBody } from "../ItemCard";
 import { ItemForm } from "../ItemForm";
 import { dayViews } from "../views";
+import { sportVar } from "./bits";
 import { usePlan, type Peek } from "./context";
 
 /** A session opened beside the calendar, like a page in Notion's side peek. A sheet from below on a phone. */
@@ -37,7 +38,7 @@ export function PeekPanel({ open }: { open: Peek }) {
   return (
     <>
       <button type="button" className="fixed inset-0 z-[55] bg-ink/25 md:hidden" aria-label="Close" tabIndex={-1} onClick={() => peek(null)} />
-      <aside ref={panel} tabIndex={-1} role="dialog" aria-label={view?.item.title ?? "New session"} className="peek z-[56] outline-none">
+      <aside ref={panel} tabIndex={-1} role="dialog" aria-label={view?.item.title ?? "New session"} className={`peek z-[56] outline-none ${view ? "session" : ""}`} style={view ? sportVar(view.item.sport) : undefined}>
         <div className="flex items-center justify-between gap-3">
           <button
             type="button"

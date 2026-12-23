@@ -8,7 +8,7 @@ import { fmtTime, type Recorded } from "@/lib/plan/schedule";
 import type { ItemState } from "@/lib/plan/metrics";
 import type { PlanItem } from "@/lib/plan/types";
 import { SportTag } from "./app/icons";
-import { Check, Fold, dragProps, sizeOf } from "./app/bits";
+import { Check, Fold, dragProps, sizeOf, sportVar } from "./app/bits";
 import { usePlan } from "./app/context";
 import { ItemForm } from "./ItemForm";
 import { StravaLinks } from "./StravaLinks";
@@ -178,7 +178,7 @@ export function ItemCard({ view, big = false, startOpen = false }: { view: ItemV
   const time = setTime(item);
 
   return (
-    <li className={big ? "neo-card px-4 py-3.5 sm:px-5 sm:py-4" : "border-b border-rule py-0.5 last:border-0"} {...(open || big ? {} : dragProps(ctx, item, state))}>
+    <li className={big ? "neo-card session px-4 py-3.5 sm:px-5 sm:py-4" : "border-b border-rule py-0.5 last:border-0"} style={big ? sportVar(item.sport) : undefined} {...(open || big ? {} : dragProps(ctx, item, state))}>
       <div className="flex items-center gap-3">
         {big ? <Tick view={view} /> : null}
         <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={`flex min-w-0 flex-1 items-center gap-3 text-left ${big ? "py-1" : "min-h-11 py-1.5"}`}>
