@@ -1,5 +1,6 @@
 import { RACE_DAY, TRAINING_START, TRAINING_WEEKS, addDays, daysBetween, eachDay, weekNumber, weekStartFor } from "../training/dates";
 import { SPORTS, bucketOf, type Activity, type SportBucket } from "../training/types";
+import { SWIM_MIN_PER_100M } from "./edit";
 import { matchLinks, type Links } from "./links";
 import { recorded } from "./schedule";
 import type { Benchmark, BenchmarkKind, Intensity, Plan, PlanBlock, PlanItem, PlanSettings } from "./types";
@@ -214,10 +215,10 @@ export const PLANNED_LOAD_PER_HOUR: Record<Endurance, Record<Intensity, number>>
   run: { easy: 65, quality: 75, race: 85 },
 };
 
-/** Fitness is a 42-day rolling average of daily load. */
+/** Fitness, shown as the Filippo Score (score.ts), is a 42-day rolling average of daily load. */
 export const FITNESS_DAYS = 42;
 /** A starting guess for day 1. */
-const START_FITNESS: Record<Endurance, number> = { swim: 1, bike: 4, run: 14 };
+export const START_FITNESS: Record<Endurance, number> = { swim: 1, bike: 4, run: 14 };
 
 export interface FitnessDay {
   date: string;
@@ -227,23 +228,58 @@ export interface FitnessDay {
   projected: boolean;
 }
 
+/** Minutes of training and the load points each hour of it earned. */
+export interface Effort {
+  min: number;
+  perHour: number;
+}
+export const loadOf = (e: Effort) => (e.min / 60) * e.perHour;
+
+/** What a day's sessions of one sport ask for, skipped ones included. */
+export function plannedEffort(sport: Endurance, items: PlanItem[]): Effort {
+  let min = 0;
+  let load = 0;
+  for (const it of items) {
+    if (it.sport !== sport) continue;
+    min += it.minutes ?? 0;
+    load += ((it.minutes ?? 0) / 60) * PLANNED_LOAD_PER_HOUR[sport][it.intensity];
+  }
+  return { min, perHour: min > 0 ? (load / min) * 60 : PLANNED_LOAD_PER_HOUR[sport].easy };
+}
+
+/**
+ * What he did of one sport in a day, measured so that doing the plan exactly
+ * earns what the plan promised. Swims count by distance at the planned pace,
+ * because planned swim time holds the rests and Strava's does not. Wrist heart
+ * rate is unreliable in the water, so swims, and anything recorded without a
+ * heart rate, take the intensity planned that day.
+ */
+export function doneEffort(sport: Endurance, done: DayDone | undefined, planned: PlanItem[], settings: PlanSettings): Effort {
+  const plan = plannedEffort(sport, planned);
+  const d = done?.[sport];
+  if (!d) return { min: 0, perHour: plan.perHour };
+  if (sport === "swim") {
+    const plannedM = planned.reduce((n, it) => n + (it.sport === "swim" && it.minutes ? (it.distanceM ?? 0) : 0), 0);
+    const minPerM = plannedM > 0 ? plan.min / plannedM : SWIM_MIN_PER_100M / 100;
+    return { min: d.m > 0 ? d.m * minPerM : d.min, perHour: plan.perHour };
+  }
+  const hr = done.hr[sport];
+  const threshold = sport === "bike" ? settings.thresholdHrBike : settings.thresholdHrRun;
+  return { min: d.min, perHour: hr ? 100 * Math.min(1.1, hr / threshold) ** 2 : plan.perHour };
+}
+
 function dayLoad(date: string, today: string, done: DayDone | undefined, planned: PlanItem[], settings: PlanSettings): Record<Endurance, number> {
   const out = { swim: 0, bike: 0, run: 0 };
   for (const s of ENDURANCE) {
-    const d = done?.[s];
-    if (date < today || (date === today && d && d.min > 0)) {
-      if (!d) continue;
-      const threshold = s === "bike" ? settings.thresholdHrBike : settings.thresholdHrRun;
-      const hr = done?.hr[s];
-      // Wrist heart rate is unreliable in the water, so swims use the easy rate.
-      const perHour = s === "swim" || !hr ? PLANNED_LOAD_PER_HOUR[s].easy : 100 * Math.min(1.1, hr / threshold) ** 2;
-      out[s] = (d.min / 60) * perHour;
-    } else {
-      for (const it of planned) {
-        if (it.sport === s && it.status !== "skipped") out[s] += ((it.minutes ?? 0) / 60) * PLANNED_LOAD_PER_HOUR[s][it.intensity];
-      }
-    }
+    const did = date < today || (date === today && (done?.[s].min ?? 0) > 0);
+    out[s] = loadOf(did ? doneEffort(s, done, planned, settings) : plannedEffort(s, planned.filter((it) => it.status !== "skipped")));
   }
+  return out;
+}
+
+export function byDate(items: PlanItem[]): Map<string, PlanItem[]> {
+  const out = new Map<string, PlanItem[]>();
+  for (const it of items) out.set(it.date, [...(out.get(it.date) ?? []), it]);
   return out;
 }
 
@@ -252,11 +288,10 @@ export type Follow = Record<Endurance, number>;
 const EVERYTHING: Follow = { swim: 1, bike: 1, run: 1 };
 
 export function fitnessSeries(items: PlanItem[], done: Map<string, DayDone>, settings: PlanSettings, today: string, follow: Follow = EVERYTHING): FitnessDay[] {
-  const byDate = new Map<string, PlanItem[]>();
-  for (const it of items) byDate.set(it.date, [...(byDate.get(it.date) ?? []), it]);
+  const planned = byDate(items);
   const level = { ...START_FITNESS };
   return eachDay(TRAINING_START, RACE_DAY).map((date) => {
-    const load = dayLoad(date, today, done.get(date), byDate.get(date) ?? [], settings);
+    const load = dayLoad(date, today, done.get(date), planned.get(date) ?? [], settings);
     for (const s of ENDURANCE) level[s] += (load[s] * (date > today ? follow[s] : 1) - level[s]) / FITNESS_DAYS;
     return { date, bySport: { ...level }, total: level.swim + level.bike + level.run, projected: date >= today };
   });
@@ -458,7 +493,10 @@ export function analyse(plan: Plan, activities: Activity[], today: string) {
     soFar: followed(plan.items, done, today),
     lastFourWeeks,
     follow,
+    /** If every session from here on gets done. */
     fitness,
+    /** If he keeps doing the share he has been doing. */
+    fitnessLikely: likely.fitness,
     /** One projection per week, taken on its last day (today for the week in progress). */
     race: weeks.map((w) => {
       const date = w.week === week ? today : addDays(w.weekStart, 6);

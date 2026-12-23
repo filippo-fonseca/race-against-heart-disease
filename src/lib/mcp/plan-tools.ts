@@ -1,5 +1,6 @@
 import { ENDURANCE, analyse, benchmarkAt, itemState, shareDone, type Analysis, type RaceEstimate } from "../plan/metrics";
 import { describeChange, fmtDistance, fmtPlanDay, fmtRaceTime } from "../plan/describe";
+import { REASON, describeEntry, gapWords, scoreReport, type ScoreReport } from "../plan/score";
 import { PlanInputError, type ItemPatch } from "../plan/edit";
 import {
   addBenchmark,
@@ -20,7 +21,7 @@ import { recorded, toClock, type Recorded } from "../plan/schedule";
 import type { BenchmarkKind, Intensity, NoteKind, Plan, PlanItem } from "../plan/types";
 import { RACE_DAY, TRAINING_START, TRAINING_WEEKS, addDays, dayNumber, daysToRace, eachDay, todayISO, weekNumber, weekStartFor } from "../training/dates";
 import { listActivities } from "../training/queries";
-import type { SportBucket } from "../training/types";
+import type { Activity, SportBucket } from "../training/types";
 import { McpToolError, validateRange } from "./validate";
 
 /**
@@ -44,9 +45,9 @@ export function planTool<A>(fn: (args: A) => Promise<unknown>) {
 }
 
 /** The plan, what it adds up to, and the Strava activities behind it. */
-async function load(): Promise<{ plan: Plan; a: Analysis; acts: Recorded[] }> {
+async function load(): Promise<{ plan: Plan; activities: Activity[]; a: Analysis; acts: Recorded[] }> {
   const [plan, activities] = await Promise.all([loadPlan(), listActivities({ from: TRAINING_START, to: RACE_DAY })]);
-  return { plan, a: analyse(plan, activities, todayISO(plan.settings.timeZone)), acts: recorded(activities) };
+  return { plan, activities, a: analyse(plan, activities, todayISO(plan.settings.timeZone)), acts: recorded(activities) };
 }
 
 const round = (n: number, digits = 0) => Number(n.toFixed(digits));
@@ -142,12 +143,20 @@ const showBenchmark: Record<BenchmarkKind, (v: number) => string> = { ftp_w: (v)
 const changesOut = (changes: Awaited<ReturnType<typeof listChanges>>) =>
   changes.map((c) => ({ id: c.id, at: c.at, by: c.by, via: c.via, what: describeChange(c), entity: c.entity, entity_id: c.entityId, action: c.action }));
 
+const scoreOut = (r: ScoreReport) => ({
+  now: round(r.now, 1),
+  change_last_7_days: round(r.weekChange, 1),
+  if_plan_done_exactly: round(r.planNow, 1),
+  against_plan: gapWords(r.gap),
+  race_day: { likely: round(r.raceDay.likely, 1), every_session_from_here: round(r.raceDay.every, 1), plan_done_exactly: round(r.raceDay.plan, 1) },
+});
+
 /* ------------------------------------------------------------------ */
 /* Read                                                                */
 /* ------------------------------------------------------------------ */
 
 export async function getPlanOverview() {
-  const [{ plan, a, acts }, changes] = await Promise.all([load(), listChanges({ limit: 50 })]);
+  const [{ plan, activities, a, acts }, changes] = await Promise.all([load(), listChanges({ limit: 50 })]);
   const current = (kind: BenchmarkKind) => {
     const b = benchmarkAt(plan.benchmarks, kind, a.today);
     return b && { result: showBenchmark[kind](b.value), value: b.value, date: b.date, note: b.note };
@@ -171,6 +180,7 @@ export async function getPlanOverview() {
         }),
       ),
     },
+    filippo_score: scoreOut(scoreReport(plan, activities, a)),
     projected_race: { 
       note: "An estimate from his tests, his longest sessions and the plan, not a promise. race_day assumes he keeps doing the share of the plan in assumed_share_done, in the usual wind; race_day_stretch is every session done and a calm day.",
       goal: fmtRaceTime(plan.settings.goalSec),
@@ -185,6 +195,36 @@ export async function getPlanOverview() {
     standing_notes: plan.settings.reference,
     edits_by_him: changesOut(changes.filter((c) => c.via === "app").slice(0, 10)),
     page: "https://www.againstheartdisease.xyz/plan",
+  };
+}
+
+/** Days of the score's log given when nobody asks for more. */
+const SCORE_LOG_DAYS = 14;
+
+export async function getFilippoScore(args: { days?: number | null }) {
+  const { plan, activities, a } = await load();
+  const r = scoreReport(plan, activities, a);
+  return {
+    today: r.today,
+    note: `Estimated fitness: a session adds its load / 42, and 1/42 of the score leaks away each night. Today's leak has not happened yet. Lifting does not count.`,
+    ...scoreOut(r),
+    peak: { date: r.peak.date, score: round(r.peak.score, 1) },
+    by_sport: Object.fromEntries(r.bySport.map((s) => [s.sport, { now: round(s.now, 1), if_plan_done_exactly: round(s.plan, 1), a_week_ago: round(s.weekAgo, 1), race_day_likely: round(s.raceDay, 1) }])),
+    why_it_differs_from_the_plan: r.reasons.map((x) => ({ reason: REASON[x.kind], points: round(x.points, 1), biggest: x.from.slice(0, 3).map((f) => ({ date: f.date, sport: f.sport, title: f.title, points: round(f.points, 2) })) })),
+    next_7_days: {
+      until: r.next.until,
+      score_if_all_done: round(r.next.all, 1),
+      score_if_nothing_done: round(r.next.none, 1),
+      sessions: r.next.sessions.map((s) => ({ ...s, points: round(s.points, 1) })),
+    },
+    log: r.log.slice(0, args.days ?? SCORE_LOG_DAYS).map((d) => ({
+      date: d.date,
+      score: round(d.score, 1),
+      change: round(d.change, 1),
+      leaked: round(d.fade, 1),
+      sessions: d.entries.map((e) => ({ sport: e.sport, title: e.title, points: round(e.points, 1), planned_points: round(e.planned, 1), what: describeEntry(e) })),
+    })),
+    page: "https://www.againstheartdisease.xyz/plan?view=score",
   };
 }
 

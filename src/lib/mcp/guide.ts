@@ -24,6 +24,7 @@ export const GUIDE = {
   ],
   common_jobs: {
     "What should I do today?": "get_plan_overview. Give the session's details, target and rpe, and read standing_notes, which hold his zones and his rules for squeezed days.",
+    "How fit am I, or why did my score move?": "get_filippo_score. Lead with the score and against_plan, then name the one or two sessions that moved it most. A drop in a recovery week or the taper is planned, so say so.",
     "Move, swap or shorten a session": "get_plan for the days involved, then update_plan_session with the id and the version you read. Move it with a new date rather than removing and adding. If the size changes, rewrite details too so the written set still adds up to the new distance.",
     "Make a week lighter or bigger": "scale_plan_weeks. Call it once: running it again scales again. It leaves quality sessions, swims and lifts alone, so edit those one by one.",
     "Skip a session": "update_plan_session with status skipped, which keeps it visible. Use remove_plan_session only when it should not be in the plan at all.",
@@ -43,6 +44,7 @@ export const GUIDE = {
     "Times print as minutes:seconds under an hour and hours:minutes from an hour up: a swim of 38:00 is 38 minutes, a finish of 5:30 is five and a half hours.",
     "Distances are metres in the plan (distance_m) and kilometres in the log (distance_km). Runs and swims are planned by distance, rides and lifts by time. Lifts never count in endurance_hours.",
     "this_week.done covers a week still in progress. Say it is this week's, and do not call him behind because of days that have not come yet.",
+    "The Filippo Score is an estimate of fitness, not a grade. Points are small: a normal session adds about 1 and a night takes about 1/42 of the score. Being ahead of the plan is not a goal in itself.",
     "The projected race is an estimate. Give race_day with its likely_range, and call race_day_stretch the best case.",
   ],
   writing_rules: [

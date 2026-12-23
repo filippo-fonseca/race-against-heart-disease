@@ -19,7 +19,7 @@ export class PlanInputError extends Error {
 /** Planning rates: 5:00/km, 28 km/h, and swims at the 3:06 per 100 m his longer ones take with rests. */
 const RUN_MIN_PER_KM = 5;
 const BIKE_KM_PER_MIN = 28 / 60;
-const SWIM_MIN_PER_100M = 3.1;
+export const SWIM_MIN_PER_100M = 3.1;
 
 /** Planned minutes for a distance when nothing better is known. */
 export function estimateMinutes(sport: SportBucket, distanceM: number): number | null {

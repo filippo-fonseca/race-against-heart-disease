@@ -17,13 +17,14 @@ The same single-admin session as `/admin` (see [ADMIN.md](ADMIN.md)): `ADMIN_PAS
 | View | Shows |
 | --- | --- |
 | `day` (default) | One day, today unless `date` says otherwise: sessions as toggles, notes, and widgets for the week, the next day, the last briefing and the projected finish |
+| `score` | The Filippo Score, explained below: his line against the plan done exactly and the likely one, why they differ, each sport's part, the next seven days, and a log of every point |
 | `week` | Seven columns by the hour, or a list. A recorded session sits where Strava says it happened, a planned one at its start time, and one without a time at his usual hour for that sport, dashed and marked `~` |
 | `month` | A month of day squares |
 | `timeline` | Nov 2 to race day, sideways: blocks, weeks and one lane per sport, at three zooms |
 | `blocks` | The plan as nested toggles: block, week, session |
 | `stats` | Every chart, his test numbers and the change log |
 
-Above all of them, `SeasonBar` says how far through the training window he is by days (day 154 of 154 is race day). It is not a share of sessions done.
+Above all of them, `SeasonBar` says how far through the training window he is by days (day 154 of 154 is race day). It is not a share of sessions done. It also holds the Filippo Score, which opens its view. The `score` view leaves the bar out.
 
 ## Data (`supabase/migrations/0003_training_plan.sql`, `0005_plan_start_time.sql`, `0006_plan_strava_links.sql`)
 
@@ -41,7 +42,8 @@ Row Level Security is on with no policies and no grants to `anon` or `authentica
 
 ## Code
 
-- `src/lib/plan/metrics.ts`: all the maths, pure. Totals come from Strava; a session is done when an activity is linked to it. Lifts are shown but never count as training hours. Fitness is a 42-day average of an estimated load. The projected race is explained below.
+- `src/lib/plan/metrics.ts`: all the maths, pure. Totals come from Strava; a session is done when an activity is linked to it. Lifts are shown but never count as training hours. Fitness, shown as the Filippo Score, is a 42-day average of an estimated load. The projected race is explained below.
+- `src/lib/plan/score.ts`: the Filippo Score taken apart, explained below. The page is `src/components/plan/score/`.
 - `src/lib/plan/links.ts`: which Strava activities belong to which session, explained below.
 - `src/lib/plan/edit.ts`: rules for an edit, shared by the form, the actions and the MCP tools. A new distance scales the time, and a ride's new time scales its distance. `scaleEasy` makes weeks or a block lighter or bigger: easy runs and rides only, from tomorrow on.
 - `src/lib/plan/store.ts`: reads and writes, undo of one change or of a batch made together.
@@ -61,6 +63,17 @@ Each session shows the Strava activities behind it, and he can change, add or un
 - "Match automatically again" empties both.
 
 Links decide whether a session is done. Weekly hours, distances and the projection count every activity on the day and in the sport Strava has it, linked or not, because the training happened either way.
+
+## Filippo Score
+
+His estimated fitness: a session adds its load / 42 points, and 1/42 of the score leaks away each night. Load is hours times an intensity, from heart rate for what he did and from the plan's intensity for what is planned. Lifting does not count.
+
+- **Four lines:** what he did, the plan done exactly since day 1 (skipped sessions included), likely (his share of each sport over the last four weeks, from today on), and every session from here.
+- **Fair comparison:** doing the plan exactly must earn exactly the plan's points. So swims count by distance at the planned pace, because planned swim time holds the rests and Strava's does not, and swims and anything without a heart rate take the intensity planned that day.
+- **Why they differ:** the score is a plain sum of what is left of each session, so the gap splits without a remainder into sessions, and each session into length and intensity. A miss fades with the same 1/42 a night.
+- **Today** counts only what is already done, for him and for the plan, and its leak comes at night. So a morning never reads as behind.
+- **Sessions done on another day** cost points on their own day and give them back on the day they were done, both under "Moved to another day".
+- The plan is the one written now. A session edited, moved or removed afterwards changes the plan's line in the past too.
 
 ## Projected finish
 

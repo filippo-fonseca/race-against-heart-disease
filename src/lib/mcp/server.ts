@@ -7,6 +7,7 @@ import { addPhoto, removePhoto, updatePhoto } from "./photo-tools";
 import {
   addPlanSessions,
   addTestResult,
+  getFilippoScore,
   getPlan,
   getPlanOverview,
   listPlanChanges,
@@ -328,11 +329,23 @@ export function registerTools(server: McpServer): void {
     {
       title: "Plan overview",
       description:
-        "Start here for anything about the training plan. Returns today (in the plan's own time zone), the block and which week of it, this week's planned and done totals, today's and tomorrow's sessions with their full details, how much of the plan is done so far, the projected race, current test results, every block, his standing notes (zones, pool hours, rules for squeezed days), and the latest edits he made on the page himself. Times print as minutes:seconds under an hour and hours:minutes from an hour up. Takes no arguments.",
+        "Start here for anything about the training plan. Returns today (in the plan's own time zone), the block and which week of it, this week's planned and done totals, today's and tomorrow's sessions with their full details, how much of the plan is done so far, the Filippo Score (his estimated fitness, against the plan done exactly), the projected race, current test results, every block, his standing notes (zones, pool hours, rules for squeezed days), and the latest edits he made on the page himself. Times print as minutes:seconds under an hour and hours:minutes from an hour up. Takes no arguments.",
       inputSchema: z.object({}),
       annotations: READ_ONLY,
     },
     run(planTool(async () => getPlanOverview())),
+  );
+
+  server.registerTool(
+    "get_filippo_score",
+    {
+      title: "Filippo Score",
+      description:
+        "His estimated fitness and why it moves: the score now, where it would be if he had done the plan exactly, what causes the difference (missed, longer, shorter, harder or easier sessions) with the sessions behind it, each sport's part, race day, what each session of the next seven days would add, and a day-by-day log of the points gained and leaked. Use it for any question about his fitness, or why the score went up or down.",
+      inputSchema: z.object({ days: z.number().int().min(1).max(154).nullish().describe("Days of the log, newest first. 14 when left out.") }),
+      annotations: READ_ONLY,
+    },
+    run(planTool(getFilippoScore)),
   );
 
   server.registerTool(

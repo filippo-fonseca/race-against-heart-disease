@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { startTransition, useEffect, useMemo, useOptimistic, useRef, useState } from "react";
+import { startTransition, useEffect, useMemo, useOptimistic, useRef, useState, type ReactNode } from "react";
 import { moveItem } from "@/app/plan/actions";
 import type { Recorded, UsualStart } from "@/lib/plan/schedule";
 import type { Plan, PlanItem } from "@/lib/plan/types";
@@ -15,11 +15,12 @@ import { DayView } from "./DayView";
 import { MonthView } from "./MonthView";
 import { PeekPanel } from "./PeekPanel";
 import { SeasonBar } from "./SeasonBar";
+import { ScoreView } from "./ScoreView";
 import { StatsView, type StatSlots } from "./StatsView";
 import { TimelineView } from "./TimelineView";
 import { WeekView } from "./WeekView";
 
-const TABS: Record<View, string> = { day: "Today", week: "Week", month: "Month", timeline: "Timeline", blocks: "Blocks", stats: "Charts" };
+const TABS: Record<View, string> = { day: "Today", score: "Filippo Score", week: "Week", month: "Month", timeline: "Timeline", blocks: "Blocks", stats: "Charts" };
 /** Views where hiding a sport makes sense. */
 const FILTERED: readonly View[] = ["week", "month", "timeline", "blocks"];
 
@@ -37,7 +38,7 @@ function usePlace(today: string): { view: View; date: string } {
   return { view, date };
 }
 
-export function PlanApp({ plan, a, acts, usual, readOnly, slots }: { plan: Plan; a: PlanStats; acts: Recorded[]; usual: UsualStart; readOnly: boolean; slots: StatSlots }) {
+export function PlanApp({ plan, a, acts, usual, readOnly, slots }: { plan: Plan; a: PlanStats; acts: Recorded[]; usual: UsualStart; readOnly: boolean; slots: StatSlots & { score: ReactNode } }) {
   const { view, date } = usePlace(a.today);
   const [items, applyMove] = useOptimistic(plan.items, withMove);
   const [shown, setShown] = useState<ReadonlySet<SportBucket>>(() => new Set(SPORTS));
@@ -84,13 +85,16 @@ export function PlanApp({ plan, a, acts, usual, readOnly, slots }: { plan: Plan;
 
   return (
     <PlanCtx value={ctx}>
-      <div className="mt-6">
-        <SeasonBar blocks={plan.blocks} today={a.today} week={a.week} onPick={() => ctx.go("blocks", a.today)} />
-      </div>
+      {/* The score page opens with the score itself. */}
+      {view === "score" ? null : (
+        <div className="mt-6">
+          <SeasonBar blocks={plan.blocks} today={a.today} week={a.week} score={a.score} onPick={() => ctx.go("blocks", a.today)} onScore={() => ctx.go("score", a.today)} />
+        </div>
+      )}
       <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
         <nav aria-label="Plan views" className="neo-seg neo-seg-big max-sm:w-full">
           {VIEWS.map((v) => (
-            <button key={v} type="button" aria-current={v === view ? "page" : undefined} onClick={() => ctx.go(v, v === "day" ? a.today : undefined)}>
+            <button key={v} type="button" data-view={v} aria-current={v === view ? "page" : undefined} onClick={() => ctx.go(v, v === "day" ? a.today : undefined)}>
               {TABS[v]}
             </button>
           ))}
@@ -108,6 +112,7 @@ export function PlanApp({ plan, a, acts, usual, readOnly, slots }: { plan: Plan;
       </div>
       <div className="mt-8">
         {view === "day" ? <DayView key={date} /> : null}
+        {view === "score" ? <ScoreView>{slots.score}</ScoreView> : null}
         {view === "week" ? <WeekView /> : null}
         {view === "month" ? <MonthView /> : null}
         {view === "timeline" ? <TimelineView /> : null}
