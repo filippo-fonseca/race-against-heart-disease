@@ -1,5 +1,6 @@
 "use client";
 
+import { RefreshCw } from "lucide-react";
 import { useActionState } from "react";
 import { resyncStrava } from "@/app/admin/actions";
 import type { ResyncState } from "@/app/admin/types";
@@ -13,6 +14,7 @@ export function ResyncButton() {
   return (
     <form action={action} className="flex flex-wrap items-center gap-4">
       <button type="submit" disabled={pending} className="pill pill-ghost !h-9 !px-4 !text-[0.95rem] disabled:opacity-60">
+        <RefreshCw aria-hidden="true" />
         {pending ? "Syncing" : "Resync Strava"}
       </button>
       {state.status === "error" ? (

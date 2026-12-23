@@ -5,7 +5,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { remove, saveBenchmark, saveBlock, saveNote, saveWeek, undo, type SaveResult } from "@/app/plan/actions";
 import type { Benchmark, PlanBlock, PlanNote, PlanWeek } from "@/lib/plan/types";
 import { TRAINING_WEEKS } from "@/lib/training/dates";
-import { ItemForm } from "./ItemForm";
+import { ItemForm, PLAN_ONLY } from "./ItemForm";
 import { ErrorLine, Field, FormButtons, TextButton, inputClass, useSave } from "./ui";
 
 /** A text button that opens a form in place, and closes it once saved. */
@@ -26,7 +26,7 @@ function Opener({ label, icon = <Pencil />, children, save, form }: { label: str
     run(() => save(data));
   };
   return (
-    <form onSubmit={submit} className="panel mt-3 space-y-4 px-4 py-4">
+    <form onSubmit={submit} className="panel mt-3 w-full space-y-4 px-4 py-4 sm:px-5">
       {form}
       <ErrorLine error={error} />
       <FormButtons pending={pending} onCancel={() => setOpen(false)} />
@@ -36,9 +36,11 @@ function Opener({ label, icon = <Pencil />, children, save, form }: { label: str
 
 export function AddItem({ date }: { date: string }) {
   const [open, setOpen] = useState(false);
-  if (!open) return <TextButton icon={<Plus />} onClick={() => setOpen(true)}>Add a session</TextButton>;
+  if (!open) return <TextButton icon={<Plus />} onClick={() => setOpen(true)}>Plan a session</TextButton>;
   return (
-    <div className="neo-card mt-3 px-4 py-4 sm:px-6 sm:py-5">
+    <div className="neo-card add-item w-full px-4 py-5 sm:px-6">
+      <h3 className="font-serif text-[1.5rem] leading-tight tracking-tight">Plan a session</h3>
+      <p className="mb-5 mt-1 text-[1.02rem] text-ink-soft">{PLAN_ONLY}</p>
       <ItemForm item={null} date={date} onClose={() => setOpen(false)} />
     </div>
   );

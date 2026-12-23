@@ -8,7 +8,8 @@ import { fmtTime, type Recorded } from "@/lib/plan/schedule";
 import type { ItemState } from "@/lib/plan/metrics";
 import type { PlanItem } from "@/lib/plan/types";
 import { SportTag } from "./app/icons";
-import { Check, Fold, dragProps, sizeOf } from "./app/bits";
+import { Check, Fold, dragProps, sizeOf, sportVar } from "./app/bits";
+import { StatStrip } from "../training/StatStrip";
 import { usePlan } from "./app/context";
 import { ItemForm } from "./ItemForm";
 import { StravaLinks } from "./StravaLinks";
@@ -36,19 +37,7 @@ function Stats({ item }: { item: PlanItem }) {
     item.target ? { label: item.sport === "bike" ? "Power" : "Pace", icon: item.sport === "bike" ? <Zap /> : <Gauge />, value: item.target } : null,
     item.rpe ? { label: "RPE", icon: <Activity />, value: item.rpe } : null,
   ].filter((s) => s !== null);
-  if (stats.length === 0) return null;
-  return (
-    <dl className="flex flex-wrap gap-2.5">
-      {stats.map((s) => (
-        <div key={s.label} className="neo-well flex min-w-[5.4rem] flex-col-reverse px-3.5 py-2.5">
-          <dt className="label mt-1.5 flex items-center gap-1 !text-[0.66rem]">
-            <span className="neo-icon">{s.icon}</span>
-            {s.label}</dt>
-          <dd className="num whitespace-nowrap text-[1.05rem] leading-none text-ink">{s.value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
+  return <StatStrip stats={stats} />;
 }
 
 /** What he did in all, when the linked activities don't already say it: several of them, or his own numbers. */
@@ -89,15 +78,15 @@ export function SessionBody({ view, onEdit, onRemoved }: { view: ItemView; onEdi
       <StravaLinks item={item} linked={view.linked} />
       {readOnly ? null : (
         <div className="mt-4 flex flex-wrap items-center gap-2">
+          {state === "missed" || state === "today" ? (
+            <TextButton main={state === "today"} icon={<CheckIcon />} disabled={pending} onClick={() => run(() => setItemStatus(item.id, item.version, "done"))}>
+              Mark done
+            </TextButton>
+          ) : null}
           <TextButton icon={<Pencil />} onClick={onEdit}>Edit</TextButton>
           {state === "missed" ? (
             <TextButton icon={<CalendarCheck2 />} disabled={pending} onClick={() => run(() => moveItem(item.id, item.version, view.today))}>
               Move to today
-            </TextButton>
-          ) : null}
-          {(state === "missed" || state === "today") ? (
-            <TextButton icon={<CheckIcon />} disabled={pending} onClick={() => run(() => setItemStatus(item.id, item.version, "done"))}>
-              Mark done
             </TextButton>
           ) : null}
           {!settled ? (
@@ -178,7 +167,7 @@ export function ItemCard({ view, big = false, startOpen = false }: { view: ItemV
   const time = setTime(item);
 
   return (
-    <li className={big ? "neo-card px-4 py-3.5 sm:px-5 sm:py-4" : "border-b border-rule py-0.5 last:border-0"} {...(open || big ? {} : dragProps(ctx, item, state))}>
+    <li className={big ? "neo-card session px-4 py-3.5 sm:px-5 sm:py-4" : "border-b border-rule py-0.5 last:border-0"} style={big ? sportVar(item.sport) : undefined} {...(open || big ? {} : dragProps(ctx, item, state))}>
       <div className="flex items-center gap-3">
         {big ? <Tick view={view} /> : null}
         <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={`flex min-w-0 flex-1 items-center gap-3 text-left ${big ? "py-1" : "min-h-11 py-1.5"}`}>

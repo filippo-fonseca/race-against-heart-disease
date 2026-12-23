@@ -11,6 +11,7 @@ import { AddItem, AddNote, NoteCard } from "../Editors";
 import { ItemCard } from "../ItemCard";
 import { dayViews, weekDates } from "../views";
 import { Check, Stepper, Widget, sizeOf, sportVar } from "./bits";
+import { FinishLine } from "../charts/FinishLine";
 import { usePlan } from "./context";
 import { WeekWidget } from "./WeekWidget";
 
@@ -163,17 +164,25 @@ export function DayView() {
           </Widget>
         ) : null}
         {a.raceDay ? (
-          <Widget id="finish" icon={<Trophy />} title="Projected finish">
+          <Widget id="finish" className="ember" icon={<Trophy />} title="Projected finish">
             <div className="flex items-end justify-between gap-4">
-              <p className="num text-[2rem] leading-none">~{fmtRaceTime(a.raceDay.totalSec)}</p>
-              <button type="button" className="neo-btn px-3.5" onClick={() => go("stats")}>
-                <ChartLine aria-hidden="true" />
-                See the chart
-              </button>
+              <p>
+                <span className="num block text-[2.2rem] leading-none">~{fmtRaceTime(a.raceDay.totalSec)}</span>
+                <span className="mt-1.5 block text-[1rem] leading-none text-ink-soft">on race day</span>
+              </p>
+              <p className="text-right">
+                <span className="num block text-[1.5rem] leading-none">{fmtRaceTime(plan.settings.goalSec)}</span>
+                <span className="mt-1.5 block text-[1rem] leading-none text-ink-soft">your goal</span>
+              </p>
             </div>
+            <FinishLine race={a.race} />
             <p className="mt-2 text-[1.02rem] text-ink-soft">
-              On race day, {fmtRaceTime(a.raceDay.lowSec)} to {fmtRaceTime(a.raceDay.highSec)} likely. {a.raceStretch ? `Stretch: ${fmtRaceTime(a.raceStretch.totalSec)}, with every session done and a calm day. ` : null}Your goal is {fmtRaceTime(plan.settings.goalSec)}.
+              Likely {fmtRaceTime(a.raceDay.lowSec)} to {fmtRaceTime(a.raceDay.highSec)}. {a.raceStretch ? `Stretch: ${fmtRaceTime(a.raceStretch.totalSec)}, with every session done and a calm day. ` : null}
             </p>
+            <button type="button" className="neo-btn mt-3 px-3.5" onClick={() => go("stats")}>
+              <ChartLine aria-hidden="true" />
+              See the chart
+            </button>
           </Widget>
         ) : null}
       </aside>

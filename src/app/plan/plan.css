@@ -1,6 +1,7 @@
 /*
  * The private plan's own surface: one soft cool grey, with everything on it
- * either raised (cards) or pressed in (tracks, fields). Anything he can press is
+ * either raised (cards) or pressed in (tracks, fields). Every card has a
+ * rose edge, or its sport's colour. Anything he can press is
  * white with an edge, or red when it is on, so it never reads as disabled. Scoped under
  * .neo so the public pages keep their white paper.
  */
@@ -11,14 +12,50 @@
   --drop: rgba(150, 160, 185, 0.42);
   --glint: rgba(255, 255, 255, 0.95);
   --rule: rgba(60, 70, 100, 0.13);
-  --edge: #c3cad8;
+  --edge: #dfc3c4;
+  --card-edge: #e2a3a6;
   --button: 0 1px 2px rgba(70, 80, 110, 0.16), 0 3px 8px rgba(120, 130, 160, 0.22);
   --button-red: 0 1px 2px rgba(120, 10, 20, 0.3), 0 4px 12px rgba(216, 18, 31, 0.28);
-  --lit-red: linear-gradient(180deg, #e8303c, var(--red));
+  --lit-red: linear-gradient(180deg, #e8303c, var(--red-fill));
   --ink-faint: #646a78;
   --raised: 7px 7px 18px var(--drop), -7px -7px 18px var(--glint);
   --raised-small: 3px 3px 7px var(--drop), -3px -3px 7px var(--glint);
   --pressed: inset 2px 2px 5px var(--drop), inset -2px -2px 5px var(--glint);
+  /* Cards, buttons and fields, and what sport tints are mixed into. */
+  --fill: #fff;
+  --press: #fff;
+  --card-shadow: 0 2px 4px rgba(70, 80, 110, 0.08), 0 8px 22px rgba(120, 130, 160, 0.2);
+  --ev-shadow: 1px 2px 5px rgba(150, 160, 185, 0.35);
+  --past: #5a6070;
+  --done: 36%;
+  --hatch: rgba(100, 110, 140, 0.13);
+  --track: rgba(120, 130, 155, 0.16);
+  --today-wash: rgba(216, 18, 31, 0.035);
+}
+
+/* Near black, raised by lighter greys and edges rather than by shadow. */
+[data-theme="dark"] .neo {
+  --surface: #0f0f11;
+  --lit: #1d1d20;
+  --shade: #101012;
+  --drop: rgba(0, 0, 0, 0.55);
+  --glint: rgba(255, 255, 255, 0.035);
+  --rule: rgba(255, 255, 255, 0.09);
+  --edge: #5f383e;
+  --card-edge: #7c343b;
+  --button: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 2px 6px rgba(0, 0, 0, 0.45);
+  --done: 26%;
+  --button-red: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 0 0 3px rgba(255, 60, 60, 0.16), 0 6px 18px rgba(255, 40, 40, 0.3);
+  --lit-red: linear-gradient(180deg, #f2404b, var(--red-fill));
+  --ink-faint: #97938f;
+  --fill: #17171a;
+  --press: #232327;
+  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 10px 26px rgba(0, 0, 0, 0.45);
+  --ev-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
+  --past: #45454c;
+  --hatch: rgba(255, 255, 255, 0.07);
+  --track: rgba(255, 255, 255, 0.1);
+  --today-wash: rgba(255, 74, 84, 0.07);
 }
 
 /* Above the dot grid (z -10), so the page itself stays plain. */
@@ -37,24 +74,23 @@
 
 .neo .neo-card,
 .neo .panel {
+  border: 1.5px solid var(--card-edge);
   border-radius: 22px;
-  background: linear-gradient(145deg, var(--lit), var(--shade));
-  box-shadow: var(--raised);
+  background: var(--fill);
+  box-shadow: var(--card-shadow);
 }
 .neo .neo-card[data-over] {
   outline: 2px solid var(--red);
   outline-offset: -2px;
 }
-/* A form inside a card is pressed in rather than stacked on top. */
+/* A form inside a card is outlined rather than stacked on top. */
 .neo form.panel {
   border-radius: 16px;
-  background: var(--shade);
-  box-shadow: var(--pressed);
+  box-shadow: none;
   flex-basis: 100%;
 }
 .neo .neo-card .neo-card {
-  box-shadow: var(--pressed);
-  background: var(--shade);
+  box-shadow: none;
 }
 
 .neo .neo-well {
@@ -71,18 +107,47 @@
 }
 
 .neo .neo-field {
-  border: 0;
+  border: 1px solid var(--edge);
   border-radius: 11px;
-  background: var(--lit);
-  box-shadow: var(--pressed);
+  background-color: var(--press);
+  box-shadow: inset 0 1px 3px rgba(70, 80, 110, 0.12);
   outline: none;
   min-height: 2.5rem;
 }
 .neo .neo-field:focus {
-  box-shadow: var(--pressed), 0 0 0 2px var(--red);
+  border-color: var(--red);
+  box-shadow: 0 0 0 1px var(--red);
+}
+.neo select.neo-field {
+  appearance: none;
+  padding-right: 2.2rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d8121f' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-position: right 0.75rem center;
+  background-repeat: no-repeat;
+  background-size: 1rem;
+}
+/* Two fields a row in the side panel and on a phone, four when there is room. */
+.neo .item-form {
+  container-type: inline-size;
 }
 .neo .item-fields {
-  grid-template-columns: repeat(auto-fill, minmax(8.6rem, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.neo .item-wide {
+  grid-column: span 2;
+}
+@container (min-width: 38rem) {
+  .neo .item-fields {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.neo .item-pick .neo-seg {
+  display: flex;
+}
+.neo .item-pick .neo-seg button {
+  min-width: 0;
+  flex: 1;
+  padding-inline: 0.4rem;
 }
 
 /* Buttons: white with an edge and a red icon. */
@@ -94,7 +159,7 @@
   justify-content: center;
   gap: 0.45rem;
   border: 1px solid var(--edge);
-  background: #fff;
+  background: var(--press);
   box-shadow: var(--button);
   color: var(--ink);
   white-space: nowrap;
@@ -140,7 +205,7 @@
 .neo .neo-btn:hover:not(:disabled),
 .neo .neo-act:hover:not(:disabled) {
   border-color: var(--red);
-  background: #fff1f2;
+  background: var(--red-wash);
   color: var(--red);
 }
 .neo .neo-btn:active:not(:disabled),
@@ -175,13 +240,13 @@
   place-items: center;
   border: 1px solid var(--edge);
   border-radius: 9999px;
-  background: #fff;
+  background: var(--press);
   box-shadow: var(--button);
   color: var(--red);
 }
 .neo button:hover > .neo-fold {
   border-color: var(--red);
-  background: #fff1f2;
+  background: var(--red-wash);
 }
 
 .neo .neo-seg {
@@ -201,7 +266,7 @@
   padding: 0 0.85rem;
   border: 1px solid var(--edge);
   border-radius: 11px;
-  background: #fff;
+  background: var(--press);
   font-size: 1rem;
   color: var(--ink);
   white-space: nowrap;
@@ -252,7 +317,7 @@
   border: 1px solid var(--edge);
   border-radius: 9999px;
   padding: 0 0.9rem 0 0.75rem;
-  background: #fff;
+  background: var(--press);
   font-size: 1rem;
   color: var(--ink-soft);
   transition: background-color 160ms var(--ease), border-color 160ms var(--ease);
@@ -281,8 +346,8 @@
   flex: none;
   place-items: center;
   border-radius: 9999px;
-  border: 2px solid #a5aec0;
-  background: #fff;
+  border: 2px solid var(--tick, var(--card-edge));
+  background: var(--press);
   color: transparent;
 }
 .neo .neo-tick:hover:not(:disabled) {
@@ -299,9 +364,27 @@
 }
 
 .neo .strava-pick:hover:not(:disabled) {
-  background: #fff1f2;
+  background: var(--red-wash);
 }
 
+/*
+ * An open session, on its day or in the side panel: white, edged in its
+ * sport's colour, with that colour carried into every outline inside it.
+ */
+.neo .session {
+  --line: color-mix(in srgb, var(--c) 88%, var(--contrast));
+  --tick: var(--line);
+  --edge: color-mix(in srgb, var(--line) 42%, var(--fill));
+  border: 1.5px solid var(--line);
+  border-left-width: 6px;
+  background: var(--fill);
+  box-shadow: var(--card-shadow);
+}
+.neo .session .neo-well {
+  border: 1px solid var(--edge);
+  background: color-mix(in srgb, var(--c) 5%, var(--fill));
+  box-shadow: none;
+}
 .neo .neo-add {
   display: grid;
   width: 1.5rem;
@@ -309,7 +392,7 @@
   place-items: center;
   border-radius: 8px;
   border: 1px solid var(--edge);
-  background: #fff;
+  background: var(--press);
   box-shadow: var(--button);
   color: var(--red);
   opacity: 0;
@@ -337,7 +420,7 @@
   gap: 0.3rem;
   border: 1px solid var(--edge);
   border-radius: 11px;
-  background: #fff;
+  background: var(--press);
   padding: 0.55rem 0 0.5rem;
 }
 .neo .day-key:hover {
@@ -371,10 +454,10 @@
   overflow: hidden;
   border-radius: 9px;
   border-left: 3px solid var(--c);
-  background: color-mix(in srgb, var(--c) 13%, #fff);
+  background: color-mix(in srgb, var(--c) 13%, var(--fill));
   padding: 0.24rem 0.4rem;
   text-align: left;
-  box-shadow: 1px 2px 5px rgba(150, 160, 185, 0.35);
+  box-shadow: var(--ev-shadow);
   transition: box-shadow 140ms ease;
 }
 .neo .ev[role="button"]:hover,
@@ -386,11 +469,11 @@
   cursor: grab;
 }
 .neo .ev[data-state="done"] {
-  background: color-mix(in srgb, var(--c) 36%, #fff);
+  background: color-mix(in srgb, var(--c) var(--done), var(--fill));
 }
 .neo .ev[data-state="missed"],
 .neo .ev[data-state="skipped"] {
-  background: repeating-linear-gradient(135deg, transparent 0 5px, rgba(100, 110, 140, 0.13) 5px 7px), var(--surface);
+  background: repeating-linear-gradient(135deg, transparent 0 5px, var(--hatch) 5px 7px), var(--surface);
   box-shadow: none;
 }
 .neo .ev[data-loose] {
@@ -405,10 +488,10 @@
   border-radius: 6px;
   padding: 0;
   text-align: center;
-  background: color-mix(in srgb, var(--c) 38%, #fff);
+  background: color-mix(in srgb, var(--c) 38%, var(--fill));
 }
 .neo .ev-tile[data-state="done"] {
-  background: color-mix(in srgb, var(--c) 78%, #fff);
+  background: color-mix(in srgb, var(--c) 78%, var(--fill));
   color: var(--on);
 }
 
@@ -422,7 +505,7 @@
   background: repeating-linear-gradient(to bottom, var(--rule) 0 1px, transparent 1px var(--hour));
 }
 .neo .cal-col[data-today] {
-  background-color: rgba(216, 18, 31, 0.035);
+  background-color: var(--today-wash);
 }
 .neo .cal-col .ev {
   margin-left: 2px;
@@ -465,7 +548,7 @@
   min-height: 8.6rem;
   border-radius: 16px;
   border: 1px solid var(--edge);
-  background: #fff;
+  background: var(--fill);
   box-shadow: var(--button);
   padding: 0.6rem 0.5rem;
 }
@@ -522,10 +605,10 @@
   border-color: var(--red);
 }
 .neo .tl-block {
-  background: #fff;
+  background: var(--press);
 }
 .neo .tl-block[data-past] {
-  background: #5a6070;
+  background: var(--past);
   color: #fff;
 }
 .neo .tl-block[data-here] {
@@ -533,7 +616,7 @@
   color: #fff;
 }
 .neo .tl-week {
-  background: #fff;
+  background: var(--press);
   font-size: 0.92rem;
 }
 .neo .tl-week[data-here] {
@@ -582,10 +665,15 @@
   width: min(27rem, calc(100vw - 2.5rem));
   overflow-y: auto;
   border-radius: 24px;
-  background: linear-gradient(160deg, var(--lit), var(--surface));
-  box-shadow: -10px 14px 44px rgba(90, 100, 130, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.7);
+  background: var(--fill);
+  border: 1.5px solid var(--card-edge);
+  box-shadow: -10px 14px 44px rgba(20, 24, 40, 0.3);
   padding: 1.25rem 1.4rem 1.6rem;
   animation: peek-in 240ms var(--ease) both;
+}
+.neo .peek.session {
+  background: var(--fill);
+  box-shadow: -10px 14px 44px rgba(20, 24, 40, 0.3);
 }
 @keyframes peek-in {
   from {

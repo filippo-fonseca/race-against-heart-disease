@@ -1,4 +1,4 @@
-import { Activity as Pulse, ArrowLeft, Bike, Bot, CalendarHeart, Clock, Flag, HeartPulse, LogOut, MapPin, NotebookPen, Plug, Ruler, ShieldPlus, Timer, Trophy, User, Utensils, Weight, Zap } from "lucide-react";
+import { Activity as Pulse, ArrowLeft, Bike, Bot, CalendarHeart, Clock, Flag, HeartPulse, LogOut, MapPin, NotebookPen, Palette, Plug, Ruler, ShieldPlus, Timer, Trophy, User, Utensils, Weight, Zap } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -6,6 +6,7 @@ import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Tests } from "@/components/plan/Tests";
+import { Appearance } from "@/components/plan/settings/Appearance";
 import { SettingsForm } from "@/components/plan/settings/SettingsForm";
 import { SyncStrava } from "@/components/plan/settings/SyncStrava";
 import { Field, inputClass } from "@/components/plan/ui";
@@ -89,7 +90,7 @@ async function Body({ searchParams }: { searchParams: Promise<SearchParams> }) {
       </header>
 
       <section aria-label="You" className="neo-card mt-6 flex flex-wrap items-center gap-x-7 gap-y-5 px-5 py-5 sm:px-7 sm:py-6">
-        <Image src={site.author.avatar} alt="" width={192} height={192} priority className="h-20 w-20 rounded-full border-4 border-white object-cover shadow-[var(--raised-small)] sm:h-24 sm:w-24" />
+        <Image src={site.author.avatar} alt="" width={192} height={192} priority className="h-20 w-20 rounded-full border-4 border-[var(--press)] object-cover shadow-[var(--raised-small)] sm:h-24 sm:w-24" />
         <div className="min-w-0 flex-1 basis-48">
           <p className="font-serif text-[1.8rem] leading-tight tracking-tight">{s.name || site.author.name}</p>
           <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[1.05rem] text-ink-soft">
@@ -229,6 +230,11 @@ async function Body({ searchParams }: { searchParams: Promise<SearchParams> }) {
                 <span className="mt-0.5 block text-[0.98rem] text-ink-soft">{lastByClaude ? `Last changed your plan ${fmtAgo(lastByClaude.at)}` : "No recent changes to your plan"}</span>
               </li>
             </ul>
+          </Card>
+
+          <Card title="Appearance" icon={<Palette />}>
+            <Appearance />
+            <p className="mt-3 text-[1rem] text-ink-soft">For this browser only.</p>
           </Card>
 
           <Card title="Sign-in" icon={<LogOut />}>

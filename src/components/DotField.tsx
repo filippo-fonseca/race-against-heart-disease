@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { useTheme } from "./theme";
 
 /** Grid pitch in CSS pixels. */
 const GAP = 26;
@@ -13,8 +14,6 @@ const RADIUS = 150;
 const PUSH = 14;
 /** Spring toward each dot's target offset, per frame. */
 const EASE = 0.14;
-
-const REST = "rgba(20, 20, 20, 0.13)";
 
 interface Dot {
   x: number;
@@ -43,6 +42,7 @@ export function DotField() {
 
 function DotCanvas() {
   const ref = useRef<HTMLCanvasElement>(null);
+  const theme = useTheme();
 
   useEffect(() => {
     const canvas = ref.current;
@@ -52,7 +52,9 @@ function DotCanvas() {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
     const interactive = !reduced && finePointer;
-    const red = getComputedStyle(document.documentElement).getPropertyValue("--red").trim() || "#d8121f";
+    const css = getComputedStyle(document.documentElement);
+    const red = css.getPropertyValue("--red").trim();
+    const rest = css.getPropertyValue("--dot").trim();
 
     let dots: Dot[] = [];
     let w = 0;
@@ -103,7 +105,7 @@ function DotCanvas() {
     const draw = () => {
       ctx.clearRect(0, 0, w, h);
       // Resting dots in one path, then the active ones on top in red.
-      ctx.fillStyle = REST;
+      ctx.fillStyle = rest;
       ctx.beginPath();
       for (const d of dots) {
         if (d.t > 0.02) continue;
@@ -168,7 +170,7 @@ function DotCanvas() {
       document.documentElement.removeEventListener("pointerleave", onLeave);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, []);
+  }, [theme]);
 
   return <canvas ref={ref} aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 h-full w-full" />;
 }

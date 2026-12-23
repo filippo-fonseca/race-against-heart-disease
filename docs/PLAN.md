@@ -27,7 +27,7 @@ Above all of them, `SeasonBar` says how far through the training window he is by
 
 ## Profile and settings
 
-`/plan/settings` holds who he is and what the plan runs on, in one place: profile, body and heart rate, race and goal, gear, food and health, standing notes, tests, connections and sign-out. Each card saves only the fields he changed. The profile lives in `plan_settings` with the rest, so every edit is in the change log, and Claude reads it as `profile` in `get_plan_overview` and edits it with `update_plan_settings`. Anyone holding `MCP_TOKEN` can read it. `SETTINGS` in `edit.ts` lists every setting with its limits. The picture is the public one from `site.ts`. The demo works here too: `/plan/settings?demo=1`.
+`/plan/settings` holds who he is and what the plan runs on, in one place: profile, body and heart rate, race and goal, gear, food and health, standing notes, tests, connections, light or dark mode (kept in the browser) and sign-out. Each card saves only the fields he changed. The profile lives in `plan_settings` with the rest, so every edit is in the change log, and Claude reads it as `profile` in `get_plan_overview` and edits it with `update_plan_settings`. Anyone holding `MCP_TOKEN` can read it. `SETTINGS` in `edit.ts` lists every setting with its limits. The picture is the public one from `site.ts`. The demo works here too: `/plan/settings?demo=1`.
 
 ## Data (`supabase/migrations/0003_training_plan.sql`, `0005_plan_start_time.sql`, `0006_plan_strava_links.sql`)
 

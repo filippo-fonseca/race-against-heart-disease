@@ -36,7 +36,7 @@ export function liveSocials() {
   return site.author.socials.filter((s) => !s.href.includes("REPLACE"));
 }
 
-/** Round icon buttons for every social, in config order. */
+/** Icon buttons for every social, in config order. */
 export function SocialRow({ className = "", size = "md" }: { className?: string; size?: "sm" | "md" }) {
   const box = size === "sm" ? "h-8 w-8" : "h-10 w-10";
   const icon = size === "sm" ? "h-[15px] w-[15px]" : "h-[18px] w-[18px]";
@@ -50,7 +50,7 @@ export function SocialRow({ className = "", size = "md" }: { className?: string;
             rel="noopener noreferrer"
             aria-label={s.label}
             title={s.label}
-            className={`flex ${box} items-center justify-center rounded-full text-ink-soft shadow-[0_0_0_1px_var(--rule)] transition-colors hover:bg-red hover:text-paper hover:shadow-none`}
+            className={`flex ${box} items-center justify-center rounded-[10px] border border-[var(--edge)] bg-paper text-red shadow-[var(--button)] transition-colors hover:border-red hover:bg-red-fill hover:text-white`}
           >
             <SocialIcon kind={s.kind} className={icon} />
           </a>

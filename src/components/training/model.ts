@@ -86,8 +86,8 @@ export function buildFeed(activities: Activity[]): FeedWeek[] {
 /* Feed pagination                                                     */
 /* ------------------------------------------------------------------ */
 
-/** Weeks of the feed rendered per page; "Show earlier weeks" adds this many more. */
-export const FEED_PAGE_WEEKS = 4;
+/** Weeks of the feed rendered per page (all but the newest closed); "Show earlier weeks" adds this many more. */
+export const FEED_PAGE_WEEKS = 8;
 
 /**
  * How many feed weeks to render for a `?weeks=` value: at least one page,

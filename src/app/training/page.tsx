@@ -1,3 +1,4 @@
+import { CalendarDays, ChevronDown, Flag, List, MapPin, Rotate3d, Stamp } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -5,11 +6,13 @@ import { connection } from "next/server";
 import { Suspense, type CSSProperties } from "react";
 import { Mark } from "@/components/marks";
 import { Disclaimer } from "@/components/Disclaimer";
+import { SocialIcon } from "@/components/Socials";
 import { SiteHeader } from "@/components/SiteHeader";
 import { ChartRail } from "@/components/training/ChartRail";
 import { ChartTips } from "@/components/training/ChartTips";
 import { DayJump } from "@/components/training/DayJump";
 import { Log } from "@/components/training/Log";
+import { Month, monthShown } from "@/components/training/Month";
 import { Numerals } from "@/components/training/Numerals";
 import { ScrollSpy } from "@/components/training/ScrollSpy";
 import { FEED_PAGE_WEEKS, buildFeed, buildWeekSlots, dayLinks, feedWeeksShown, minutesByDate } from "@/components/training/model";
@@ -38,6 +41,11 @@ export const metadata: Metadata = {
 };
 
 const step = (i: number) => ({ "--i": i }) as CSSProperties;
+
+const VIEWS = [
+  { id: "weeks", label: "By week", icon: List },
+  { id: "calendar", label: "Calendar", icon: CalendarDays },
+] as const;
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -87,25 +95,31 @@ function Header({ today }: { today: string | null }) {
           alt={site.race.name}
           width={964}
           height={415}
-          className="mt-2 h-14 w-auto sm:h-20"
+          className="dark:brightness-110 mt-2 h-14 w-auto sm:h-20"
           priority
         />
-        <div className="label flex flex-wrap justify-center gap-x-1.5 gap-y-1">
-          <span className="whitespace-nowrap">
-            {site.race.city}, {site.race.stateAbbr} · {site.race.dateLabel}
+        <div className="label flex flex-wrap justify-center gap-x-4 gap-y-1">
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+            <MapPin aria-hidden="true" className="ico" />
+            {site.race.city}, {site.race.stateAbbr}
+          </span>
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+            <CalendarDays aria-hidden="true" className="ico" />
+            {site.race.dateLabel}
           </span>
           {today ? (
-            <span className="whitespace-nowrap !text-ink">
-              <span className="hidden sm:inline">· </span>
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap !text-ink">
+              <Flag aria-hidden="true" className="ico" />
               {dayLabel(today)}
             </span>
           ) : null}
         </div>
         <Link
           href="/training/3d"
-          className="label mt-1 underline decoration-rule underline-offset-4 hover:text-red"
+          className="pill pill-ghost mt-1 !h-10 !px-4"
         >
-          See every day in 3D →
+          <Rotate3d aria-hidden="true" />
+          See every day in 3D
         </Link>
       </header>
       <div className="rise mt-6 h-px w-full bg-red" style={step(1)} />
@@ -133,6 +147,13 @@ async function Body({ searchParams }: { searchParams: Promise<SearchParams> }) {
     return qs ? `/training?${qs}` : "/training";
   };
   const links = dayLinks(weeks, shown, hrefFor);
+  const view = first(params.view) === "calendar" ? "calendar" : "weeks";
+  const monthHref = (month?: string) => {
+    const q = new URLSearchParams({ view: "calendar" });
+    if (month) q.set("month", month);
+    if (useMock) q.set("mock", "1");
+    return `/training?${q}`;
+  };
   const totals = summary(activities, TRAINING_START, today);
 
   return (
@@ -145,7 +166,9 @@ async function Body({ searchParams }: { searchParams: Promise<SearchParams> }) {
 
       <div className="mt-12 grid grid-cols-[minmax(0,1fr)] gap-12 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-16">
         <div className="lg:order-last">
+          {/* Keyed by view: the week being read is written into its marks, and only the list has one. */}
           <ChartRail
+            key={view}
             cal={{
               start: TRAINING_START,
               raceDay: RACE_DAY,
@@ -165,6 +188,24 @@ async function Body({ searchParams }: { searchParams: Promise<SearchParams> }) {
         </div>
         <div id="training-log">
           {weeks.length > 0 ? (
+            <nav className="mb-6 flex gap-2" aria-label="How to show the log">
+              {VIEWS.map((v) => (
+                <Link
+                  key={v.id}
+                  href={v.id === "calendar" ? monthHref() : hrefFor(FEED_PAGE_WEEKS)}
+                  scroll={false}
+                  aria-current={v.id === view ? "page" : undefined}
+                  className={`pill !h-10 !px-4 ${v.id === view ? "pill-red" : "pill-ghost"}`}
+                >
+                  <v.icon aria-hidden="true" />
+                  {v.label}
+                </Link>
+              ))}
+            </nav>
+          ) : null}
+          {weeks.length > 0 && view === "calendar" ? (
+            <Month month={monthShown(first(params.month), today)} activities={activities} today={today} links={links} hrefFor={monthHref} />
+          ) : weeks.length > 0 ? (
             <>
               <Log weeks={weeks.slice(0, shown)} today={today} />
               {shown < weeks.length ? (
@@ -172,8 +213,9 @@ async function Body({ searchParams }: { searchParams: Promise<SearchParams> }) {
                   <Link
                     href={hrefFor(Math.min(weeks.length, shown + FEED_PAGE_WEEKS))}
                     scroll={false}
-                    className="inline-flex h-10 items-center rounded-full border border-ink px-5 text-[0.9rem] font-semibold text-ink transition-colors hover:bg-ink hover:text-paper"
+                    className="pill pill-ghost"
                   >
+                    <ChevronDown aria-hidden="true" />
                     Show earlier weeks
                   </Link>
                   <span className="label">
@@ -192,7 +234,7 @@ async function Body({ searchParams }: { searchParams: Promise<SearchParams> }) {
         </div>
       </div>
 
-      <ScrollSpy rootId="training-root" />
+      <ScrollSpy key={view} rootId="training-root" />
       <DayJump rootId="training-root" />
       <ChartTips />
     </>
@@ -210,16 +252,18 @@ export default function TrainingPage({ searchParams }: { searchParams: Promise<S
           </Suspense>
           <Disclaimer className="mt-16" />
           <footer className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-rule pt-5">
-            <span className="label">
+            <span className="label inline-flex items-center gap-2">
+              <Stamp aria-hidden="true" className="ico" />
               Postmarked {site.race.city}, {site.race.stateAbbr} · {site.race.postmarkDate}
             </span>
             <a
               href={site.repo}
               target="_blank"
               rel="noopener noreferrer"
-              className="label underline decoration-rule underline-offset-4 hover:text-red"
+              className="pill pill-ghost pill-sm"
             >
-              Source on GitHub ↗
+              <SocialIcon kind="github" />
+              Source on GitHub
             </a>
           </footer>
         </article>
