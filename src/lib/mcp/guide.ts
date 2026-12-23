@@ -33,6 +33,7 @@ export const GUIDE = {
     "Evening briefing": "Read get_plan_overview, and list_plan_changes with made_in app and the latest_id you kept from last time as after_id. Then post_plan_note with kind briefing, dated the day that is ending. It appears on that day, and as the last briefing on the days after it, until a newer one. Posting again for the same day replaces it.",
     "How a session felt": "post_plan_note with kind felt, in his own words, dated the day of the session.",
     "A test result": "add_test_result, only with a number he gave or a test produced. A new result moves the projected race more than anything else, so tell him how it moved.",
+    "Something about him changed (weight, a sore knee, new shoes)": "update_plan_settings, with only what he told you. His profile is in get_plan_overview; read health and gear there before you suggest a session.",
     "Undo your own change": "There is no undo tool. Put the old values back from the before you were given, or tell him to press Undo in the change log on the page, which also brings back removed sessions and notes.",
   },
   reading_the_plan: [
@@ -54,5 +55,5 @@ export const GUIDE = {
     "If a write fails partway or times out, read before you retry: log_activities, add_plan_sessions, scale_plan_weeks, add_photo and add_test_result all act again when repeated.",
     "An error message says what to fix. If it says Strava refused the write, he has to reconnect Strava; retrying will not help.",
   ],
-  privacy: "Nothing from the plan, its notes or his tests goes anywhere public unless he asks: not in Strava names or descriptions, photo captions, or a public repository.",
+  privacy: "Nothing from the plan, its notes, his profile or his tests goes anywhere public unless he asks: not in Strava names or descriptions, photo captions, or a public repository.",
 } as const;

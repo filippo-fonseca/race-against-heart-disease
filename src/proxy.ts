@@ -24,7 +24,7 @@ export function proxy(request: NextRequest) {
   }
   const isPlan = pathname === "/plan" || pathname.startsWith("/plan/");
   // Made-up data for looking at the page on a preview; never in production.
-  if (pathname === "/plan" && request.nextUrl.searchParams.get("demo") === "1" && demoAllowed()) return NextResponse.next();
+  if ((pathname === "/plan" || pathname === "/plan/settings") && request.nextUrl.searchParams.get("demo") === "1" && demoAllowed()) return NextResponse.next();
   const login = new URL(isPlan ? "/plan/login" : "/admin/login", request.url);
   return NextResponse.redirect(login);
 }

@@ -1,6 +1,6 @@
 import { RACE_DAY, TRAINING_START, addDays, isISODate, toUTC, fromUTC } from "../training/dates";
 import type { SportBucket } from "../training/types";
-import type { PlanItem } from "./types";
+import type { PlanItem, PlanSettings } from "./types";
 
 /**
  * Rules for editing a session, shared by the page's form, the Server Actions
@@ -137,4 +137,66 @@ export function assertNoteDate(date: string): string {
     throw new PlanInputError(`"${date}" is not a day this plan covers (use YYYY-MM-DD).`);
   }
   return date;
+}
+
+/** Every setting: its key in training.plan_settings, what it is called, and what it may hold. */
+export const SETTINGS: Record<keyof PlanSettings, { key: string; name: string; range?: [number, number]; unit?: string; optional?: boolean; max?: number }> = {
+  timeZone: { key: "time_zone", name: "time zone" },
+  weightKg: { key: "weight_kg", name: "weight", range: [35, 150], unit: "kg" },
+  goalSec: { key: "goal_sec", name: "goal time", range: [3.5 * 3600, 8.5 * 3600], unit: "seconds" },
+  thresholdHrBike: { key: "threshold_hr_bike", name: "bike threshold heart rate", range: [100, 220], unit: "bpm" },
+  thresholdHrRun: { key: "threshold_hr_run", name: "run threshold heart rate", range: [100, 220], unit: "bpm" },
+  aeroBarsFrom: { key: "aero_bars_from", name: "aero bars on the bike from" },
+  reference: { key: "reference", name: "standing notes", max: 8000 },
+  name: { key: "name", name: "name", max: 80 },
+  birthDate: { key: "birth_date", name: "birthday" },
+  home: { key: "home", name: "home base", max: 120 },
+  heightCm: { key: "height_cm", name: "height", range: [120, 230], unit: "cm", optional: true },
+  restingHr: { key: "resting_hr", name: "resting heart rate", range: [25, 110], unit: "bpm", optional: true },
+  maxHr: { key: "max_hr", name: "highest heart rate", range: [120, 230], unit: "bpm", optional: true },
+  health: { key: "health", name: "health notes", max: 4000 },
+  gear: { key: "gear", name: "gear", max: 4000 },
+  fuel: { key: "fuel", name: "food and drink", max: 4000 },
+  about: { key: "about", name: "about him", max: 4000 },
+};
+
+const realDay = (d: string) => isISODate(d) && fromUTC(toUTC(d)) === d;
+
+/** Trim, and refuse what a setting cannot hold. Fields left out stay as they are. */
+export function cleanSettings(patch: Partial<PlanSettings>): Partial<PlanSettings> {
+  const out: Record<string, string | number | null> = {};
+  for (const [field, raw] of Object.entries(patch)) {
+    if (raw === undefined) continue;
+    const s = SETTINGS[field as keyof PlanSettings];
+    const v = typeof raw === "string" ? raw.trim() : raw;
+    const label = s.name.replace(/^./, (c) => c.toUpperCase());
+    if (s.range) {
+      if (v === null && s.optional) out[field] = null;
+      else if (typeof v === "number" && v >= s.range[0] && v <= s.range[1]) out[field] = v;
+      else if (field === "goalSec") throw new PlanInputError("The goal time has to be between 3:30 and 8:30 hours.");
+      else throw new PlanInputError(`${label} has to be between ${s.range[0]} and ${s.range[1]} ${s.unit}.`);
+      continue;
+    }
+    const text = String(v ?? "");
+    if (s.max && text.length > s.max) throw new PlanInputError(`${label}: keep it under ${s.max.toLocaleString("en-US")} characters.`);
+    if (field === "aeroBarsFrom" && text) assertPlanDate(text);
+    if (field === "birthDate" && text && !(realDay(text) && text > "1920-01-01" && text < TRAINING_START)) {
+      throw new PlanInputError(`"${text}" is not a birthday (use YYYY-MM-DD).`);
+    }
+    if (field === "timeZone") {
+      try {
+        new Intl.DateTimeFormat("en-US", { timeZone: text });
+      } catch {
+        throw new PlanInputError(`"${text}" is not a time zone name (try America/Chicago or America/New_York).`);
+      }
+    }
+    out[field] = text;
+  }
+  return out as Partial<PlanSettings>;
+}
+
+/** Full years on a day, or null without a birthday. */
+export function ageOn(birthDate: string, today: string): number | null {
+  if (!birthDate) return null;
+  return Number(today.slice(0, 4)) - Number(birthDate.slice(0, 4)) - (today.slice(5) < birthDate.slice(5) ? 1 : 0);
 }
