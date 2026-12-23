@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { describeChange, fmtPlanDay, fmtPlanMin, fmtRaceTime } from "../describe";
 import { PlanInputError, assertPlanDate, cleanItemPatch, estimateMinutes, scaleEasy, withScaling } from "../edit";
-import { analyse, blockAt, doneByDate, itemState, raceEstimate, weekStats } from "../metrics";
+import { analyse, bikeTime, blockAt, doneByDate, itemState, raceEstimate, weekStats } from "../metrics";
 import { demoSource, mockPlan } from "../mock";
 import type { PlanItem } from "../types";
 import type { Activity } from "../../training/types";
@@ -87,6 +87,31 @@ test("a better test result makes the projected race faster", () => {
   assert.ok(raceEstimate(200, 1200, 120, 70).totalSec < base.totalSec);
   assert.ok(raceEstimate(200, 1290, 110, 70).totalSec < base.totalSec);
   assert.ok(base.lowSec < base.totalSec && base.totalSec < base.highSec);
+});
+
+test("wind and missing long sessions cost time", () => {
+  assert.ok(bikeTime(170, 70, 3) > bikeTime(170, 70, 0));
+  const ready = raceEstimate(200, 1290, 120, 70);
+  const short = raceEstimate(200, 1290, 120, 70, { short: { swim: 0.02, bike: 0.02, run: 0.05 } });
+  assert.ok(short.swimSec > ready.swimSec && short.bikeSec > ready.bikeSec && short.runSec > ready.runSec);
+});
+
+test("the likely race follows how much of the plan gets done, the stretch race does not", () => {
+  const { plan, activities, today } = demoSource();
+  const all = analyse(plan, activities, today);
+  const lazy = analyse(plan, activities.filter((a) => a.sport !== "swim" || a.date < "2026-11-10"), today);
+  assert.ok(lazy.follow.swim < all.follow.swim);
+  assert.ok(lazy.raceDay!.swimSec > all.raceDay!.swimSec);
+  for (const a of [all, lazy]) {
+    assert.ok(a.raceStretch!.totalSec < a.raceDay!.totalSec);
+    assert.ok(a.race.every((w) => !w.estimate || w.stretch!.totalSec <= w.estimate.totalSec));
+  }
+});
+
+test("cutting the long runs slows the projected run even when the hours stay", () => {
+  const { plan, activities, today } = demoSource();
+  const split = plan.items.flatMap((i) => (i.sport === "run" && i.date > today && (i.distanceM ?? 0) > 9000 ? [0, 1].map((n) => ({ ...i, id: `${i.id}-${n}`, distanceM: i.distanceM! / 2, minutes: (i.minutes ?? 0) / 2 })) : [i]));
+  assert.ok(analyse({ ...plan, items: split }, activities, today).raceDay!.runSec > analyse(plan, activities, today).raceDay!.runSec);
 });
 
 test("every week of the demo plan has one block and stays inside the window", () => {

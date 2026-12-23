@@ -244,13 +244,17 @@ function dayLoad(date: string, today: string, done: DayDone | undefined, planned
   return out;
 }
 
-export function fitnessSeries(items: PlanItem[], done: Map<string, DayDone>, settings: PlanSettings, today: string): FitnessDay[] {
+/** Share of the plan expected to get done from here on. 1 is every session. */
+export type Follow = Record<Endurance, number>;
+const EVERYTHING: Follow = { swim: 1, bike: 1, run: 1 };
+
+export function fitnessSeries(items: PlanItem[], done: Map<string, DayDone>, settings: PlanSettings, today: string, follow: Follow = EVERYTHING): FitnessDay[] {
   const byDate = new Map<string, PlanItem[]>();
   for (const it of items) byDate.set(it.date, [...(byDate.get(it.date) ?? []), it]);
   const level = { ...START_FITNESS };
   return eachDay(TRAINING_START, RACE_DAY).map((date) => {
     const load = dayLoad(date, today, done.get(date), byDate.get(date) ?? [], settings);
-    for (const s of ENDURANCE) level[s] += (load[s] - level[s]) / FITNESS_DAYS;
+    for (const s of ENDURANCE) level[s] += (load[s] * (date > today ? follow[s] : 1) - level[s]) / FITNESS_DAYS;
     return { date, bySport: { ...level }, total: level.swim + level.bike + level.run, projected: date >= today };
   });
 }
@@ -261,12 +265,13 @@ export function fitnessSeries(items: PlanItem[], done: Map<string, DayDone>, set
 
 /**
  * How much a sport's speed or power follows its fitness: doubling fitness is
- * worth about 3.5% in the water, 7% on the bike and 3.5% on the run. Deliberately
- * cautious, and the reason the estimate moves when the plan does.
+ * worth about 2% in the water, 6% on the bike and 3.5% on the run. Set so that
+ * a build of about four months gives what studies and large training logs
+ * report (docs/PLAN.md, "Projected finish").
  */
-export const GAIN_EXPONENT: Record<Endurance, number> = { swim: 0.05, bike: 0.1, run: 0.05 };
+export const GAIN_EXPONENT: Record<Endurance, number> = { swim: 0.03, bike: 0.08, run: 0.05 };
 /** Never project more than this away from a tested number. */
-const GAIN_LIMITS = [0.92, 1.12] as const;
+const GAIN_LIMITS = [0.92, 1.1] as const;
 /** Fitness kept through a taper: the best of the last four weeks counts. */
 const PEAK_WINDOW = 28;
 
@@ -275,24 +280,44 @@ export const RACE = {
   swimM: 1900,
   bikeM: 90_000,
   runM: 21_097.5,
-  /** 1,900 m straight in open water, against pool repeats with rest. */
-  swimFade: 1.12,
-  /** Share of FTP held for the ride. */
-  bikeShare: 0.8,
-  /** Running 21.1 km off the bike, on top of what the 5K predicts. */
-  runOffBike: 1.13,
-  transitionsSec: 6 * 60,
+  /** Open water with sighting and a crowd, less what a wetsuit gives back, against pool pace. */
+  swimFade: 1.09,
+  /** Share of FTP held for the ride: the course is flat but exposed. */
+  bikeShare: 0.78,
+  /** Running 21.1 km off the bike in mild heat, on top of what the 5K predicts. */
+  runOffBike: 1.11,
+  /** Both, from the swim exit to the bike and from the bike to the run. */
+  transitionsSec: 7 * 60,
   /** Bike, kit and bottles. */
   gearKg: 11,
-  cda: 0.28,
+  /** Forearms on aero bars most of the way, sitting up now and then. */
+  cda: 0.3,
   crr: 0.005,
-  airDensity: 1.2,
+  airDensity: 1.18,
   drivetrain: 0.975,
+  /** Usual wind at rider height, m/s, blowing at 45 degrees to an out-and-back course. */
+  wind: 3,
 } as const;
 
-/** Flat, windless speed in m/s for a power, by bisection on the drag equation. */
-export function bikeSpeed(watts: number, riderKg: number): number {
-  const need = (v: number) => (0.5 * RACE.airDensity * RACE.cda * v ** 3 + RACE.crr * (riderKg + RACE.gearKg) * 9.81 * v) / RACE.drivetrain;
+/**
+ * Endurance, apart from speed: the longest session of the last eight weeks
+ * against what the race asks for. Falling short costs extra time, up to
+ * `penalty` with no long sessions at all. Metres for swims and runs, minutes
+ * for rides.
+ */
+const LONG_WINDOW = 56;
+const LONG: Record<Endurance, { enough: number; penalty: number }> = {
+  swim: { enough: 1900, penalty: 0.06 },
+  bike: { enough: 150, penalty: 0.08 },
+  run: { enough: 18_000, penalty: 0.15 },
+};
+
+/** Flat speed in m/s for a power, by bisection on the drag equation. `head` and `cross` are the wind along and across the road. */
+export function bikeSpeed(watts: number, riderKg: number, head = 0, cross = 0): number {
+  const need = (v: number) => {
+    const air = v + head;
+    return (0.5 * RACE.airDensity * RACE.cda * Math.hypot(air, cross) * air * v + RACE.crr * (riderKg + RACE.gearKg) * 9.81 * v) / RACE.drivetrain;
+  };
   let lo = 1;
   let hi = 25;
   for (let i = 0; i < 50; i++) {
@@ -301,6 +326,12 @@ export function bikeSpeed(watts: number, riderKg: number): number {
     else hi = mid;
   }
   return lo;
+}
+
+/** The ride out and back: the slow half into the wind lasts longer than the fast half, so wind always costs time. */
+export function bikeTime(watts: number, riderKg: number, wind: number = RACE.wind): number {
+  const w = wind * Math.SQRT1_2;
+  return RACE.bikeM / 2 / bikeSpeed(watts, riderKg, w, w) + RACE.bikeM / 2 / bikeSpeed(watts, riderKg, -w, w);
 }
 
 export interface RaceEstimate {
@@ -312,16 +343,27 @@ export interface RaceEstimate {
   highSec: number;
   /** The numbers the splits come from. */
   ftpW: number;
+  raceW: number;
   run5kSec: number;
   swim100Sec: number;
 }
 
-export function raceEstimate(ftpW: number, run5kSec: number, swim100Sec: number, weightKg: number, spread = 0.03): RaceEstimate {
-  const swimSec = (RACE.swimM / 100) * swim100Sec * RACE.swimFade;
-  const bikeSec = RACE.bikeM / bikeSpeed(ftpW * RACE.bikeShare, weightKg);
-  const runSec = run5kSec * (RACE.runM / 5000) ** 1.06 * RACE.runOffBike;
+export interface RaceConditions {
+  /** How far ahead it looks, 0 (now) to 1 (three months or more): widens the range. */
+  ahead?: number;
+  /** Extra cost of missing long sessions, as a share of time (swim, run) or power (bike). */
+  short?: Record<Endurance, number>;
+  wind?: number;
+}
+
+export function raceEstimate(ftpW: number, run5kSec: number, swim100Sec: number, weightKg: number, { ahead = 0, short = { swim: 0, bike: 0, run: 0 }, wind }: RaceConditions = {}): RaceEstimate {
+  const raceW = ftpW * RACE.bikeShare * (1 - short.bike);
+  const swimSec = (RACE.swimM / 100) * swim100Sec * (RACE.swimFade + short.swim);
+  const bikeSec = bikeTime(raceW, weightKg, wind);
+  const runSec = run5kSec * (RACE.runM / 5000) ** 1.06 * (RACE.runOffBike + short.run);
   const totalSec = swimSec + bikeSec + runSec + RACE.transitionsSec;
-  return { swimSec, bikeSec, runSec, totalSec, lowSec: totalSec * (1 - spread), highSec: totalSec * (1 + spread), ftpW, run5kSec, swim100Sec };
+  // More room on the slow side: wind, heat and a bad patch cost more than a perfect day gives back.
+  return { swimSec, bikeSec, runSec, totalSec, lowSec: totalSec * (0.97 - 0.01 * ahead), highSec: totalSec * (1.04 + 0.02 * ahead), ftpW, raceW, run5kSec, swim100Sec };
 }
 
 /** The newest result of a kind on or before `date`. */
@@ -338,30 +380,49 @@ function gain(fitness: FitnessDay[], sport: Endurance, testedOn: string, date: s
   return Math.min(GAIN_LIMITS[1], Math.max(GAIN_LIMITS[0], g));
 }
 
-/** The race as it would go in the shape the plan gives on `date`. Null until every sport has a test. */
-export function projectRace(plan: Pick<Plan, "benchmarks" | "settings">, fitness: FitnessDay[], date: string, today: string): RaceEstimate | null {
+/** Longest session per sport over the eight weeks before `date`: done up to today, then planned. The race itself never counts. */
+function longestBefore(items: PlanItem[], done: Map<string, DayDone>, date: string, today: string, follow: Follow): Record<Endurance, number> {
+  const from = addDays(date, -LONG_WINDOW);
+  const out = { swim: 0, bike: 0, run: 0 };
+  for (const [d, day] of done) {
+    if (d < from || d > date || d > today) continue;
+    for (const s of ENDURANCE) out[s] = Math.max(out[s], sizeOf(s, day[s].min, day[s].m));
+  }
+  for (const it of items) {
+    if (it.sport === "strength" || it.status === "skipped" || it.date <= today || it.date < from || it.date > date || it.date === RACE_DAY) continue;
+    out[it.sport] = Math.max(out[it.sport], sizeOf(it.sport, it.minutes ?? 0, it.distanceM ?? 0) * follow[it.sport]);
+  }
+  return out;
+}
+
+/** One way the build can go: how much of the plan gets done, and the wind on the day. */
+export interface Scenario {
+  follow: Follow;
+  fitness: FitnessDay[];
+  wind: number;
+}
+
+/** The race as it would go in the shape he is in on `date`. Null until every sport has a test. */
+export function projectRace(plan: Pick<Plan, "benchmarks" | "settings" | "items">, done: Map<string, DayDone>, { fitness, follow, wind }: Scenario, date: string, today: string): RaceEstimate | null {
   const ftp = benchmarkAt(plan.benchmarks, "ftp_w", date);
   const run = benchmarkAt(plan.benchmarks, "run_5k_sec", date);
   const swim = benchmarkAt(plan.benchmarks, "swim_100_sec", date);
   if (!ftp || !run || !swim) return null;
-  // Less certain the further out it looks: 3% now, about 5% from three months away.
-  const spread = 0.03 + 0.02 * Math.min(1, Math.max(0, daysBetween(today, date)) / 90);
+  const longest = longestBefore(plan.items, done, date, today, follow);
+  const short = (s: Endurance) => LONG[s].penalty * Math.max(0, 1 - longest[s] / LONG[s].enough);
   return raceEstimate(
     ftp.value * gain(fitness, "bike", ftp.date, date),
     run.value / gain(fitness, "run", run.date, date),
     swim.value / gain(fitness, "swim", swim.date, date),
     plan.settings.weightKg,
-    spread,
+    { ahead: Math.min(1, Math.max(0, daysBetween(today, date)) / 90), short: { swim: short("swim"), bike: short("bike"), run: short("run") }, wind },
   );
 }
 
-/** One projection per week, taken on its last day (today for the week in progress). */
-export function raceSeries(plan: Pick<Plan, "benchmarks" | "settings">, fitness: FitnessDay[], today: string) {
-  return Array.from({ length: TRAINING_WEEKS }, (_, i) => {
-    const end = addDays(weekStartFor(i + 1), 6);
-    const date = weekNumber(today) === i + 1 ? today : end;
-    return { week: i + 1, date, projected: date > today, estimate: projectRace(plan, fitness, date, today) };
-  });
+/** The share of each sport's plan he has been getting done, never above all of it. Everything, until there is something to go by. */
+export function followRate(recent: ReturnType<typeof followed>): Follow {
+  const rate = (s: Endurance) => Math.min(1, Math.max(0.5, shareDone(s, recent.planned[s], recent.done[s]) ?? 1));
+  return { swim: rate("swim"), bike: rate("bike"), run: rate("run") };
 }
 
 /* ------------------------------------------------------------------ */
@@ -372,7 +433,13 @@ export function analyse(plan: Plan, activities: Activity[], today: string) {
   const done = doneByDate(activities, plan.items);
   const weeks = weekStats(plan.items, done);
   const week = Math.max(1, Math.min(TRAINING_WEEKS, weekNumber(today)));
+  const lastFourWeeks = followed(plan.items, done, today, addDays(today, -28));
   const fitness = fitnessSeries(plan.items, done, plan.settings, today);
+  // Likely: the plan done at the rate of the last four weeks, in the usual wind. Stretch: every session done and a calm day.
+  const follow = followRate(lastFourWeeks);
+  const likely: Scenario = { follow, fitness: fitnessSeries(plan.items, done, plan.settings, today, follow), wind: RACE.wind };
+  const stretch: Scenario = { follow: EVERYTHING, fitness, wind: 0 };
+  const at = (s: Scenario, date: string) => projectRace(plan, done, s, date, today);
   return {
     today,
     week,
@@ -380,11 +447,17 @@ export function analyse(plan: Plan, activities: Activity[], today: string) {
     weeks,
     block: blockAt(plan.blocks, week),
     soFar: followed(plan.items, done, today),
-    lastFourWeeks: followed(plan.items, done, today, addDays(today, -28)),
+    lastFourWeeks,
+    follow,
     fitness,
-    race: raceSeries(plan, fitness, today),
-    raceNow: projectRace(plan, fitness, today, today),
-    raceDay: projectRace(plan, fitness, RACE_DAY, today),
+    /** One projection per week, taken on its last day (today for the week in progress). */
+    race: weeks.map((w) => {
+      const date = w.week === week ? today : addDays(w.weekStart, 6);
+      return { week: w.week, date, projected: date > today, estimate: at(likely, date), stretch: at(stretch, date) };
+    }),
+    raceNow: at(likely, today),
+    raceDay: at(likely, RACE_DAY),
+    raceStretch: at(stretch, RACE_DAY),
   };
 }
 
