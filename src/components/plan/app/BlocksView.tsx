@@ -1,5 +1,6 @@
 "use client";
 
+import { CalendarDays, CalendarRange, ChevronsDownUp, ChevronsUpDown, Flame, Plus, Target } from "lucide-react";
 import { useState } from "react";
 import { fmtPlanDay } from "@/lib/plan/describe";
 import type { PlanBlock } from "@/lib/plan/types";
@@ -9,7 +10,7 @@ import { EditBlock, EditWeek } from "../Editors";
 import { ItemCard } from "../ItemCard";
 import { ScaleWeeks } from "../ScaleWeeks";
 import { dayViews, weekDates } from "../views";
-import { Chevron } from "./bits";
+import { Fold } from "./bits";
 import { usePlan } from "./context";
 
 function Bar({ done, planned }: { done: number; planned: number }) {
@@ -28,7 +29,7 @@ function WeekToggle({ week, open, toggle }: { week: number; open: boolean; toggl
   return (
     <li className="border-t border-rule">
       <button type="button" aria-expanded={open} onClick={toggle} className="grid w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 py-3 text-left sm:grid-cols-[auto_minmax(0,1fr)_8rem_9.5rem]">
-        <Chevron open={open} className="text-ink-soft" />
+        <Fold open={open} />
         <span className="min-w-0">
           <span className={`font-serif text-[1.15rem] leading-snug ${now ? "text-red" : ""}`}>
             Week {week}
@@ -48,8 +49,9 @@ function WeekToggle({ week, open, toggle }: { week: number; open: boolean; toggl
       {open ? (
         <div className="pb-5 sm:pl-6">
           {meta?.notes ? <p className="mb-2 text-[1.02rem] text-ink-soft">{meta.notes}</p> : null}
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
+          <div className="flex flex-wrap items-center gap-2">
             <button type="button" className="neo-btn px-3.5" onClick={() => go("week", weekStartFor(week))}>
+              <CalendarRange aria-hidden="true" />
               Open in calendar
             </button>
             {readOnly || !meta ? null : (
@@ -64,12 +66,14 @@ function WeekToggle({ week, open, toggle }: { week: number; open: boolean; toggl
             return (
               <div key={date} className="mt-4">
                 <h4 className="flex items-center justify-between">
-                  <button type="button" onClick={() => go("day", date)} className={`label ${date === a.today ? "!text-red" : "!text-ink"}`}>
+                  <button type="button" onClick={() => go("day", date)} className="neo-act" data-danger={date === a.today || undefined}>
+                    <CalendarDays aria-hidden="true" />
                     {fmtPlanDay(date)}
                   </button>
                   {readOnly ? null : (
-                    <button type="button" onClick={() => peek({ date })} aria-label={`Add a session on ${fmtPlanDay(date)}`} className="label min-h-8 underline decoration-rule underline-offset-4 hover:!text-red">
-                      + Add
+                    <button type="button" onClick={() => peek({ date })} aria-label={`Add a session on ${fmtPlanDay(date)}`} className="neo-act">
+                      <Plus aria-hidden="true" />
+                      Add
                     </button>
                   )}
                 </h4>
@@ -113,6 +117,7 @@ export function BlocksView() {
           Blocks
         </h2>
         <button type="button" className="neo-btn px-3.5" onClick={() => setOpen(allOpen ? new Set() : new Set([...open, ...plan.blocks.map((b) => b.id)]))}>
+          {allOpen ? <ChevronsDownUp aria-hidden="true" /> : <ChevronsUpDown aria-hidden="true" />}
           {allOpen ? "Close all" : "Open all blocks"}
         </button>
       </div>
@@ -127,7 +132,7 @@ export function BlocksView() {
             <li key={b.id} className="neo-card px-4 py-4 sm:px-6 sm:py-5">
               <h3>
                 <button type="button" aria-expanded={isOpen} onClick={() => toggle(b.id)} className="grid w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 text-left sm:grid-cols-[auto_minmax(0,1fr)_8rem_9.5rem]">
-                  <Chevron open={isOpen} className="!h-3.5 !w-3.5 text-ink-soft" />
+                  <Fold open={isOpen} />
                   <span className="min-w-0">
                     <span className={`font-serif text-[1.5rem] leading-tight ${here ? "text-red" : ""}`}>{b.name}</span>
                     <span className="label block">
@@ -143,10 +148,16 @@ export function BlocksView() {
               </h3>
               {isOpen ? (
                 <div className="mt-3 sm:pl-6">
-                  {b.focus ? <p className="text-[1.1rem] leading-snug">{b.focus}</p> : null}
-                  {b.keySessions ? <p className="mt-0.5 text-[1.02rem] leading-snug text-ink-soft">{b.keySessions}</p> : null}
+                  {b.focus ? <p className="flex items-start gap-2 text-[1.1rem] leading-snug">
+                      <Target aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-red" />
+                      {b.focus}
+                    </p> : null}
+                  {b.keySessions ? <p className="mt-1.5 flex items-start gap-2 text-[1.02rem] leading-snug text-ink-soft">
+                      <Flame aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-red" />
+                      {b.keySessions}
+                    </p> : null}
                   {readOnly ? null : (
-                    <div className="mt-1 flex flex-wrap items-center gap-x-6">
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
                       <EditBlock key={b.version} block={b} />
                       {b.endWeek >= a.week ? <ScaleWeeks from={b.startWeek} to={b.endWeek} what={`the ${b.name} block`} /> : null}
                     </div>

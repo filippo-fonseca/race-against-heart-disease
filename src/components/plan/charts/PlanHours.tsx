@@ -1,7 +1,7 @@
 import { ENDURANCE, type Analysis } from "@/lib/plan/metrics";
 import { ChartFrame, sportFill } from "../../training/charts/frame";
 import { fmtHM } from "../../training/format";
-import { SportPill } from "../../training/SportPill";
+import { SportTag } from "../app/icons";
 import { tipProps } from "../../training/tips";
 import { BOTTOM, DoneKey, GridLine, LEFT, RIGHT, TOP, W, WeekLabels, ticksTo, weekTitle } from "./axis";
 
@@ -64,7 +64,7 @@ export function PlanHours({ a, selected }: { a: Analysis; selected: number }) {
       <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <span className="flex gap-1.5">
           {ENDURANCE.map((s) => (
-            <SportPill key={s} sport={s} />
+            <SportTag key={s} sport={s} />
           ))}
         </span>
         <DoneKey />

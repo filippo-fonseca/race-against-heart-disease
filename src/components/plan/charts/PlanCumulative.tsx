@@ -4,7 +4,7 @@ import { fmtDistance } from "@/lib/plan/describe";
 import type { PlanItem } from "@/lib/plan/types";
 import { ChartFrame, sportFill } from "../../training/charts/frame";
 import { fmtDay, fmtHM } from "../../training/format";
-import { SportPill } from "../../training/SportPill";
+import { SportTag } from "../app/icons";
 import { tipProps } from "../../training/tips";
 import { BOTTOM, GridLine, LEFT, RIGHT, TOP, W, linePath, ticksTo } from "./axis";
 
@@ -90,7 +90,7 @@ export function PlanCumulative({ items, a }: { items: PlanItem[]; a: Analysis })
       <ul className="mt-3 space-y-1.5">
         {ENDURANCE.map((s) => (
           <li key={s} className="flex items-center gap-2">
-            <SportPill sport={s} />
+            <SportTag sport={s} />
             <span className="num text-[0.8rem] text-ink">
               {fmtHM(series[s][todayIdx].min * 60)}
               <span className="text-ink-soft">

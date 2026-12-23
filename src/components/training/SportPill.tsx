@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { bucketOf, type Sport, type SportBucket } from "@/lib/training/types";
 import { sportFill } from "./charts/frame";
 
@@ -25,16 +26,19 @@ const pillText: Record<SportBucket, string> = {
 export function SportPill({
   sport,
   className = "",
+  icon,
 }: {
   sport: Sport;
   className?: string;
+  icon?: ReactNode;
 }) {
   const b = bucketOf(sport);
   return (
     <span
-      className={`inline-flex h-[1.15rem] shrink-0 items-center rounded-full px-[0.45rem] font-mono text-[0.62rem] font-bold leading-none tracking-[0.1em] ${className}`}
+      className={`inline-flex shrink-0 items-center rounded-full ${icon ? "h-[1.35rem] gap-1" : "h-[1.15rem]"} px-[0.45rem] font-mono text-[0.62rem] font-bold leading-none tracking-[0.1em] ${className}`}
       style={{ background: sportFill[b], color: pillText[b] }}
     >
+      {icon}
       {pillLabel[b]}
     </span>
   );
