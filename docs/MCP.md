@@ -1,6 +1,21 @@
-# MCP server (Grok bot control)
+# MCP server (for Claude and the Grok bot)
 
-The site runs a remote [Model Context Protocol](https://modelcontextprotocol.io) server so the owner's Grok bot can keep Filippo's training log accurate. The bot does three things and nothing else: it **logs and edits Strava activities**, it **attaches photos** to them, and it reads (the overview, the activity list, the fundraising total). The training log is a retroactive log of what Filippo did, from day 1 (November 2, 2026) to race day (April 4, 2027). The same server also gives Claude the tools for his private training plan (see [Training plan](#training-plan-private)). Everything the bot writes shows up on `/training` and the homepage on the next page load.
+The site runs a remote [Model Context Protocol](https://modelcontextprotocol.io) server that Filippo's agents connect to. It has two halves:
+
+- **The public training log**, a retroactive log of what he did from day 1 (November 2, 2026) to race day (April 4, 2027). Agents log and edit Strava activities, attach photos and read totals. What they write shows on `/training` and the homepage on the next page load.
+- **His private training plan** at `/plan`: sessions, briefings, tests and the projected race (see [Training plan](#training-plan-private)).
+
+Claude uses both halves. The Grok bot is told to use only the first ([its prompt](GROK-BOT-PROMPT.md)); that is an instruction, not a permission, since one token opens every tool.
+
+## What an agent is told
+
+| Layer | Where | Holds |
+| --- | --- | --- |
+| Server instructions | `SERVER_INSTRUCTIONS` in `src/lib/mcp/server.ts` | The two halves, what to call first, privacy. Some clients never show these, or keep an old copy until the connector is reconnected |
+| Tool descriptions | `src/lib/mcp/server.ts` | What each tool does, its limits and its fields |
+| `get_guide` | `src/lib/mcp/guide.ts` | Which tool for which job, how to read the results, writing rules. Always current, and `get_overview` points to it |
+
+When a tool is added or changes behaviour, update its description, the guide if a common job changes, and the lists below. `guide.test.ts` fails if a tool is missing from this page or if the guide names one that does not exist. All of this is public: never put plan, note or test data in it.
 
 - **URL:** `https://www.againstheartdisease.xyz/api/mcp` (the `race-against-heart-disease.vercel.app` address works too)
 - **Transport:** Streamable HTTP, stateless (each POST is a complete JSON-RPC exchange; no sessions). Built on `mcp-handler` 2.3.0 and `@modelcontextprotocol/server` 2.3.1, so it answers both the 2025-era protocol (`2025-06-18` and earlier Streamable HTTP clients) and the 2026-07-28 revision.
@@ -84,6 +99,9 @@ The script always shows the consent page and refuses to save tokens unless both 
 **`get_overview`** `{}`
 Today's date (America/New_York), race date and days to go, the training window (`start` 2026-11-02 is day 1, `race_day` 2027-04-04; today's `day_number`, `total_days`, `days_to_race` and a `status` line), whether Strava is linked, and totals since day 1: activity count, last activity date, and per bucket (`swim`, `bike`, `run`, `strength` with label LIFT) the sessions, hours and km. The bot should call it first in every conversation.
 
+**`get_guide`** `{}`
+How to use this server: the right tool for each common job, how to read the plan's states and numbers, and the rules for writing and privacy. Text only, no training data.
+
 **`get_fundraising`** `{}`
 Raised, goal, percent, donor count and donate link from DonorDrive (cached for a few minutes).
 
@@ -158,7 +176,7 @@ Removes one photo the bot added and deletes its file. Strava photos are refused 
 
 ### Training plan (private)
 
-The same data and maths as `/plan` ([PLAN.md](PLAN.md)). Every write is logged with who made it (`by`, default "Claude") and shows on the page at the next load. Nothing here touches Strava. Whoever holds `MCP_TOKEN` can read and edit the plan, so any bot given the token gets the plan too.
+The same data and maths as `/plan` ([PLAN.md](PLAN.md)). Every write is logged with who made it (`by`, default "Claude") and shows on the page at the next load. Agents pass their own name as `by`. Nothing here touches Strava. Whoever holds `MCP_TOKEN` can read and edit the plan, so any bot given the token gets the plan too.
 
 | Tool | Does |
 | --- | --- |
@@ -166,10 +184,10 @@ The same data and maths as `/plan` ([PLAN.md](PLAN.md)). Every write is logged w
 | `get_plan` | Days with sessions, what was done, notes and week totals, by `week` or `from`/`to` |
 | `list_plan_changes` | Edits, newest first; `made_in: "app"` for his own, `after_id` for only what is new |
 | `add_plan_sessions`, `update_plan_session`, `remove_plan_session` | Sessions. Pass `version` to avoid overwriting a newer edit |
-| `scale_plan_weeks` | Makes the easy runs and rides of a week or a stretch of weeks lighter or bigger by a percentage, from tomorrow on |
+| `scale_plan_weeks` | Makes the easy runs and rides of a week or a stretch of weeks lighter or bigger by a percentage, from tomorrow on. Repeating the call scales again |
 | `update_plan_week`, `update_plan_block`, `update_plan_settings` | Week focus and notes, blocks, time zone, goal and standing notes |
 | `add_test_result` | A new FTP, 5K or swim pace for the projections |
-| `post_plan_note`, `remove_plan_note` | Briefings (one per day, the newest replaces), notes, how it felt |
+| `post_plan_note`, `remove_plan_note` | Briefings (one per day, dated the day that is ending; the newest replaces), notes, how it felt |
 
 ## Connecting the Grok app (grok.com)
 
@@ -210,7 +228,7 @@ The same server works from any Claude client that can add a remote MCP server. T
 claude mcp add --transport http training https://www.againstheartdisease.xyz/api/mcp --header "Authorization: Bearer <MCP_TOKEN>"
 ```
 
-**Check it.** Ask Claude to run the setup message above (it works the same for Claude as for Grok), or simply: "Call get_overview and tell me what day of training it is." It should see the 10 tools and answer with today's day number out of 154. A 401 means the key or token is wrong; a 503 means `MCP_TOKEN` isn't set on the server.
+**Check it.** Ask Claude to run the setup message above (it works the same for Claude as for Grok), or simply: "Call get_overview and tell me what day of training it is." It should answer with today's day number out of 154. A 401 means the key or token is wrong; a 503 means `MCP_TOKEN` isn't set on the server.
 
 Either way the key is a password: anyone with the key URL or the token can edit the training log, so keep it out of shared chats, screenshots and repos.
 
