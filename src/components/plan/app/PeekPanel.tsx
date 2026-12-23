@@ -5,8 +5,9 @@ import { useEffect, useRef, useState } from "react";
 import { fmtPlanDay } from "@/lib/plan/describe";
 import { SportTag } from "./icons";
 import { SessionBody } from "../ItemCard";
-import { ItemForm } from "../ItemForm";
+import { ItemForm, PLAN_ONLY } from "../ItemForm";
 import { dayViews } from "../views";
+import { sportVar } from "./bits";
 import { usePlan, type Peek } from "./context";
 
 /** A session opened beside the calendar, like a page in Notion's side peek. A sheet from below on a phone. */
@@ -37,7 +38,7 @@ export function PeekPanel({ open }: { open: Peek }) {
   return (
     <>
       <button type="button" className="fixed inset-0 z-[55] bg-ink/25 md:hidden" aria-label="Close" tabIndex={-1} onClick={() => peek(null)} />
-      <aside ref={panel} tabIndex={-1} role="dialog" aria-label={view?.item.title ?? "New session"} className="peek z-[56] outline-none">
+      <aside ref={panel} tabIndex={-1} role="dialog" aria-label={view?.item.title ?? "Plan a session"} className={`peek z-[56] outline-none ${view ? "session" : ""}`} style={view ? sportVar(view.item.sport) : undefined}>
         <div className="flex items-center justify-between gap-3">
           <button
             type="button"
@@ -69,7 +70,8 @@ export function PeekPanel({ open }: { open: Peek }) {
           </>
         ) : (
           <>
-            <h2 className="mb-5 mt-3 font-serif text-[1.8rem] leading-tight tracking-tight">New session</h2>
+            <h2 className="mt-3 font-serif text-[1.8rem] leading-tight tracking-tight">Plan a session</h2>
+            <p className="mb-5 mt-1 text-[1.02rem] text-ink-soft">{PLAN_ONLY}</p>
             <ItemForm item={null} date={date} startTime={"startTime" in open ? open.startTime : undefined} onClose={() => peek(null)} />
           </>
         )}

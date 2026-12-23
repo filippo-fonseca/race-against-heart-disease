@@ -71,7 +71,7 @@ function WeekToggle({ week, open, toggle }: { week: number; open: boolean; toggl
                     {fmtPlanDay(date)}
                   </button>
                   {readOnly ? null : (
-                    <button type="button" onClick={() => peek({ date })} aria-label={`Add a session on ${fmtPlanDay(date)}`} className="neo-act">
+                    <button type="button" onClick={() => peek({ date })} aria-label={`Plan a session on ${fmtPlanDay(date)}`} className="neo-act">
                       <Plus aria-hidden="true" />
                       Add
                     </button>
