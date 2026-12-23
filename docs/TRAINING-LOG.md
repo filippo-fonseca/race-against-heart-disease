@@ -1,6 +1,6 @@
 # Training log: architecture
 
-The `/training` page is an automated, purely retroactive log of Filippo's build toward IRONMAN 70.3 Texas. There is no plan anywhere: the site shows only what Strava recorded. Everything covers one fixed window, **November 2, 2026 (day 1)** to **race day, April 4, 2027 (day 154)**.
+The `/training` page is an automated, purely retroactive log of Filippo's build toward IRONMAN 70.3 Texas. It shows only what Strava recorded. The plan is private and lives at `/plan` (see [PLAN.md](PLAN.md)); nothing from it appears here. Everything covers one fixed window, **November 2, 2026 (day 1)** to **race day, April 4, 2027 (day 154)**.
 
 ## Data flow
 

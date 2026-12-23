@@ -4,8 +4,8 @@ import { NavName } from "./NavName";
 import { SocialIcon } from "./Socials";
 import { site } from "@/lib/site";
 
-/** "admin" renders the bar with no active tab. */
-type Current = "letter" | "training" | "admin";
+/** "admin" renders the bar with no active tab; "plan" adds his private plan tab, shown nowhere else. */
+type Current = "letter" | "training" | "admin" | "plan";
 
 /**
  * Content width of each page's sheet, so the bar lines up with the page below
@@ -15,6 +15,7 @@ const WIDTH: Record<Current, string> = {
   letter: "max-w-[960px]",
   training: "max-w-[1200px]",
   admin: "max-w-[1200px]",
+  plan: "max-w-[1200px]",
 };
 
 /**
@@ -49,6 +50,11 @@ export function SiteHeader({ current }: { current: Current }) {
           >
             Training log
           </Link>
+          {current === "plan" ? (
+            <Link href="/plan" className={tab(true)} aria-current="page">
+              My plan
+            </Link>
+          ) : null}
           <a
             href={site.repo}
             target="_blank"

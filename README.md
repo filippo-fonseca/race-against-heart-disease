@@ -40,7 +40,7 @@ The race is the demonstration. The message is prevention. Coronary heart disease
     </td>
     <td width="50%" valign="top">
       <a href="https://www.againstheartdisease.xyz/training"><img src="docs/assets/training.png" alt="The training log: headline figures, activity cards with View on Strava links, and the chart rail" /></a>
-      <p><strong>The training log.</strong> Every swim, ride, run and lift from day 1 (Nov 2, 2026) to race day (day 154). It's retroactive only, with no plan: activity cards with photos, a calendar, weekly hours, cumulative time and heart rate.</p>
+      <p><strong>The training log.</strong> Every swim, ride, run and lift from day 1 (Nov 2, 2026) to race day (day 154). It shows only what was really done: activity cards with photos, a calendar, weekly hours, cumulative time and heart rate.</p>
     </td>
   </tr>
 </table>

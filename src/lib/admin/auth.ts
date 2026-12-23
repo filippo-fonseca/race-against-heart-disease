@@ -1,11 +1,11 @@
-import { createHmac } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection, type NextRequest } from "next/server";
 import { safeEqual } from "../safe-equal";
+import { SESSION_DAYS, createSessionToken, renewedToken, verifySessionToken } from "./session";
 
 /**
- * Single-admin auth for /admin. The password lives in ADMIN_PASSWORD and is
+ * Single-admin auth for /admin and /plan. The password lives in ADMIN_PASSWORD and is
  * compared in constant time; a successful login sets `rahd_admin`, an
  * httpOnly cookie carrying an expiry timestamp and an HMAC-SHA256 over it
  * keyed with ADMIN_SESSION_SECRET. Nothing here ever logs a secret.
@@ -16,53 +16,19 @@ import { safeEqual } from "../safe-equal";
  */
 
 export const ADMIN_COOKIE = "rahd_admin";
-export const SESSION_DAYS = 7;
-const SESSION_MS = SESSION_DAYS * 24 * 60 * 60 * 1000;
+export { SESSION_DAYS, createSessionToken, renewedToken, verifySessionToken };
 
 const LOGIN_PATH = "/admin/login";
 
 /* ------------------------------------------------------------------ */
-/* Secrets                                                             */
+/* Password and cookie                                                 */
 /* ------------------------------------------------------------------ */
-
-function sessionSecret(): string | null {
-  const s = process.env.ADMIN_SESSION_SECRET;
-  return s && s.length >= 16 ? s : null;
-}
 
 /** True when `candidate` matches ADMIN_PASSWORD. False when the env is unset. */
 export function checkPassword(candidate: string): boolean {
   const expected = process.env.ADMIN_PASSWORD;
   if (!expected || typeof candidate !== "string") return false;
   return safeEqual(candidate, expected);
-}
-
-/* ------------------------------------------------------------------ */
-/* Session token                                                       */
-/* ------------------------------------------------------------------ */
-
-function sign(exp: string, secret: string): string {
-  return createHmac("sha256", secret).update(exp, "utf8").digest("base64url");
-}
-
-/** `<exp>.<base64url hmac>`; `exp` is unix milliseconds. */
-export function createSessionToken(now = Date.now()): string | null {
-  const secret = sessionSecret();
-  if (!secret) return null;
-  const exp = String(now + SESSION_MS);
-  return `${exp}.${sign(exp, secret)}`;
-}
-
-export function verifySessionToken(token: string | undefined | null, now = Date.now()): boolean {
-  const secret = sessionSecret();
-  if (!secret || !token) return false;
-  const dot = token.indexOf(".");
-  if (dot <= 0) return false;
-  const exp = token.slice(0, dot);
-  const mac = token.slice(dot + 1);
-  if (!/^\d{1,16}$/.test(exp) || mac.length === 0) return false;
-  if (!safeEqual(mac, sign(exp, secret))) return false;
-  return Number(exp) > now;
 }
 
 export const sessionCookieOptions = {
@@ -102,8 +68,8 @@ export async function isAdmin(): Promise<boolean> {
  * admin, otherwise redirects to the login page. Reads cookies(), so with
  * Cache Components the caller must sit inside a Suspense boundary.
  */
-export async function requireAdmin(): Promise<void> {
-  if (!(await isAdmin())) redirect(LOGIN_PATH);
+export async function requireAdmin(loginPath: "/admin/login" | "/plan/login" = LOGIN_PATH): Promise<void> {
+  if (!(await isAdmin())) redirect(loginPath);
 }
 
 /** For the proxy: same check against the raw request's cookies. */
