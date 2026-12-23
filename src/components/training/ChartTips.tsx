@@ -69,6 +69,10 @@ export function ChartTips() {
     const onFocus = (e: FocusEvent) => {
       if (e.target instanceof Element && e.target.matches("[data-tip]:focus-visible")) show(e.target);
     };
+    // Only the focused mark's own card: a tap elsewhere has already opened the next one.
+    const onBlur = (e: FocusEvent) => {
+      if (e.target === mark) hide();
+    };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") hide();
     };
@@ -77,7 +81,7 @@ export function ChartTips() {
     document.addEventListener("pointerover", onOver);
     page.addEventListener("pointerleave", onLeave);
     document.addEventListener("focusin", onFocus);
-    document.addEventListener("focusout", hide);
+    document.addEventListener("focusout", onBlur);
     document.addEventListener("keydown", onKey);
     // Capture, because the rail and the small-screen strip scroll on their own.
     window.addEventListener("scroll", hide, { capture: true, passive: true });
@@ -86,7 +90,7 @@ export function ChartTips() {
       document.removeEventListener("pointerover", onOver);
       page.removeEventListener("pointerleave", onLeave);
       document.removeEventListener("focusin", onFocus);
-      document.removeEventListener("focusout", hide);
+      document.removeEventListener("focusout", onBlur);
       document.removeEventListener("keydown", onKey);
       window.removeEventListener("scroll", hide, { capture: true });
     };
