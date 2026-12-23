@@ -1,6 +1,6 @@
 import type { Activity, ActivityPhoto, AthleteSlug } from "./types";
 import { toSport } from "./types";
-import type { Streams } from "./trace";
+import type { Streams, SwimLap } from "./trace";
 import { saveAthleteTokens, type AthleteRow } from "./db";
 
 /**
@@ -325,6 +325,16 @@ export async function getActivityStreams(token: string, id: number | string): Pr
     return Object.fromEntries(Object.entries(raw).map(([key, s]) => [key, s?.data ?? []])) as Streams;
   } catch (err) {
     if (err instanceof StravaError && err.status === 404) return {};
+    throw err;
+  }
+}
+
+/** An activity's laps. Empty when Strava has none. */
+export async function getActivityLaps(token: string, id: number | string): Promise<SwimLap[]> {
+  try {
+    return await stravaFetch<SwimLap[]>(`/activities/${id}/laps`, { token });
+  } catch (err) {
+    if (err instanceof StravaError && err.status === 404) return [];
     throw err;
   }
 }

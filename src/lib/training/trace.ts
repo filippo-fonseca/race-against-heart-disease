@@ -21,12 +21,10 @@ const ROUTE_BOX = 100;
 /** Points in a heart-rate or run-pace line. */
 const LINE_POINTS = 60;
 
-/** A gap between samples longer than this is a pause (a rest at the wall, a red light). */
-const PAUSE_SEC = 5;
-/** Heart rate is sampled more sparsely, so only a longer gap counts as a hole. */
+/** A gap between heart-rate samples longer than this is a pause or a hole in the recording. */
 const HR_GAP_SEC = 30;
-/** Faster than this in the water is a length the watch filled in, not swimming. */
-const MAX_SWIM_MPS = 2.5;
+/** A swim lap quicker than this share of the median pace is a miscount, not swimming. */
+const MIN_SWIM_PACE = 0.8;
 /** Slower than this is standing still, for run pace. */
 const MIN_RUN_MPS = 0.8;
 const MAX_RUN_MPS = 9;
@@ -37,6 +35,12 @@ export interface Streams {
   distance?: number[];
   heartrate?: (number | null)[];
   latlng?: [number, number][];
+}
+
+/** The parts of a Strava lap a swim needs: metres and seconds, rests excluded. */
+export interface SwimLap {
+  distance: number;
+  moving_time: number;
 }
 
 interface Pt {
@@ -110,21 +114,37 @@ export function buildRoute(latlng: [number, number][] | undefined): TraceRoute |
   return { path, w: r1(w * k), h: r1(h * k) };
 }
 
-/** Seconds per 100 m for each 100 m swum. Rests are left out, and so are lengths the watch filled in at once. */
-function swimPace(time: number[], distance: number[]): TraceGraph | null {
+/**
+ * Seconds per 100 m for each 100 m swum, from Strava's laps. The per-second
+ * stream is no use here: the watch adds a pool length in a lump when it
+ * notices one, while a lap's distance and moving time cover the whole set and
+ * leave out the rests. A lap far faster than the rest of the swim is a
+ * miscounted length, so it is left out.
+ */
+function swimPace(laps: SwimLap[]): TraceGraph | null {
+  const real = laps.filter((l) => l.distance > 0 && l.moving_time > 0);
+  const total = real.reduce((n, l) => n + l.distance, 0);
+  const pace = (l: SwimLap) => l.moving_time / l.distance;
+  let seen = 0;
+  const median = real.slice().sort((a, b) => pace(a) - pace(b)).find((l) => (seen += l.distance) >= total / 2);
+  if (!median) return null;
+
   const values: number[] = [];
   let d = 0;
   let t = 0;
-  for (let i = 1; i < time.length; i++) {
-    const dt = time[i] - time[i - 1];
-    const dd = distance[i] - distance[i - 1];
-    if (dt <= 0 || dt > PAUSE_SEC || dd <= 0 || dd / dt > MAX_SWIM_MPS) continue;
-    d += dd;
-    t += dt;
-    if (d >= 100) {
-      values.push(Math.round((t / d) * 100));
-      d = 0;
-      t = 0;
+  for (const lap of real) {
+    if (pace(lap) < pace(median) * MIN_SWIM_PACE) continue;
+    let left = lap.distance;
+    while (left > 0) {
+      const take = Math.min(left, 100 - d);
+      d += take;
+      t += take * pace(lap);
+      left -= take;
+      if (d >= 100) {
+        values.push(Math.round(t));
+        d = 0;
+        t = 0;
+      }
     }
   }
   // A last stretch counts when it is at least half of a hundred.
@@ -190,13 +210,13 @@ function heartRate(time: number[], hr: (number | null)[]): TraceGraph | null {
 }
 
 /** The route shape and the marquee graph for one session. Either can be null (a manual entry has neither). */
-export function buildTrace(sport: SportBucket, streams: Streams): ActivityTrace {
+export function buildTrace(sport: SportBucket, streams: Streams, laps: SwimLap[] = []): ActivityTrace {
   const { time = [], distance = [], heartrate = [], latlng } = streams;
   const moved = time.length > 1 && distance.length === time.length;
   let graph: TraceGraph | null = null;
-  if (sport === "swim" && moved) graph = swimPace(time, distance);
+  if (sport === "swim") graph = swimPace(laps);
   else if (sport === "run" && moved) graph = runPace(time, distance);
-  // Rides and lifts lead with heart rate; so does a swim or run with no distance.
+  // Rides and lifts lead with heart rate; so does a swim or run with no pace to show.
   if (!graph) graph = heartRate(time, heartrate);
   return { route: sport === "bike" || sport === "run" ? buildRoute(latlng) : null, graph };
 }

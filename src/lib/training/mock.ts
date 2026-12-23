@@ -56,7 +56,7 @@ function makeTrace(sport: SportBucket, minutes: number, distanceM: number, avgHr
   let d = 0;
   for (let i = 0; i < total; i += 2) {
     const f = i / total;
-    clock += sport === "swim" && i > 0 && i % 240 === 0 ? 40 : 2;
+    clock += 2;
     const effort = Math.sin(f * Math.PI * 8 + phase) * 0.5 + Math.sin(f * 23 + phase * 2) * 0.25 + (rand() - 0.5) * 0.2;
     d += (distanceM / total) * 2 * (1 + effort * 0.12 - f * 0.05);
     s.time.push(clock);
@@ -66,7 +66,8 @@ function makeTrace(sport: SportBucket, minutes: number, distanceM: number, avgHr
     const r = (distanceM / 6.3 / 111_320) * (1 + 0.3 * Math.sin(a * lobes + phase) + 0.12 * Math.sin(a * 7 + phase * 3));
     s.latlng.push([r * Math.sin(a), 1.3 * r * Math.cos(a)]);
   }
-  return buildTrace(sport, distanceM > 0 ? s : { time: s.time, heartrate: s.heartrate });
+  const laps = Array.from({ length: Math.floor(distanceM / 100) }, () => ({ distance: 100, moving_time: (total / distanceM) * 100 * (0.94 + rand() * 0.12) }));
+  return buildTrace(sport, distanceM > 0 ? s : { time: s.time, heartrate: s.heartrate }, laps);
 }
 
 function timeOfDay(hour: number): string {
