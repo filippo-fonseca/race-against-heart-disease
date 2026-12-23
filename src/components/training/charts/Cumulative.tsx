@@ -1,7 +1,8 @@
 import { cumulativeTime, totalsBySport } from "@/lib/training/aggregate";
 import { SPORTS, type Activity, type SportBucket } from "@/lib/training/types";
 import { ChartFrame, sportFill } from "./frame";
-import { fmtHours, fmtSportTotal } from "../format";
+import { fmtDay, fmtHM, fmtHours, fmtSportTotal } from "../format";
+import { sportRows, tipProps, type Tip } from "../tips";
 import { SportPill, pillLabel } from "../SportPill";
 
 const W = 324;
@@ -51,6 +52,13 @@ export function Cumulative({
   const path = (s: SportBucket) =>
     series[s].map((sec, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)} ${y(sec).toFixed(1)}`).join(" ");
 
+  const dayTip = (i: number): Tip => {
+    const soFar = { swim: series.swim[i], bike: series.bike[i], run: series.run[i], strength: series.strength[i] };
+    const sec = SPORTS.reduce((n, s) => n + soFar[s], 0);
+    const title = `Day ${i + 1} · ${fmtDay(addDays(start, i))}`;
+    return sec > 0 ? { title, value: `${fmtHM(sec)} total`, rows: sportRows(soFar) } : { title, note: "Nothing logged yet." };
+  };
+
   const totalSec = SPORTS.reduce((n, s) => n + finalSec(s), 0);
 
   return (
@@ -99,6 +107,13 @@ export function Cumulative({
         <text x={plot.x1} y={H - 3} fontSize={8} textAnchor="end">
           APR 4
         </text>
+        {/* One hover strip per day so far, on top of the lines; the guide marks the day being read. */}
+        {series.swim.map((_, i) => (
+          <g key={i} {...tipProps(dayTip(i))}>
+            <rect className="tip-hit" x={x(i - 0.5)} y={plot.y0} width={x(1) - x(0)} height={plot.y1 - plot.y0} />
+            <line className="tip-guide" x1={x(i)} x2={x(i)} y1={plot.y0} y2={plot.y1} stroke="var(--ink)" strokeWidth={1} />
+          </g>
+        ))}
       </svg>
       <ul className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2">
         {SPORTS.map((s) => (

@@ -34,6 +34,36 @@
   opacity: 1;
 }
 
+/* Chart hover (ChartTips): invisible targets, a band or guide line on the mark being read. */
+.training .tip-hit {
+  fill: none;
+  pointer-events: all;
+}
+
+.training [data-on] > .tip-band {
+  fill: var(--ink);
+  fill-opacity: 0.06;
+}
+
+.training .tip-guide {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.training [data-on] > .tip-guide {
+  opacity: 0.45;
+}
+
+.training[data-active-week] .wk-bar[data-on] {
+  opacity: 1;
+}
+
+/* The week overlays sit above the targets; let the pointer through. */
+.training .wk-band,
+.training .wk-hr {
+  pointer-events: none;
+}
+
 /* Tabular numerals wherever Courier carries a figure. */
 .training .num {
   font-family: var(--font-courier), "Courier New", monospace;
@@ -76,12 +106,12 @@
   cursor: pointer;
 }
 
-.training .cal-day rect {
+.training .cal-day .cal-cell {
   transition: stroke 120ms ease;
 }
 
-.training .cal-day:hover rect,
-.training .cal-day:focus-visible rect {
+.training .cal-day:hover .cal-cell,
+.training .cal-day:focus-visible .cal-cell {
   stroke: var(--ink);
 }
 
