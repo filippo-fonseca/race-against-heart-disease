@@ -3,7 +3,7 @@ import { checkMcpAuth, requestCredential } from "@/lib/mcp/auth";
 import { registerTools, SERVER_INFO, SERVER_INSTRUCTIONS } from "@/lib/mcp/server";
 
 /**
- * Remote MCP server for the owner's Grok bot (docs/MCP.md). Streamable HTTP,
+ * Remote MCP server for the owner's agents, Claude and a Grok bot (docs/MCP.md). Streamable HTTP,
  * stateless: every POST is a self-contained JSON-RPC exchange, so it runs on
  * serverless without sessions or Redis.
  *
