@@ -25,7 +25,7 @@ export function BlockStrip({ blocks, weeks, a, selected, hrefFor }: { blocks: Pl
               style={{ gridRow: 1, gridColumn: `${b.startWeek} / ${b.endWeek + 1}` }}
             >
               <div className={`truncate font-serif text-[1.08rem] leading-tight ${here ? "text-red" : "text-ink"}`}>{b.name}</div>
-              <div className="label !text-[0.66rem] !leading-tight !tracking-[0.02em]">
+              <div className="label text-balance !text-[0.66rem] !leading-tight !tracking-[0.02em]">
                 {fmtShort(weekStartFor(b.startWeek))} to {fmtShort(addDays(weekStartFor(b.endWeek), 6))}
               </div>
             </div>
