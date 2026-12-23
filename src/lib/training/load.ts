@@ -1,7 +1,7 @@
 import { cacheLife, cacheTag } from "next/cache";
 import type { Activity, Athlete } from "./types";
 import { RACE_DAY, TRAINING_START } from "./dates";
-import { TRAINING_CACHE_TAG, listActivities, listAthletes } from "./queries";
+import { TRAINING_CACHE_TAG, listActivities, listAthletes, listTraces } from "./queries";
 
 /**
  * What /training and the homepage Strava card read. One cached Supabase round
@@ -30,7 +30,12 @@ async function fetchTrainingData(): Promise<TrainingData> {
   "use cache";
   cacheTag(TRAINING_CACHE_TAG);
   try {
-    const [athletes, activities] = await Promise.all([listAthletes(), listActivities({ from: TRAINING_START, to: RACE_DAY })]);
+    const [athletes, rows, traces] = await Promise.all([
+      listAthletes(),
+      listActivities({ from: TRAINING_START, to: RACE_DAY }),
+      listTraces(),
+    ]);
+    const activities = rows.map((a) => ({ ...a, trace: traces.get(a.id) ?? null }));
     cacheLife("hours");
     return { athletes, activities, error: null };
   } catch (err) {

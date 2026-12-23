@@ -1,5 +1,6 @@
-import { ATHLETE, type Activity, type Athlete, type AthleteSlug } from "./types";
+import { ATHLETE, type Activity, type ActivityTrace, type Athlete, type AthleteSlug } from "./types";
 import { db, toActivity, toAthlete, type ActivityRow, type AthleteRow } from "./db";
+import { parseTrace } from "./trace";
 
 /**
  * Read side of the training log. These are what pages and components import.
@@ -39,6 +40,24 @@ export async function listActivities(opts: ListActivitiesOptions = {}): Promise<
   const { data, error } = await q;
   if (error) throw error;
   return ((data ?? []) as unknown as ActivityRow[]).map(toActivity);
+}
+
+/**
+ * Every stored route shape and marquee graph, by activity id. They are extras:
+ * when they cannot be read the cards render without them.
+ */
+export async function listTraces(): Promise<Map<string, ActivityTrace>> {
+  const out = new Map<string, ActivityTrace>();
+  const { data, error } = await db().from("activity_traces").select("activity_id, trace");
+  if (error) {
+    console.warn(`[training] No session maps or graphs: ${error.message}`);
+    return out;
+  }
+  for (const r of (data ?? []) as { activity_id: number; trace: unknown }[]) {
+    const trace = parseTrace(r.trace);
+    if (trace) out.set(String(r.activity_id), trace);
+  }
+  return out;
 }
 
 /** One activity by Strava id, or null. */

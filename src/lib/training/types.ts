@@ -48,6 +48,29 @@ export interface ActivityPhoto {
   caption: string | null;
 }
 
+/** The shape of a route: no coordinates, no scale, ends removed (see trace.ts). */
+export interface TraceRoute {
+  /** SVG path in a w by h box, north up. */
+  path: string;
+  w: number;
+  h: number;
+}
+
+/** The one graph a session leads with. */
+export interface TraceGraph {
+  /** Seconds per 100 m, seconds per km, or beats per minute. */
+  kind: "swim-pace" | "run-pace" | "hr";
+  /** Evenly spaced along the span. */
+  values: number[];
+  /** Metres for the pace graphs, seconds for heart rate. */
+  span: number;
+}
+
+export interface ActivityTrace {
+  route: TraceRoute | null;
+  graph: TraceGraph | null;
+}
+
 export interface Activity {
   /** Strava activity id as string (bigint-safe). */
   id: string;
@@ -71,6 +94,8 @@ export interface Activity {
   /** Strava's relative effort / suffer score. */
   effort: number | null;
   photos: ActivityPhoto[];
+  /** Route shape and marquee graph, once the sync has built them. */
+  trace?: ActivityTrace | null;
   /** Whether the record has been enriched with the activity-detail call. */
   detailed: boolean;
 }

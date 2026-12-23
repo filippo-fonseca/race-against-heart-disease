@@ -1,5 +1,6 @@
 import type { Activity, ActivityPhoto, AthleteSlug } from "./types";
 import { toSport } from "./types";
+import type { Streams } from "./trace";
 import { saveAthleteTokens, type AthleteRow } from "./db";
 
 /**
@@ -88,6 +89,9 @@ export interface StravaSummaryActivity {
   average_watts?: number;
   suffer_score?: number | null;
   total_photo_count?: number;
+  private?: boolean;
+  /** "everyone", "followers_only" or "only_me". */
+  visibility?: string;
 }
 
 export interface StravaDetailedActivity extends StravaSummaryActivity {
@@ -306,6 +310,23 @@ export async function getActivity(
     }
   }
   return { detail, photos };
+}
+
+/**
+ * An activity's streams, for its route and graph. Empty when Strava has none
+ * (a manual entry answers 404).
+ */
+export async function getActivityStreams(token: string, id: number | string): Promise<Streams> {
+  try {
+    const raw = await stravaFetch<Record<string, { data?: unknown[] }>>(
+      `/activities/${id}/streams?keys=time,distance,heartrate,latlng&key_by_type=true`,
+      { token },
+    );
+    return Object.fromEntries(Object.entries(raw).map(([key, s]) => [key, s?.data ?? []])) as Streams;
+  } catch (err) {
+    if (err instanceof StravaError && err.status === 404) return {};
+    throw err;
+  }
 }
 
 /** Largest available rendition of a Strava photo. */

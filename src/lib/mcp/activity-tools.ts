@@ -202,9 +202,9 @@ export async function resyncStrava(args: { since?: string; budget?: number }) {
   try {
     result = await syncAthlete(athlete, { since, budget });
   } catch (err) {
-    result = { athlete: athlete.slug, listed: 0, upserted: 0, detailed: 0, skipped: 0, budgetExhausted: false, errors: [err instanceof Error ? err.message : String(err)] };
+    result = { athlete: athlete.slug, listed: 0, upserted: 0, detailed: 0, skipped: 0, traced: 0, budgetExhausted: false, errors: [err instanceof Error ? err.message : String(err)] };
   }
-  if (result.upserted > 0) invalidateTraining();
+  if (result.upserted > 0 || result.traced > 0) invalidateTraining();
   return {
     since: since.toISOString().slice(0, 10),
     budget,

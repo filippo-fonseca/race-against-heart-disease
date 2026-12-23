@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import type { SportBucket } from "@/lib/training/types";
 import { fmtDay, fmtHM, fmtHours } from "./format";
+import { MiniTrace, graphPeak } from "./SessionGraph";
 import { SportPill, pillLabel } from "./SportPill";
 import type { SkylineDay } from "./skyline";
 import { WEEKDAY_LABELS, pickCallouts, totalMinutes } from "./skyline";
@@ -763,7 +764,7 @@ export function Skyline3D({ days, variant = "page" }: { days: SkylineDay[]; vari
   );
 }
 
-/** A called-out day: its photo when it has one, the sports, the date and the first session. */
+/** A called-out day: its photo when it has one, the sports, the date, and the leading session with its route and graph. */
 function CalloutCard({
   day,
   className,
@@ -774,11 +775,11 @@ function CalloutCard({
   cardRef: (n: HTMLElement | null) => void;
 }) {
   const sports = [...new Set(day.sessions.map((s) => s.sport))];
-  const first = day.sessions[0];
+  const first = day.lead ?? day.sessions[0];
   const body = (
     <>
       {day.photo ? (
-        <span className="relative block h-16 w-full overflow-hidden rounded-lg bg-desk sm:h-24">
+        <span className={`relative block h-16 w-full overflow-hidden rounded-lg bg-desk ${day.lead ? "" : "sm:h-24"}`}>
           <Image src={day.photo.url} alt={day.photo.alt} fill sizes="200px" className="object-cover" />
         </span>
       ) : null}
@@ -795,7 +796,11 @@ function CalloutCard({
           {first.name}
         </span>
       ) : null}
-      <span className="label mt-1 block !text-[0.62rem]">{fmtHM(totalMinutes(day) * 60)}</span>
+      {day.lead ? <MiniTrace trace={day.lead.trace} sport={day.lead.sport} /> : null}
+      <span className="label mt-1 flex flex-wrap justify-between gap-x-2 !text-[0.6rem] !tracking-[0.04em]">
+        {day.lead?.trace.graph ? <span className="!text-ink">{graphPeak(day.lead.trace.graph)}</span> : null}
+        <span>{fmtHM(totalMinutes(day) * 60)}</span>
+      </span>
     </>
   );
   const cls = `absolute z-10 w-[148px] rounded-xl bg-paper/95 p-2 text-left shadow-[0_0_0_1px_rgba(20,20,20,0.07),0_14px_30px_-14px_rgba(20,20,20,0.35)] backdrop-blur transition-transform hover:-translate-y-0.5 sm:w-[196px] sm:p-2.5 ${className}`;
@@ -831,6 +836,12 @@ function Tooltip({ hover }: { hover: Hover }) {
               <span className="text-ink">{fmtHM(s.minutes * 60)}</span>
             </li>
           ))}
+          {d.lead ? (
+            <li className="w-[200px]">
+              <MiniTrace trace={d.lead.trace} sport={d.lead.sport} />
+              {d.lead.trace.graph ? <span className="label mt-1 block !text-[0.62rem]">{graphPeak(d.lead.trace.graph)}</span> : null}
+            </li>
+          ) : null}
           <li className="label pt-0.5 !text-[0.66rem]">{fmtHM(total * 60)} total · click to open</li>
         </ul>
       ) : (

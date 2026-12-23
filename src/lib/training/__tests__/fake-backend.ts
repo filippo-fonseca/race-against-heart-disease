@@ -20,6 +20,9 @@ export interface FakeBackend {
   rows: Map<number, Row>;
   /** Strava detail and photo payloads by activity id. */
   strava: Map<number, { detail: Record<string, unknown>; photos: Record<string, unknown>[] }>;
+  /** Strava streams by activity id, and the traces built from them. */
+  streams: Map<number, Record<string, { data: unknown[] }>>;
+  traces: Map<number, Record<string, unknown>>;
   /** Runs once, right before the next PATCH is applied (simulates a concurrent writer). */
   beforeNextPatch: (() => void) | null;
   calls: { method: string; url: string; body?: unknown }[];
@@ -44,6 +47,8 @@ export function fakeBackend(): FakeBackend {
   const backend: FakeBackend = {
     rows: new Map(),
     strava: new Map(),
+    streams: new Map(),
+    traces: new Map(),
     beforeNextPatch: null,
     calls: [],
     restore: () => {
@@ -86,7 +91,16 @@ export function fakeBackend(): FakeBackend {
       }
     }
 
+    if (url.origin === FAKE_SUPABASE_URL && url.pathname === "/rest/v1/activity_traces" && method === "POST") {
+      const row = body as Record<string, unknown>;
+      backend.traces.set(Number(row.activity_id), row);
+      return json(201, undefined);
+    }
+
     if (url.origin === "https://www.strava.com") {
+      const s = /^\/api\/v3\/activities\/(\d+)\/streams$/.exec(url.pathname);
+      const streams = s ? backend.streams.get(Number(s[1])) : undefined;
+      if (streams) return json(200, streams);
       const m = /^\/api\/v3\/activities\/(\d+)(\/photos)?$/.exec(url.pathname);
       const entry = m ? backend.strava.get(Number(m[1])) : undefined;
       if (m && entry && method === "GET") return json(200, m[2] ? entry.photos : entry.detail);

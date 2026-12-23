@@ -24,7 +24,7 @@ export function fmtKm(m: number, sport?: Sport): string {
 }
 
 /** "4:52", minutes and seconds. */
-function fmtMS(sec: number): string {
+export function fmtMS(sec: number): string {
   const s = Math.round(sec);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }

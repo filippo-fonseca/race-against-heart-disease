@@ -40,13 +40,14 @@ export async function GET(request: NextRequest) {
         upserted: 0,
         detailed: 0,
         skipped: 0,
+        traced: 0,
         budgetExhausted: false,
         errors: [err instanceof Error ? err.message : String(err)],
       });
     }
   }
 
-  if (results.some((r) => r.upserted > 0)) {
+  if (results.some((r) => r.upserted > 0 || r.traced > 0)) {
     revalidateTag(TRAINING_CACHE_TAG, "max");
   }
 
