@@ -18,6 +18,9 @@ export const pillLabel: Record<SportBucket, string> = {
   strength: "LIFT",
 };
 
+/** What a sport's name sits on: its chart colour, but a red dark enough for white text in dark mode. */
+export const pillFill: Record<SportBucket, string> = { ...sportFill, bike: "var(--red-fill)" };
+
 /** Text on each fill, picked for contrast against the sportFill swatch. */
 export const pillText: Record<SportBucket, string> = {
   swim: "#141414",
@@ -36,7 +39,7 @@ export function SportPill({ sport, className = "" }: { sport: Sport; className?:
   return (
     <span
       className={`inline-flex shrink-0 items-center rounded-full h-[1.35rem] gap-1 px-[0.45rem] font-mono text-[0.62rem] font-bold leading-none tracking-[0.1em] ${className}`}
-      style={{ background: b === "bike" ? "var(--red-fill)" : sportFill[b], color: pillText[b] }}
+      style={{ background: pillFill[b], color: pillText[b] }}
     >
       <SportIcon sport={b} className="h-3 w-3" />
       {pillLabel[b]}
