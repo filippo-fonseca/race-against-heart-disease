@@ -7,7 +7,10 @@ import { Mark } from "@/components/marks";
 import { SiteHeader } from "@/components/SiteHeader";
 import { BlockStrip } from "@/components/plan/BlockStrip";
 import { AddBenchmark, AddItem, AddNote, EditBlock, EditSettings, EditWeek, NoteCard, RemoveBenchmark, UndoButton } from "@/components/plan/Editors";
+import { DayDrop } from "@/components/plan/DayDrop";
 import { ItemCard } from "@/components/plan/ItemCard";
+import { PlanEffect } from "@/components/plan/PlanEffect";
+import { ScaleWeeks } from "@/components/plan/ScaleWeeks";
 import { dayViews, weekDates } from "@/components/plan/views";
 import { Fitness } from "@/components/plan/charts/Fitness";
 import { LongSessions } from "@/components/plan/charts/LongSessions";
@@ -71,17 +74,19 @@ function Header({ children }: { children?: ReactNode }) {
         <span className="hero-aura-blob hero-aura-red" />
         <span className="hero-aura-blob hero-aura-warm" />
       </div>
-      <header className="rise flex flex-col items-center gap-3 text-center" style={step(0)}>
-        <h1 className="flex items-center justify-center gap-3 font-serif text-[2.2rem] leading-none tracking-tight sm:text-[2.8rem]">
-          <Mark className="h-8 w-8 text-red sm:h-9 sm:w-9" />
-          <span>
-            My <em className="text-red">training plan</em>
-          </span>
-        </h1>
-        <Image src="/ironman-703-texas.png" alt={site.race.name} width={964} height={415} className="mt-2 h-14 w-auto sm:h-20" priority />
-        {children}
+      <header className="rise flex items-center justify-between gap-4" style={step(0)}>
+        <div className="min-w-0">
+          <h1 className="flex items-center gap-3 font-serif text-[2rem] leading-none tracking-tight sm:text-[2.6rem]">
+            <Mark className="h-8 w-8 shrink-0 text-red sm:h-9 sm:w-9" />
+            <span>
+              My <em className="text-red">training plan</em>
+            </span>
+          </h1>
+          {children}
+        </div>
+        <Image src="/ironman-703-texas.png" alt={site.race.name} width={964} height={415} className="hidden h-16 w-auto sm:block" priority />
       </header>
-      <div className="rise mt-6 h-px w-full bg-red" style={step(1)} />
+      <div className="rise mt-5 h-px w-full bg-red" style={step(1)} />
     </>
   );
 }
@@ -103,14 +108,14 @@ const amount = (s: Endurance, v: { min: number; m: number }) => (s === "bike" ? 
 function Figures({ a }: { a: Analysis }) {
   const w = a.weeks[a.week - 1];
   return (
-    <div className="panel rise px-4 py-6 sm:px-8" style={step(2)}>
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-4">
+    <div className="panel rise px-4 py-5 sm:px-8" style={step(2)}>
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-4">
         <Figure value={String(Math.max(0, daysToRace(a.today)))} label="Days to IRONMAN Texas" accent />
         <Figure value={fmtHours(w.doneMin * 60)} unit={`of ${fmtHours(w.plannedMin * 60)} h`} label="This week" />
         <Figure value={a.soFar.ratio === null ? "0" : String(Math.round(a.soFar.ratio * 100))} unit="%" label="Of the plan done so far" />
         <Figure value={a.raceDay ? `~${fmtRaceTime(a.raceDay.totalSec)}` : "?"} label="Projected finish" />
       </dl>
-      <dl className="mt-6 grid grid-cols-1 gap-x-6 gap-y-3 border-t border-rule pt-5 sm:grid-cols-4">
+      <dl className="mt-5 grid grid-cols-1 gap-x-6 gap-y-3 border-t border-rule pt-4 sm:grid-cols-4">
         {ENDURANCE.map((s) => (
           <div key={s} className="flex items-center gap-2.5 sm:justify-center">
             <dt className="flex">
@@ -189,7 +194,7 @@ function Today({ plan, a, readOnly }: { plan: Plan; a: Analysis; readOnly: boole
   const next = plan.items.filter((i) => i.date === tomorrow);
   const latest = plan.notes.filter((n) => n.kind === "briefing" && n.date < a.today).sort((x, y) => y.date.localeCompare(x.date))[0];
   return (
-    <section aria-labelledby="today" className="rise" style={step(3)}>
+    <section aria-labelledby="today" className="rise order-first lg:order-none" style={step(3)}>
       <Heading id="today" title={<span className="text-red">Today · {fmtPlanDay(a.today)}</span>} aside={total ? `${fmtHM(total * 60)} planned` : undefined} />
       {views.length ? (
         <ul className="mt-4 space-y-4">
@@ -259,7 +264,12 @@ function Week({ plan, a, week, hrefFor, readOnly }: { plan: Plan; a: Analysis; w
           {ENDURANCE.map((s) => amount(s, stat.planned[s])).join(", ")}
         </p>
         {meta?.notes ? <p className="mt-1.5 text-[1.02rem] text-ink-soft">{meta.notes}</p> : null}
-        {readOnly || !meta ? null : <EditWeek key={meta.version} week={meta} />}
+        {readOnly || !meta ? null : (
+          <div className="mt-1 flex flex-wrap items-center gap-x-6 gap-y-1">
+            <EditWeek key={meta.version} week={meta} />
+            {week >= a.week ? <ScaleWeeks from={week} to={week} what={`week ${week}`} /> : null}
+          </div>
+        )}
       </div>
       <ol className="mt-5 space-y-6">
         {weekDates(week).map((date) => {
@@ -267,7 +277,7 @@ function Week({ plan, a, week, hrefFor, readOnly }: { plan: Plan; a: Analysis; w
           const isToday = date === a.today;
           const min = views.reduce((n, v) => n + (v.item.minutes ?? 0), 0);
           return (
-            <li key={date} id={`plan-${date}`} className="scroll-mt-28">
+            <DayDrop key={date} id={`plan-${date}`} date={date} className="scroll-mt-28">
               <h3 className={`label flex justify-between ${isToday ? "!text-red" : "!text-ink"}`}>
                 <span>
                   {fmtPlanDay(date)}
@@ -292,7 +302,7 @@ function Week({ plan, a, week, hrefFor, readOnly }: { plan: Plan; a: Analysis; w
                   <AddNote date={date} />
                 </div>
               )}
-            </li>
+            </DayDrop>
           );
         })}
       </ol>
@@ -340,7 +350,7 @@ function Blocks({ plan, a, readOnly }: { plan: Plan; a: Analysis; readOnly: bool
   return (
     <section aria-labelledby="blocks">
       <Heading id="blocks" title="Blocks" />
-      <ol className="mt-4 space-y-5">
+      <ol className="mt-4 grid gap-x-8 gap-y-6 sm:grid-cols-2">
         {plan.blocks.map((b) => {
           const here = a.week >= b.startWeek && a.week <= b.endWeek;
           const min = a.weeks.slice(b.startWeek - 1, b.endWeek).reduce((n, w) => ({ p: n.p + w.plannedMin, d: n.d + w.doneMin }), { p: 0, d: 0 });
@@ -351,14 +361,19 @@ function Blocks({ plan, a, readOnly }: { plan: Plan; a: Analysis; readOnly: bool
                   {b.name}
                   {here ? <span className="label ml-2 !text-red">Week {a.week - b.startWeek + 1} of {b.endWeek - b.startWeek + 1}</span> : null}
                 </h3>
-                <span className="label">
+                <span className="label basis-full">
                   Weeks {b.startWeek}-{b.endWeek} · {fmtShort(weekStartFor(b.startWeek))} to {fmtShort(addDays(weekStartFor(b.endWeek), 6))}
                 </span>
               </div>
               {b.focus ? <p className="text-[1.05rem] leading-snug">{b.focus}</p> : null}
               {b.keySessions ? <p className="text-[1.02rem] leading-snug text-ink-soft">{b.keySessions}</p> : null}
               <p className="label mt-1">{b.startWeek > a.week ? `${fmtHM(min.p * 60)} planned` : `${fmtHM(min.d * 60)} of ${fmtHM(min.p * 60)}`}</p>
-              {readOnly ? null : <EditBlock key={b.version} block={b} />}
+              {readOnly ? null : (
+                <div className="flex flex-wrap items-center gap-x-6">
+                  <EditBlock key={b.version} block={b} />
+                  {b.endWeek >= a.week ? <ScaleWeeks from={b.startWeek} to={b.endWeek} what={`the ${b.name} block`} /> : null}
+                </div>
+              )}
             </li>
           );
         })}
@@ -416,7 +431,7 @@ function groupChanges(changes: PlanChange[]): PlanChange[][] {
     if (last && prev && prev.by === c.by && prev.via === c.via && Math.abs(Date.parse(prev.at) - Date.parse(c.at)) < 90_000) last.push(c);
     else groups.push([c]);
   }
-  return groups.flatMap((g) => (g.length > 3 ? [g] : g.map((c) => [c])));
+  return groups.flatMap((g) => (g.length > 2 ? [g] : g.map((c) => [c])));
 }
 
 function Changes({ changes, readOnly }: { changes: PlanChange[]; readOnly: boolean }) {
@@ -428,7 +443,7 @@ function Changes({ changes, readOnly }: { changes: PlanChange[]; readOnly: boole
           {c.by}, {fmtAgo(c.at)}
         </span>
       </span>
-      {readOnly ? null : <UndoButton id={c.id} />}
+      {readOnly ? null : <UndoButton ids={[c.id]} />}
     </li>
   );
   return (
@@ -450,6 +465,7 @@ function Changes({ changes, readOnly }: { changes: PlanChange[]; readOnly: boole
                         {g[0].by}, {fmtAgo(g[0].at)}
                       </span>
                     </summary>
+                    {readOnly ? null : <UndoButton ids={g.map((c) => c.id)} />}
                     <ul className="mt-1 border-l border-rule pl-4">{g.map(line)}</ul>
                   </details>
                 </li>
@@ -485,7 +501,7 @@ async function Body({ searchParams }: { searchParams: Promise<SearchParams> }) {
   return (
     <>
       <Header>
-        <div className="label flex flex-wrap justify-center gap-x-1.5 gap-y-1">
+        <div className="label mt-3 flex flex-wrap gap-x-1.5 gap-y-1">
           <span className="whitespace-nowrap !text-ink">{day}</span>
           <span className="whitespace-nowrap">
             · Week {a.week} of {TRAINING_WEEKS}
@@ -495,16 +511,17 @@ async function Body({ searchParams }: { searchParams: Promise<SearchParams> }) {
               · {a.block.block.name} block, week {a.block.weekOf} of {a.block.weeks}
             </span>
           ) : null}
+          {demo ? (
+            <span>· Made-up data</span>
+          ) : (
+            <form action={logout}>
+              ·{" "}
+              <button type="submit" className="label underline decoration-rule underline-offset-4 hover:!text-red">
+                Sign out
+              </button>
+            </form>
+          )}
         </div>
-        {demo ? (
-          <span className="label">Made-up data</span>
-        ) : (
-          <form action={logout}>
-            <button type="submit" className="label underline decoration-rule underline-offset-4 hover:!text-red">
-              Sign out
-            </button>
-          </form>
-        )}
       </Header>
 
       {stravaError ? (
@@ -513,23 +530,26 @@ async function Body({ searchParams }: { searchParams: Promise<SearchParams> }) {
         </p>
       ) : null}
 
-      <div className="mt-10">
-        <Figures a={a} />
-      </div>
-      <div className="rise mt-10" style={step(3)}>
-        <BlockStrip blocks={plan.blocks} weeks={plan.weeks} a={a} selected={week} hrefFor={(w) => `${hrefFor(w)}#week`} />
-      </div>
-
-      <div className="mt-12 grid grid-cols-[minmax(0,1fr)] gap-12 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-x-16 lg:gap-y-14">
+      {/* On a phone: today, then the figures, the charts and the rest. */}
+      <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-x-16 lg:gap-y-12">
+        <div className="order-1 lg:order-none lg:col-span-2">
+          <Figures a={a} />
+        </div>
         <Today plan={plan} a={a} readOnly={readOnly} />
         <div className="order-last space-y-14 lg:order-none lg:col-start-1">
+          <section aria-labelledby="season" className="rise" style={step(4)}>
+            <Heading id="season" title="Blocks and weeks" aside="Pick a week to open it" />
+            <div className="mt-4">
+              <BlockStrip blocks={plan.blocks} weeks={plan.weeks} a={a} selected={week} hrefFor={(w) => `${hrefFor(w)}#week`} />
+            </div>
+          </section>
           <Week plan={plan} a={a} week={week} hrefFor={hrefFor} readOnly={readOnly} />
           <HowItsGoing a={a} />
           <Blocks plan={plan} a={a} readOnly={readOnly} />
           <Numbers plan={plan} a={a} readOnly={readOnly} />
           <Changes changes={changes} readOnly={readOnly} />
         </div>
-        <aside className="rail rise lg:sticky lg:top-[4.75rem] lg:max-h-[calc(100vh-5.75rem)] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start lg:overflow-y-auto" style={step(3)} aria-label="Charts">
+        <aside className="rail rise order-2 lg:order-none lg:col-start-2 lg:row-span-2 lg:row-start-2 lg:self-start" style={step(3)} aria-label="Charts">
           <div className="rail-strip relative -mx-4 flex items-start snap-x snap-mandatory scroll-px-4 gap-8 overflow-x-auto px-4 pb-2 lg:mx-0 lg:flex-col lg:items-stretch lg:gap-5 lg:overflow-visible lg:px-1 lg:pb-4">
             <div className={chart}>
               <PlanCalendar items={plan.items} a={a} hrefFor={(w) => `${hrefFor(w)}#week`} />
@@ -553,6 +573,7 @@ async function Body({ searchParams }: { searchParams: Promise<SearchParams> }) {
         </aside>
       </div>
       <ChartTips />
+      <PlanEffect weeks={a.weeks.map((w) => w.plannedMin)} finishSec={a.raceDay?.totalSec ?? null} />
     </>
   );
 }

@@ -27,9 +27,9 @@ Row Level Security is on with no policies and no grants to `anon` or `authentica
 ## Code
 
 - `src/lib/plan/metrics.ts`: all the maths, pure. Done comes from Strava. Lifts are shown but never count as training hours. Fitness is a 42-day average of an estimated load. The projected race starts from his tests and moves with fitness; its assumptions are constants in `RACE`.
-- `src/lib/plan/edit.ts`: rules for an edit, shared by the form, the actions and the MCP tools. A new distance scales the time, and a ride's new time scales its distance.
-- `src/lib/plan/store.ts`: reads and writes, undo.
-- `src/app/plan/**`, `src/components/plan/**`: the page, its Server Actions, editors and charts.
+- `src/lib/plan/edit.ts`: rules for an edit, shared by the form, the actions and the MCP tools. A new distance scales the time, and a ride's new time scales its distance. `scaleEasy` makes weeks or a block lighter or bigger: easy runs and rides only, from tomorrow on.
+- `src/lib/plan/store.ts`: reads and writes, undo of one change or of a batch made together.
+- `src/app/plan/**`, `src/components/plan/**`: the page, its Server Actions, editors and charts. Sessions drag between days (`DayDrop`), and `PlanEffect` says what each edit did to the hours and the projected finish.
 - `src/lib/mcp/plan-tools.ts`: the same store for Claude (see [MCP.md](MCP.md)).
 
 Planned times use 5:00/km for runs, 28 km/h for rides, and 3:06 per 100 m for swims with their rests.

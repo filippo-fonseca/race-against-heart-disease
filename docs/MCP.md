@@ -166,6 +166,7 @@ The same data and maths as `/plan` ([PLAN.md](PLAN.md)). Every write is logged w
 | `get_plan` | Days with sessions, what was done, notes and week totals, by `week` or `from`/`to` |
 | `list_plan_changes` | Edits, newest first; `made_in: "app"` for his own, `after_id` for only what is new |
 | `add_plan_sessions`, `update_plan_session`, `remove_plan_session` | Sessions. Pass `version` to avoid overwriting a newer edit |
+| `scale_plan_weeks` | Makes the easy runs and rides of a week or a stretch of weeks lighter or bigger by a percentage, from tomorrow on |
 | `update_plan_week`, `update_plan_block`, `update_plan_settings` | Week focus and notes, blocks, time zone, goal and standing notes |
 | `add_test_result` | A new FTP, 5K or swim pace for the projections |
 | `post_plan_note`, `remove_plan_note` | Briefings (one per day, the newest replaces), notes, how it felt |

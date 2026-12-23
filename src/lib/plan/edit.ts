@@ -62,6 +62,37 @@ export function withScaling(was: Size, patch: ItemPatch): ItemPatch {
   return out;
 }
 
+/** A week can be made at most this much lighter or bigger in one go. */
+export const SCALE_LIMIT = 50;
+
+/**
+ * The edits that make a stretch of days lighter or bigger by `percent`. Only
+ * easy runs and rides change: extra or missing volume belongs there, and the
+ * quality sessions and swims are written out rep by rep, so scaling their
+ * totals would leave the set and its distance disagreeing. Runs round to
+ * 500 m and rides to 5 min; anything already marked done or skipped stays.
+ */
+export function scaleEasy(items: PlanItem[], from: string, to: string, percent: number): { item: PlanItem; patch: ItemPatch }[] {
+  if (!Number.isFinite(percent) || percent === 0 || Math.abs(percent) > SCALE_LIMIT) {
+    throw new PlanInputError(`Scale by up to ${SCALE_LIMIT}% either way.`);
+  }
+  const k = 1 + percent / 100;
+  const to500 = (m: number) => Math.max(500, Math.round((m * k) / 500) * 500);
+  const to5 = (min: number) => Math.max(5, Math.round((min * k) / 5) * 5);
+  return items.flatMap((item): { item: PlanItem; patch: ItemPatch }[] => {
+    if (item.date < from || item.date > to || item.intensity !== "easy" || item.status) return [];
+    if (item.sport === "run" && item.distanceM) {
+      const distanceM = to500(item.distanceM);
+      return distanceM === item.distanceM ? [] : [{ item, patch: { distanceM } }];
+    }
+    if (item.sport === "bike" && item.minutes) {
+      const minutes = to5(item.minutes);
+      return minutes === item.minutes ? [] : [{ item, patch: { minutes } }];
+    }
+    return [];
+  });
+}
+
 const blank = (v: string | null | undefined) => (v == null || v.trim() === "" ? null : v.trim());
 
 /** Trim, and refuse anything the plan cannot hold. */

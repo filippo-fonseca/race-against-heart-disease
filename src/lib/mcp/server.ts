@@ -13,6 +13,7 @@ import {
   postPlanNote,
   removePlanNote,
   removePlanSession,
+  scalePlanWeeks,
   updatePlanBlock,
   updatePlanSession,
   updatePlanSettings,
@@ -401,6 +402,23 @@ export function registerTools(server: McpServer): void {
       annotations: DESTRUCTIVE,
     },
     run(planTool(removePlanSession)),
+  );
+
+  server.registerTool(
+    "scale_plan_weeks",
+    {
+      title: "Make weeks lighter or bigger",
+      description:
+        "Scale the easy runs and rides of one week, or of a stretch of weeks such as a block, by a percentage. Works from tomorrow on. Quality and race sessions, swims and lifts keep their size because they are written out rep by rep; edit those one by one. Returns what changed, the new week totals and the projected race.",
+      inputSchema: z.object({
+        from_week: z.number().int().min(1).max(22),
+        to_week: z.number().int().min(1).max(22).nullish().describe("Last week, inclusive. Leave it out for a single week."),
+        percent: z.number().min(-50).max(50).describe("-10 is ten percent lighter, 10 is ten percent bigger."),
+        by,
+      }),
+      annotations: WRITE,
+    },
+    run(planTool(scalePlanWeeks)),
   );
 
   server.registerTool(

@@ -29,6 +29,9 @@ export function SiteHeader({ current }: { current: Current }) {
       active ? "!text-ink" : "!text-ink-faint hover:!text-ink"
     }`;
 
+  // The extra plan tab leaves no room on a phone, so that page drops two links there.
+  const onPhone = current === "plan" ? "max-sm:hidden" : "";
+
   return (
     <header className="sticky top-0 z-50 px-4 pt-3 sm:px-6 sm:pt-4">
       <div className={`mx-auto flex h-14 ${WIDTH[current]} items-center justify-between rounded-2xl bg-paper/80 pl-3 pr-2.5 shadow-[var(--shadow-surface)] backdrop-blur-xl sm:pl-4 sm:pr-3`}>
@@ -39,7 +42,7 @@ export function SiteHeader({ current }: { current: Current }) {
         </Link>
 
         <nav className="flex items-center gap-5 sm:gap-7" aria-label="Site">
-          <Link href="/" className={tab(current === "letter")} aria-current={current === "letter" ? "page" : undefined}>
+          <Link href="/" className={`${tab(current === "letter")} ${onPhone}`} aria-current={current === "letter" ? "page" : undefined}>
             <span className="sm:hidden">Letter</span>
             <span className="hidden sm:inline">The letter</span>
           </Link>
@@ -61,7 +64,7 @@ export function SiteHeader({ current }: { current: Current }) {
             rel="noopener noreferrer"
             aria-label="Source code on GitHub"
             title="Source code on GitHub"
-            className="text-ink-faint transition-colors hover:text-ink"
+            className={`text-ink-faint transition-colors hover:text-ink ${onPhone}`}
           >
             <SocialIcon kind="github" className="h-5 w-5" />
           </a>

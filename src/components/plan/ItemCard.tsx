@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { remove, reorder, setItemStatus } from "@/app/plan/actions";
+import { moveItem, remove, reorder, setItemStatus } from "@/app/plan/actions";
 import { fmtDistance, fmtPlanMin } from "@/lib/plan/describe";
 import type { ItemState } from "@/lib/plan/metrics";
 import type { PlanItem } from "@/lib/plan/types";
 import { SportPill } from "../training/SportPill";
+import { DRAG_TYPE } from "./DayDrop";
 import { ItemForm } from "./ItemForm";
 import { ErrorLine, TextButton, useSave } from "./ui";
 
@@ -14,6 +15,7 @@ export interface ItemView {
   state: ItemState;
   /** What was done in this sport that day; only on the day's first session of the sport. */
   done: { min: number; m: number } | null;
+  today: string;
   first: boolean;
   last: boolean;
 }
@@ -70,6 +72,9 @@ export function ItemCard({ view, big = false, readOnly = false }: { view: ItemVi
     );
   }
 
+  // Closed rows only, so the text of an open one can still be selected.
+  const draggable = !big && !readOnly && !open && !settled;
+
   const title = (
     <>
       <SportPill sport={item.sport} className={big ? "mt-[0.3rem]" : ""} />
@@ -80,7 +85,14 @@ export function ItemCard({ view, big = false, readOnly = false }: { view: ItemVi
   );
 
   return (
-    <li className={big ? "activity-card rounded-2xl bg-paper px-4 py-4 sm:px-6 sm:py-5" : "border-b border-rule last:border-0"}>
+    <li
+      className={big ? "activity-card rounded-2xl bg-paper px-4 py-4 sm:px-6 sm:py-5" : `border-b border-rule last:border-0 ${draggable ? "lg:cursor-grab" : ""}`}
+      draggable={draggable}
+      onDragStart={(e) => {
+        e.dataTransfer.setData(DRAG_TYPE, JSON.stringify({ id: item.id, version: item.version, date: item.date }));
+        e.dataTransfer.effectAllowed = "move";
+      }}
+    >
       {big ? (
         <div className="flex items-start gap-2.5">
           {title}
@@ -115,6 +127,11 @@ export function ItemCard({ view, big = false, readOnly = false }: { view: ItemVi
               {state !== "planned" && !settled ? (
                 <TextButton disabled={pending} onClick={() => run(() => setItemStatus(item.id, item.version, "done"))}>
                   Mark done
+                </TextButton>
+              ) : null}
+              {state === "missed" ? (
+                <TextButton disabled={pending} onClick={() => run(() => moveItem(item.id, item.version, view.today))}>
+                  Move to today
                 </TextButton>
               ) : null}
               {!settled ? (
