@@ -1,6 +1,8 @@
 import type { Activity } from "@/lib/training/types";
 import { ChartFrame } from "./frame";
+import { fmtHM } from "../format";
 import { hrBins } from "../model";
+import { tipProps, type Tip } from "../tips";
 
 const W = 324;
 const H = 110;
@@ -34,6 +36,24 @@ export function HrHistogram({
     hrBins(activities.filter((a) => weekNumberOf(a.date) === i + 1)),
   );
 
+  // The end bins also hold everything below and above the scale (see hrBins).
+  const range = (i: number) =>
+    i === 0 ? `Under ${all[1].lo} bpm` : i === n - 1 ? `${all[i].lo} bpm and up` : `${all[i].lo} to ${all[i + 1].lo - 1} bpm`;
+  const binTip = (i: number): Tip => {
+    const { minutes, sessions } = all[i];
+    if (!sessions) return { title: range(i), note: "No sessions averaged this." };
+    const weekNotes: Record<string, string> = {};
+    perWeek.forEach((bins, w) => {
+      if (bins[i].sessions) weekNotes[w + 1] = `${fmtHM(bins[i].minutes * 60)} in week ${w + 1}, in view`;
+    });
+    return {
+      title: range(i),
+      value: fmtHM(minutes * 60),
+      note: `${sessions} ${sessions === 1 ? "session" : "sessions"} averaged this`,
+      weekNotes,
+    };
+  };
+
   const withHr = activities.filter((a) => a.avgHr != null);
   const totalMin = withHr.reduce((s, a) => s + a.movingTimeSec / 60, 0);
   const weighted = withHr.reduce((s, a) => s + (a.avgHr ?? 0) * (a.movingTimeSec / 60), 0);
@@ -59,7 +79,8 @@ export function HrHistogram({
         {all.map((b, i) => {
           const x = plot.x0 + i * pitch + (pitch - bar) / 2;
           return (
-            <g key={b.lo}>
+            <g key={b.lo} {...tipProps(binTip(i))}>
+              <rect className="tip-hit tip-band" x={plot.x0 + i * pitch} y={plot.y0} width={pitch} height={plot.y1 - plot.y0} />
               <rect
                 x={x}
                 y={y(b.minutes)}

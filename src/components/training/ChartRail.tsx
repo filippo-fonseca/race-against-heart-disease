@@ -62,6 +62,7 @@ export function ChartRail({
             raceDay={cal.raceDay}
             minutes={minutes}
             links={links}
+            activities={activities}
             addDays={cal.addDays}
           />
         </div>

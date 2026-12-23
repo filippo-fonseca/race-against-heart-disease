@@ -119,13 +119,24 @@ export function dayAnchor(date: string): string {
   return `day-${date}`;
 }
 
-/** Avg-HR histogram weighted by moving minutes. Bins are [lo, lo + step). */
-export function hrBins(activities: Activity[], lo = 90, hi = 190, step = 10): { lo: number; minutes: number }[] {
-  const bins = Array.from({ length: (hi - lo) / step }, (_, i) => ({ lo: lo + i * step, minutes: 0 }));
+/** One bar of the heart-rate histogram. */
+export interface HrBin {
+  lo: number;
+  minutes: number;
+  sessions: number;
+}
+
+/**
+ * Avg-HR histogram weighted by moving minutes. Bins are [lo, lo + step); the
+ * first and last also take anything below or above the scale.
+ */
+export function hrBins(activities: Activity[], lo = 90, hi = 190, step = 10): HrBin[] {
+  const bins = Array.from({ length: (hi - lo) / step }, (_, i) => ({ lo: lo + i * step, minutes: 0, sessions: 0 }));
   for (const a of activities) {
     if (a.avgHr == null) continue;
     const idx = Math.min(bins.length - 1, Math.max(0, Math.floor((a.avgHr - lo) / step)));
     bins[idx].minutes += a.movingTimeSec / 60;
+    bins[idx].sessions += 1;
   }
   return bins;
 }

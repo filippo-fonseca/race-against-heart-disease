@@ -1,13 +1,22 @@
 import { ChartFrame, chartSports, sportFill } from "./frame";
 import { SportPill } from "../SportPill";
-import { fmtHours } from "../format";
+import { fmtHM, fmtHours, fmtWeekRange } from "../format";
 import type { WeekSlot } from "../model";
+import { sportRows, tipProps, type Tip } from "../tips";
 
 const W = 324;
 const H = 128;
 const LEFT = 18;
 const BOTTOM = 14;
 const TOP = 6;
+
+function weekTip(s: WeekSlot, currentWeek: number): Tip {
+  const title = `Week ${s.week} · ${fmtWeekRange(s.weekStart)}`;
+  if (s.totalSec > 0) {
+    return { title, value: `${fmtHM(s.totalSec)}${s.week === currentWeek ? " so far" : ""}`, rows: sportRows(s.bySportSec) };
+  }
+  return { title, note: s.week > currentWeek ? "Still to come." : s.week === currentWeek ? "Nothing logged yet." : "Nothing logged." };
+}
 
 /** Thin stacked bars, one per week of the window: logged hours only, stacked SWIM, BIKE, RUN, LIFT. */
 export function WeeklyHours({ slots, currentWeek }: { slots: WeekSlot[]; currentWeek: number }) {
@@ -47,7 +56,8 @@ export function WeeklyHours({ slots, currentWeek }: { slots: WeekSlot[]; current
           const x = plot.x0 + i * pitch + (pitch - bar) / 2;
           let acc = 0;
           return (
-            <g key={s.week} className="wk-bar" data-week={s.week}>
+            <g key={s.week} className="wk-bar" data-week={s.week} {...tipProps(weekTip(s, currentWeek))}>
+              <rect className="tip-hit tip-band" x={plot.x0 + i * pitch} y={plot.y0} width={pitch} height={plot.y1 - plot.y0} />
               {chartSports.map((sport) => {
                 const sec = s.bySportSec[sport];
                 if (!sec) return null;

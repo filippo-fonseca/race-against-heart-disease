@@ -7,6 +7,7 @@ import { Mark } from "@/components/marks";
 import { Disclaimer } from "@/components/Disclaimer";
 import { SiteHeader } from "@/components/SiteHeader";
 import { ChartRail } from "@/components/training/ChartRail";
+import { ChartTips } from "@/components/training/ChartTips";
 import { DayJump } from "@/components/training/DayJump";
 import { Log } from "@/components/training/Log";
 import { Numerals } from "@/components/training/Numerals";
@@ -193,6 +194,7 @@ async function Body({ searchParams }: { searchParams: Promise<SearchParams> }) {
 
       <ScrollSpy rootId="training-root" />
       <DayJump rootId="training-root" />
+      <ChartTips />
     </>
   );
 }

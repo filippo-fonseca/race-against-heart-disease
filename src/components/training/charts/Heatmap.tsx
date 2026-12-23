@@ -1,5 +1,9 @@
+import { totalsBySport } from "@/lib/training/aggregate";
+import { dayNumber } from "@/lib/training/dates";
+import type { Activity } from "@/lib/training/types";
 import { ChartFrame } from "./frame";
 import { fmtDay, fmtHM, fmtMonth } from "../format";
+import { sportRows, tipProps, type Tip } from "../tips";
 
 const CELL = 11;
 const GAP = 3;
@@ -20,6 +24,7 @@ export function Heatmap({
   raceDay,
   minutes,
   links,
+  activities,
   addDays,
 }: {
   start: string;
@@ -30,6 +35,7 @@ export function Heatmap({
   minutes: Map<string, number>;
   /** feed link per trained YYYY-MM-DD */
   links: Map<string, string>;
+  activities: Activity[];
   addDays: (iso: string, n: number) => string;
 }) {
   const width = LEFT + totalWeeks * PITCH;
@@ -52,6 +58,20 @@ export function Heatmap({
       }
     }
   }
+
+  const dayTip = (date: string, min: number): Tip => {
+    const title = `Day ${dayNumber(date)} · ${fmtDay(date)}`;
+    if (min > 0) {
+      const t = totalsBySport(activities.filter((a) => a.date === date));
+      return {
+        title,
+        value: fmtHM(min * 60),
+        rows: sportRows({ swim: t.swim.timeSec, bike: t.bike.timeSec, run: t.run.timeSec, strength: t.strength.timeSec }),
+      };
+    }
+    if (date === raceDay) return { title, note: "Race day." };
+    return { title, note: date > today ? "Still to come." : date === today ? "Nothing logged yet." : "Rest day." };
+  };
 
   const trained = cells.filter((c) => c.min > 0).length;
   const pastDays = cells.filter((c) => c.date <= today).length;
@@ -85,7 +105,7 @@ export function Heatmap({
           const opacity = c.min > 0 ? 0.18 + 0.82 * t : 1;
           const rect = (
             <rect
-              key={c.date}
+              className="cal-cell"
               x={c.x}
               y={c.y}
               width={CELL}
@@ -96,14 +116,24 @@ export function Heatmap({
               strokeWidth={1}
             />
           );
+          // Covers the gaps too, so the card does not blink between days.
+          const hit = <rect className="tip-hit" x={c.x - GAP / 2} y={c.y - GAP / 2} width={PITCH} height={PITCH} />;
+          const tip = tipProps(dayTip(c.date, c.min));
           const href = links.get(c.date);
-          if (!href) return rect;
+          if (!href) {
+            return (
+              <g key={c.date} {...tip}>
+                {rect}
+                {hit}
+              </g>
+            );
+          }
           const label = `${fmtDay(c.date)}, ${fmtHM(c.min * 60)}`;
           return (
             // A plain SVG link; DayJump (client) turns the click into an in-place scroll or navigation.
-            <a key={c.date} href={href} className="cal-day" aria-label={label}>
-              <title>{label}</title>
+            <a key={c.date} href={href} className="cal-day" aria-label={label} {...tip}>
               {rect}
+              {hit}
             </a>
           );
         })}
