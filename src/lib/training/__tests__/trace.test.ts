@@ -43,40 +43,23 @@ test("a session that never leaves the hidden radius has no map", () => {
   assert.equal(buildRoute(undefined), null);
 });
 
-/** Swims at a steady pace with a rest after each entry, one sample a second. */
-function swim(sets: { metres: number; per100: number }[], rest: number) {
-  const time = [0];
-  const distance = [0];
-  for (const [k, set] of sets.entries()) {
-    const base = distance.at(-1)!;
-    const secs = (set.metres / 100) * set.per100;
-    if (k > 0) {
-      time.push(time.at(-1)! + rest);
-      distance.push(base);
-    }
-    for (let s = 1; s <= secs; s++) {
-      time.push(time.at(-1)! + 1);
-      distance.push(base + (set.metres * s) / secs);
-    }
-  }
-  return { time, distance };
-}
+const laps = (...ls: [number, number][]) => ls.map(([distance, moving_time]) => ({ distance, moving_time }));
 
-test("swim pace is per 100 m, without the rests", () => {
-  const g = buildTrace("swim", swim([{ metres: 100, per100: 120 }, { metres: 100, per100: 100 }, { metres: 100, per100: 110 }], 60)).graph!;
+test("swim pace is per 100 m of the laps, spread over laps of any length", () => {
+  const g = buildTrace("swim", {}, laps([200, 230], [50, 50], [0, 9], [50, 54], [150, 180])).graph!;
   assert.equal(g.kind, "swim-pace");
-  assert.equal(g.values.length, 3);
-  [120, 100, 110].forEach((want, i) => assert.ok(Math.abs(g.values[i] - want) <= 2, `${g.values[i]} is about ${want}`));
+  assert.deepEqual(g.values, [115, 115, 104, 120, 120]);
+  assert.equal(g.span, 500);
 });
 
-test("lengths the watch filled in at once do not count as fast swimming", () => {
-  const s = swim([{ metres: 200, per100: 110 }], 0);
-  for (const d of [225, 250, 275, 300]) {
-    s.time.push(s.time.at(-1)! + 1);
-    s.distance.push(d);
-  }
-  const g = buildTrace("swim", s).graph!;
-  assert.ok(Math.min(...g.values) >= 105, `fastest is ${Math.min(...g.values)}`);
+test("a miscounted lap does not count as fast swimming", () => {
+  const g = buildTrace("swim", {}, laps([200, 235], [75, 57], [100, 115], [150, 125], [100, 116])).graph!;
+  assert.deepEqual(g.values, [118, 118, 115, 116]);
+});
+
+test("a swim too short for a pace line falls back to heart rate", () => {
+  const time = Array.from({ length: 200 }, (_, i) => i);
+  assert.equal(buildTrace("swim", { time, heartrate: time.map(() => 120) }, laps([50, 60])).graph?.kind, "hr");
 });
 
 test("run pace leaves out stops, and rides and lifts show heart rate", () => {

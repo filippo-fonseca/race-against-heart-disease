@@ -1,8 +1,9 @@
-import { bucketOf, toSport, type Activity, type ActivityPhoto } from "./types";
+import { bucketOf, toSport, type Activity, type ActivityPhoto, type ActivityTrace } from "./types";
 import { db, toActivityRow, type AthleteRow } from "./db";
 import { keepUploadedPhotos } from "./photos";
 import {
   getActivity,
+  getActivityLaps,
   getActivityStreams,
   getValidToken,
   listActivities,
@@ -153,13 +154,17 @@ export async function syncActivity(athlete: AthleteRow, id: number | string): Pr
 
 /**
  * Build and store one activity's route shape and marquee graph (one Strava
- * request). An activity hidden on Strava gets an empty one, which also clears
+ * request, two for a swim). An activity hidden on Strava gets an empty one, which also clears
  * whatever was stored before it was hidden.
  */
 async function syncTrace(token: string, activity: StravaSummaryActivity): Promise<void> {
   const hidden = activity.private === true || activity.visibility === "only_me";
   const sport = bucketOf(toSport(activity.sport_type ?? activity.type ?? ""));
-  const trace = hidden ? { route: null, graph: null } : buildTrace(sport, await getActivityStreams(token, activity.id));
+  let trace: ActivityTrace = { route: null, graph: null };
+  if (!hidden) {
+    const laps = sport === "swim" ? await getActivityLaps(token, activity.id) : [];
+    trace = buildTrace(sport, await getActivityStreams(token, activity.id), laps);
+  }
   const { error } = await db()
     .from("activity_traces")
     .upsert({ activity_id: activity.id, version: TRACE_VERSION, trace, updated_at: new Date().toISOString() });
