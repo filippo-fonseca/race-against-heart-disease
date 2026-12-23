@@ -49,7 +49,7 @@ The race is the demonstration. The message is prevention. Coronary heart disease
 
 - **Strava is the source of truth.** A webhook, a daily cron and a backfill script cache activities in Supabase. Visitors never hit Strava, and photos added after upload are picked up on the next sync.
 - **Live fundraising.** The total, goal and donor count come straight from DonorDrive's public API and refresh every 10 minutes.
-- **A Grok bot that logs training.** `/api/mcp` is a remote MCP server with 10 tools: overview, fundraising, list, log, update and delete activities, resync, and photo management. It writes to Strava, never directly to the database.
+- **Agents that keep the log and the plan.** `/api/mcp` is a remote MCP server for Claude and a Grok bot. Activities are written to Strava, never directly to the database; photos and the private training plan live in Supabase. Agents can call `get_guide` for how to use it.
 - **One accent colour.** A calm black and white page, with red reserved for the call to action and the headline, a soft gradient glow behind the hero, and a dot grid that parts around the cursor.
 - **Respectful by default.** No tracking, no cookies and no analytics beyond the host's. `prefers-reduced-motion` stills every animation.
 
@@ -72,12 +72,12 @@ flowchart LR
 | Training log page | [`src/app/training/page.tsx`](src/app/training/page.tsx) |
 | Strava client, sync, webhook | [`src/lib/training/`](src/lib/training), [`src/app/api/strava/`](src/app/api/strava) |
 | Fundraising (DonorDrive) | [`src/lib/fundraising.ts`](src/lib/fundraising.ts) |
-| MCP server for the Grok bot | [`src/app/api/mcp/route.ts`](src/app/api/mcp/route.ts), [`src/lib/mcp/`](src/lib/mcp) |
+| MCP server for Claude and the Grok bot | [`src/app/api/mcp/route.ts`](src/app/api/mcp/route.ts), [`src/lib/mcp/`](src/lib/mcp) |
 
 Deeper docs:
 
 - [`docs/TRAINING-LOG.md`](docs/TRAINING-LOG.md): design, data flow, sport buckets and setup.
-- [`docs/MCP.md`](docs/MCP.md): connecting the Grok bot. Its system prompt is in [`docs/GROK-BOT-PROMPT.md`](docs/GROK-BOT-PROMPT.md).
+- [`docs/MCP.md`](docs/MCP.md): the MCP server and how to connect Claude or the Grok bot. The bot's system prompt is in [`docs/GROK-BOT-PROMPT.md`](docs/GROK-BOT-PROMPT.md).
 - [`docs/ADMIN.md`](docs/ADMIN.md): the private `/admin` page.
 
 ## Run it locally
