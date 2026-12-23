@@ -1,0 +1,105 @@
+import { RACE_DAY, TRAINING_START, addDays, isISODate, toUTC, fromUTC } from "../training/dates";
+import type { SportBucket } from "../training/types";
+import type { PlanItem } from "./types";
+
+/**
+ * Rules for editing a session, shared by the page's form, the Server Actions
+ * and the MCP tools. Pure, so the form can show the scaled value as you type
+ * and the server can apply the same rule.
+ */
+
+/** A bad edit, with a message meant for whoever made it. */
+export class PlanInputError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "PlanInputError";
+  }
+}
+
+/** Planning rates: 5:00/km, 28 km/h, and swims at the 3:06 per 100 m his longer ones take with rests. */
+const RUN_MIN_PER_KM = 5;
+const BIKE_KM_PER_MIN = 28 / 60;
+const SWIM_MIN_PER_100M = 3.1;
+
+/** Planned minutes for a distance when nothing better is known. */
+export function estimateMinutes(sport: SportBucket, distanceM: number): number | null {
+  if (distanceM <= 0) return null;
+  if (sport === "run") return Math.round((distanceM / 1000) * RUN_MIN_PER_KM);
+  if (sport === "bike") return Math.round(distanceM / 1000 / BIKE_KM_PER_MIN);
+  if (sport === "swim") return Math.round((distanceM / 100) * SWIM_MIN_PER_100M);
+  return null;
+}
+
+type Size = Pick<PlanItem, "sport" | "distanceM" | "minutes">;
+
+/** The session's minutes after its distance changes, keeping the pace it was planned at. */
+export function minutesForDistance(was: Size, distanceM: number | null): number | null {
+  if (!distanceM) return was.minutes;
+  if (!was.distanceM || !was.minutes) return estimateMinutes(was.sport, distanceM);
+  return Math.max(1, Math.round((was.minutes * distanceM) / was.distanceM));
+}
+
+/** A ride is planned by time, so its (approximate) distance follows the minutes. Other sports keep theirs. */
+export function distanceForMinutes(was: Size, minutes: number | null): number | null {
+  if (was.sport !== "bike" || !minutes) return was.distanceM;
+  const kmPerMin = was.distanceM && was.minutes ? was.distanceM / 1000 / was.minutes : BIKE_KM_PER_MIN;
+  return Math.round(minutes * kmPerMin) * 1000;
+}
+
+export type ItemPatch = Partial<Omit<PlanItem, "id" | "version">>;
+
+/**
+ * Fill in what an edit implies: a new distance scales the time and a ride's
+ * new time scales its distance, unless the edit sets both itself.
+ */
+export function withScaling(was: Size, patch: ItemPatch): ItemPatch {
+  const out = { ...patch };
+  const size: Size = { ...was, sport: patch.sport ?? was.sport };
+  const newDistance = patch.distanceM !== undefined && patch.distanceM !== was.distanceM;
+  const newMinutes = patch.minutes !== undefined && patch.minutes !== was.minutes;
+  if (newDistance && !newMinutes) out.minutes = minutesForDistance(size, patch.distanceM ?? null);
+  else if (newMinutes && !newDistance) out.distanceM = distanceForMinutes(size, patch.minutes ?? null);
+  return out;
+}
+
+const blank = (v: string | null | undefined) => (v == null || v.trim() === "" ? null : v.trim());
+
+/** Trim, and refuse anything the plan cannot hold. */
+export function cleanItemPatch(patch: ItemPatch): ItemPatch {
+  const out: ItemPatch = { ...patch };
+  if (out.date !== undefined) assertPlanDate(out.date);
+  if (out.title !== undefined) {
+    out.title = out.title.trim();
+    if (!out.title) throw new PlanInputError("Give the session a title.");
+    if (out.title.length > 160) throw new PlanInputError("Keep the title under 160 characters.");
+  }
+  for (const k of ["details", "rpe", "target"] as const) if (out[k] !== undefined) out[k] = blank(out[k]);
+  if (out.details && out.details.length > 6000) throw new PlanInputError("Keep the details under 6,000 characters.");
+  const caps = { distanceM: 300_000, actualDistanceM: 300_000, minutes: 900, actualMinutes: 900 } as const;
+  for (const k of Object.keys(caps) as (keyof typeof caps)[]) {
+    const v = out[k];
+    if (v === undefined || v === null) continue;
+    if (!Number.isFinite(v) || v < 0 || v > caps[k]) {
+      throw new PlanInputError(k.endsWith("istanceM") ? "Distance has to be between 0 and 300 km." : "Time has to be between 0 and 900 minutes.");
+    }
+    if (v === 0) out[k] = null;
+  }
+  return out;
+}
+
+/** A real calendar day inside the training window. */
+export function assertPlanDate(date: string): string {
+  if (!isISODate(date) || fromUTC(toUTC(date)) !== date) throw new PlanInputError(`"${date}" is not a date (use YYYY-MM-DD).`);
+  if (date < TRAINING_START || date > RACE_DAY) {
+    throw new PlanInputError(`The plan runs from ${TRAINING_START} to ${RACE_DAY}; ${date} is outside it.`);
+  }
+  return date;
+}
+
+/** Notes can also land a little after race day. */
+export function assertNoteDate(date: string): string {
+  if (!isISODate(date) || fromUTC(toUTC(date)) !== date || date < TRAINING_START || date > addDays(RACE_DAY, 30)) {
+    throw new PlanInputError(`"${date}" is not a day this plan covers (use YYYY-MM-DD).`);
+  }
+  return date;
+}

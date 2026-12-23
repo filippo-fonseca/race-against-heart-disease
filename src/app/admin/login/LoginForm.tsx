@@ -5,10 +5,12 @@ import { login, type LoginState } from "./actions";
 
 const initial: LoginState = { error: null };
 
-export function LoginForm() {
+/** `next` picks the page to open after signing in. */
+export function LoginForm({ next = "admin" }: { next?: "admin" | "plan" }) {
   const [state, action, pending] = useActionState(login, initial);
   return (
     <form action={action} className="mt-8 max-w-[22rem]" aria-describedby={state.error ? "login-error" : undefined}>
+      <input type="hidden" name="next" value={next} />
       <label htmlFor="password" className="label block">
         Password
       </label>

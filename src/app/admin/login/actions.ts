@@ -21,5 +21,6 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
   if (!(await startSession())) {
     return { error: "ADMIN_SESSION_SECRET is not configured on the server." };
   }
-  redirect("/admin");
+  // Two fixed destinations only: the form never chooses where to go.
+  redirect(formData.get("next") === "plan" ? "/plan" : "/admin");
 }

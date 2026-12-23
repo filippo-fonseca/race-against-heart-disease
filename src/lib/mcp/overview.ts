@@ -7,7 +7,7 @@ import { ATHLETE, ATHLETE_TIME_ZONE, todayForAthletes, TRAINING_START_DATE, trai
 /**
  * Read-only tools: get_overview and get_fundraising. Server only (Supabase).
  * The site is retroactive: it shows what was done (Strava activities) over
- * the training window, with no plan.
+ * the training window. The private plan has its own tools (plan-tools.ts).
  */
 
 interface ActivityTotalsRow extends TotalsRow {

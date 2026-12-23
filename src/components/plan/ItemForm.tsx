@@ -1,0 +1,137 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { saveItem } from "@/app/plan/actions";
+import { RACE_DAY, TRAINING_START } from "@/lib/training/dates";
+import { SPORTS, type SportBucket } from "@/lib/training/types";
+import { distanceForMinutes, minutesForDistance } from "@/lib/plan/edit";
+import type { PlanItem } from "@/lib/plan/types";
+import { sportLabel } from "../training/format";
+import { ErrorLine, Field, FormButtons, TextButton, inputClass, useSave } from "./ui";
+
+const show = (n: number | null) => (n === null ? "" : String(Number(n.toFixed(2))));
+/** Swims are written in metres, runs and rides in kilometres. */
+const toShown = (sport: SportBucket, m: number | null) => (m === null ? "" : show(sport === "swim" ? m : m / 1000));
+const toMetres = (sport: SportBucket, v: string) => {
+  const n = Number(v.replace(",", "."));
+  return v.trim() === "" || !Number.isFinite(n) ? null : sport === "swim" ? n : n * 1000;
+};
+
+/** Add or edit one session. Changing the distance scales the time (and a ride's time its distance) until both are set by hand. */
+export function ItemForm({ item, date, onClose }: { item: PlanItem | null; date: string; onClose: () => void }) {
+  const { error, pending, run } = useSave(onClose);
+  const [sport, setSport] = useState<SportBucket>(item?.sport ?? "run");
+  const [distance, setDistance] = useState(toShown(sport, item?.distanceM ?? null));
+  const [minutes, setMinutes] = useState(show(item?.minutes ?? null));
+  const [byHand, setByHand] = useState({ distance: false, minutes: false });
+  const [overrule, setOverrule] = useState(item?.actualDistanceM != null || item?.actualMinutes != null || item?.status != null);
+  const was = { sport, distanceM: item?.sport === sport ? item.distanceM : null, minutes: item?.sport === sport ? item.minutes : null };
+
+  const onDistance = (v: string) => {
+    setDistance(v);
+    setByHand((b) => ({ ...b, distance: true }));
+    const m = toMetres(sport, v);
+    if (!byHand.minutes && m) setMinutes(show(minutesForDistance(was, m)));
+  };
+  const onMinutes = (v: string) => {
+    setMinutes(v);
+    setByHand((b) => ({ ...b, minutes: true }));
+    const n = Number(v);
+    if (sport === "bike" && !byHand.distance && n > 0) setDistance(toShown(sport, distanceForMinutes(was, n)));
+  };
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    run(() => saveItem(item?.id ?? null, item?.version ?? 0, form));
+  };
+  const unit = sport === "swim" ? "m" : "km";
+
+  return (
+    <form onSubmit={submit} className="space-y-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Field label="Title" className="col-span-2 sm:col-span-4">
+          <input name="title" required maxLength={160} defaultValue={item?.title ?? ""} className={inputClass} />
+        </Field>
+        <Field label="Day">
+          <input name="date" type="date" required min={TRAINING_START} max={RACE_DAY} defaultValue={item?.date ?? date} className={inputClass} />
+        </Field>
+        <Field label="Sport">
+          <select
+            name="sport"
+            value={sport}
+            onChange={(e) => {
+              setSport(e.target.value as SportBucket);
+              setDistance("");
+            }}
+            className={inputClass}
+          >
+            {SPORTS.map((s) => (
+              <option key={s} value={s}>
+                {sportLabel[s]}
+              </option>
+            ))}
+          </select>
+        </Field>
+        {sport === "strength" ? (
+          <input type="hidden" name="distance" value="" />
+        ) : (
+          <Field label="Distance" hint={unit}>
+            <input name="distance" inputMode="decimal" value={distance} onChange={(e) => onDistance(e.target.value)} className={inputClass} />
+          </Field>
+        )}
+        <Field label="Time" hint="min">
+          <input name="minutes" inputMode="decimal" value={minutes} onChange={(e) => onMinutes(e.target.value)} className={inputClass} />
+        </Field>
+        <Field label="Pace or power">
+          <input name="target" maxLength={80} defaultValue={item?.target ?? ""} className={inputClass} />
+        </Field>
+        <Field label="RPE">
+          <input name="rpe" maxLength={40} defaultValue={item?.rpe ?? ""} className={inputClass} />
+        </Field>
+        <Field label="Intensity">
+          <select name="intensity" defaultValue={item?.intensity ?? "easy"} className={inputClass}>
+            <option value="easy">Easy</option>
+            <option value="quality">Quality</option>
+            <option value="race">Race effort</option>
+          </select>
+        </Field>
+        <Field label="Details" hint="one step per line" className="col-span-2 sm:col-span-4">
+          <textarea name="details" rows={5} maxLength={6000} defaultValue={item?.details ?? ""} className={inputClass} />
+        </Field>
+      </div>
+
+      {overrule ? (
+        <div className="grid grid-cols-2 gap-3 border-t border-rule pt-4 sm:grid-cols-4">
+          <Field label="What happened">
+            <select name="status" defaultValue={item?.status ?? ""} className={inputClass}>
+              <option value="">Go by Strava</option>
+              <option value="done">Done</option>
+              <option value="skipped">Skipped</option>
+            </select>
+          </Field>
+          {sport === "strength" ? (
+            <input type="hidden" name="actualDistance" value="" />
+          ) : (
+            <Field label="Really did" hint={unit}>
+              <input name="actualDistance" inputMode="decimal" defaultValue={toShown(sport, item?.actualDistanceM ?? null)} className={inputClass} />
+            </Field>
+          )}
+          <Field label="Really took" hint="min">
+            <input name="actualMinutes" inputMode="decimal" defaultValue={show(item?.actualMinutes ?? null)} className={inputClass} />
+          </Field>
+        </div>
+      ) : (
+        <>
+          <input type="hidden" name="status" value="" />
+          <input type="hidden" name="actualDistance" value="" />
+          <input type="hidden" name="actualMinutes" value="" />
+        </>
+      )}
+
+      <ErrorLine error={error} />
+      <FormButtons pending={pending} onCancel={onClose}>
+        {item && !overrule ? <TextButton onClick={() => setOverrule(true)}>Strava got it wrong</TextButton> : null}
+      </FormButtons>
+    </form>
+  );
+}

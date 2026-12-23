@@ -1,6 +1,6 @@
 # MCP server (Grok bot control)
 
-The site runs a remote [Model Context Protocol](https://modelcontextprotocol.io) server so the owner's Grok bot can keep Filippo's training log accurate. The bot does three things and nothing else: it **logs and edits Strava activities**, it **attaches photos** to them, and it reads (the overview, the activity list, the fundraising total). There is no training plan and no second athlete: the site is a retroactive log of what Filippo did, from day 1 (November 2, 2026) to race day (April 4, 2027). Everything the bot writes shows up on `/training` and the homepage on the next page load.
+The site runs a remote [Model Context Protocol](https://modelcontextprotocol.io) server so the owner's Grok bot can keep Filippo's training log accurate. The bot does three things and nothing else: it **logs and edits Strava activities**, it **attaches photos** to them, and it reads (the overview, the activity list, the fundraising total). The training log is a retroactive log of what Filippo did, from day 1 (November 2, 2026) to race day (April 4, 2027). The same server also gives Claude the tools for his private training plan (see [Training plan](#training-plan-private)). Everything the bot writes shows up on `/training` and the homepage on the next page load.
 
 - **URL:** `https://www.againstheartdisease.xyz/api/mcp` (the `race-against-heart-disease.vercel.app` address works too)
 - **Transport:** Streamable HTTP, stateless (each POST is a complete JSON-RPC exchange; no sessions). Built on `mcp-handler` 2.3.0 and `@modelcontextprotocol/server` 2.3.1, so it answers both the 2025-era protocol (`2025-06-18` and earlier Streamable HTTP clients) and the 2026-07-28 revision.
@@ -155,6 +155,20 @@ Edits photos the bot added (source `mcp`). Any combination of: a new `caption` f
 
 **`remove_photo`** `{ activity_id, photo_id }`
 Removes one photo the bot added and deletes its file. Strava photos are refused (remove them in the Strava app; the site follows).
+
+### Training plan (private)
+
+The same data and maths as `/plan` ([PLAN.md](PLAN.md)). Every write is logged with who made it (`by`, default "Claude") and shows on the page at the next load. Nothing here touches Strava. Whoever holds `MCP_TOKEN` can read and edit the plan, so any bot given the token gets the plan too.
+
+| Tool | Does |
+| --- | --- |
+| `get_plan_overview` | Today, block and week, this week's totals, today's and tomorrow's sessions, how the plan is going, projected race, tests, blocks, his latest own edits |
+| `get_plan` | Days with sessions, what was done, notes and week totals, by `week` or `from`/`to` |
+| `list_plan_changes` | Edits, newest first; `made_in: "app"` for his own, `after_id` for only what is new |
+| `add_plan_sessions`, `update_plan_session`, `remove_plan_session` | Sessions. Pass `version` to avoid overwriting a newer edit |
+| `update_plan_week`, `update_plan_block`, `update_plan_settings` | Week focus and notes, blocks, time zone, goal and standing notes |
+| `add_test_result` | A new FTP, 5K or swim pace for the projections |
+| `post_plan_note`, `remove_plan_note` | Briefings (one per day, the newest replaces), notes, how it felt |
 
 ## Connecting the Grok app (grok.com)
 

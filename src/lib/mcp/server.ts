@@ -3,6 +3,21 @@ import { z } from "zod";
 import { getFundraisingSummary, getOverview } from "./overview";
 import { deleteActivityTool, listActivitiesTool, logActivities, resyncStrava, updateActivityTool } from "./activity-tools";
 import { addPhoto, removePhoto, updatePhoto } from "./photo-tools";
+import {
+  addPlanSessions,
+  addTestResult,
+  getPlan,
+  getPlanOverview,
+  listPlanChanges,
+  planTool,
+  postPlanNote,
+  removePlanNote,
+  removePlanSession,
+  updatePlanBlock,
+  updatePlanSession,
+  updatePlanSettings,
+  updatePlanWeek,
+} from "./plan-tools";
 import { McpToolError } from "./validate";
 
 /**
@@ -16,10 +31,12 @@ import { McpToolError } from "./validate";
 export const SERVER_INFO = { name: "race-against-heart-disease", version: "1.0.0" };
 
 export const SERVER_INSTRUCTIONS = [
-  "Training backend for Filippo Fonseca, preparing for IRONMAN 70.3 Texas on 2027-04-04. The site tracks only him. There is no training plan: the site is a retroactive log of what he did, from day 1 (2026-11-02) to race day.",
+  "Training backend for Filippo Fonseca, preparing for IRONMAN 70.3 Texas on 2027-04-04. The site tracks only him. It has two halves: the public log of what he did, from day 1 (2026-11-02) to race day, and his private training plan, which only he and this server can see.",
   "Call get_overview first in every conversation: it returns today's date in America/New_York, today's day number in the training window, days to race, and totals by sport.",
   "Dates are always YYYY-MM-DD.",
   "Strava is the single source of truth for activities: log_activities and update_activity write to Filippo's Strava and the site mirrors it. Recorded workouts arrive on their own (resync_strava forces it), so use log_activities only for sessions that were never recorded.",
+  "The plan tools (get_plan_overview, get_plan, add_plan_sessions, update_plan_session, and so on) read and edit the private plan at /plan. He edits it there too, so read it fresh before you answer or change anything, and call list_plan_changes with made_in app to see what he changed himself. The plan never writes to Strava, and Strava alone decides what counts as done.",
+  "Never put anything from the plan, its notes or his tests anywhere public, including Strava names, descriptions and photo captions, unless he asks.",
   "Activities cannot be deleted through Strava's API: deletion happens in the Strava app, and the site follows automatically. Uploaded photos live only on this server.",
 ].join(" ");
 
@@ -269,5 +286,221 @@ export function registerTools(server: McpServer): void {
       annotations: DESTRUCTIVE,
     },
     run(async (args) => removePhoto(args)),
+  );
+
+  /* ---------------------------------------------------------------- */
+  /* Private training plan                                              */
+  /* ---------------------------------------------------------------- */
+
+  const by = z.string().max(40).nullish().describe('Who is making the change, shown in the change log. Defaults to "Claude".');
+  const sessionFields = {
+    details: z.string().max(6000).nullish().describe("The session itself, one step per line."),
+    distance_m: z.number().min(0).max(300_000).nullish().describe("Planned distance in metres (6 km is 6000). Swims and runs are planned by distance."),
+    minutes: z.number().min(0).max(900).nullish().describe("Planned minutes. Rides and lifts are planned by time. Leave it out for swims and runs and it follows the distance."),
+    intensity: z.enum(["easy", "quality", "race"]).describe("easy, quality (intervals, threshold, sweet spot, time trials) or race. Used for the load estimate."),
+    rpe: z.string().max(20).nullish().describe('Effort out of 10, e.g. "3-4".'),
+    target: z.string().max(120).nullish().describe('Pace or power, e.g. "4:00-4:10/km" or "180-200 W".'),
+  };
+
+  server.registerTool(
+    "get_plan_overview",
+    {
+      title: "Plan overview",
+      description:
+        "Start here for anything about the training plan. Returns today (in the plan's own time zone), the block and which week of it, this week's planned and done totals, today's and tomorrow's sessions with their full details, how much of the plan is done so far, the projected race, current test results, every block, his standing notes, and the latest edits he made on the page himself. Takes no arguments.",
+      inputSchema: z.object({}),
+      annotations: READ_ONLY,
+    },
+    run(planTool(async () => getPlanOverview())),
+  );
+
+  server.registerTool(
+    "get_plan",
+    {
+      title: "Read planned days",
+      description:
+        "Planned sessions day by day, with ids, details, what was really done that day, the state of each session (done, missed, skipped, today, planned), notes, and each week's planned and done totals. Give week (1 to 22), or from and to (at most 42 days). With no arguments: the next seven days.",
+      inputSchema: z.object({
+        week: z.number().int().min(1).max(22).nullish().describe("Plan week, 1 to 22. Week 1 starts Mon 2026-11-02."),
+        from: date("First day").nullish(),
+        to: date("Last day, inclusive").nullish(),
+      }),
+      annotations: READ_ONLY,
+    },
+    run(planTool(getPlan)),
+  );
+
+  server.registerTool(
+    "list_plan_changes",
+    {
+      title: "What changed in the plan",
+      description:
+        "Every edit to the plan, newest first: when, by whom, and in plain words what changed. made_in app gives only the edits he made on the page. Keep latest_id and pass it as after_id next time to get only what is new.",
+      inputSchema: z.object({
+        since: z.string().max(40).nullish().describe("Only changes after this date or timestamp, e.g. 2026-12-23T16:00:00Z."),
+        after_id: z.number().int().min(0).nullish().describe("Only changes after this change id."),
+        made_in: z.enum(["app", "mcp"]).nullish().describe("app: edited by him on the page. mcp: edited through these tools."),
+        limit: z.number().int().min(1).max(200).optional().describe("Default 50."),
+      }),
+      annotations: READ_ONLY,
+    },
+    run(planTool(listPlanChanges)),
+  );
+
+  server.registerTool(
+    "add_plan_sessions",
+    {
+      title: "Add planned sessions",
+      description:
+        "Add one or more sessions to the plan. Read the days first with get_plan so nothing is added twice. Returns the new sessions with their ids and the totals of the weeks they fall in.",
+      inputSchema: z.object({
+        sessions: z
+          .array(z.object({ date: date("Day of the session"), sport, title: z.string().min(1).max(160).describe("Short name, e.g. Long run."), ...sessionFields, intensity: sessionFields.intensity.optional() }))
+          .min(1)
+          .max(40),
+        by,
+      }),
+      annotations: { ...WRITE, idempotentHint: false },
+    },
+    run(planTool(addPlanSessions)),
+  );
+
+  server.registerTool(
+    "update_plan_session",
+    {
+      title: "Edit a planned session",
+      description:
+        "Change one planned session: only the fields you pass change. A new distance scales the time at the pace it was planned at, and a ride's new time scales its distance, unless you pass both; rewrite details yourself when the set changes. Give a new date to move it. status overrules Strava (done or skipped; null hands it back to Strava). actual_distance_m and actual_minutes are only for when Strava recorded it wrong. Returns before, after and the new week totals.",
+      inputSchema: z.object({
+        id: z.string().min(1).describe("Session id from get_plan."),
+        fields: z.object({
+          date: date("New day").optional(),
+          sport: sport.optional(),
+          title: z.string().min(1).max(160).optional(),
+          ...sessionFields,
+          intensity: sessionFields.intensity.optional(),
+          position: z.number().int().min(0).max(20).optional().describe("Order within the day, 0 first."),
+          status: z.enum(["done", "skipped"]).nullable().optional(),
+          actual_distance_m: z.number().min(0).max(300_000).nullish(),
+          actual_minutes: z.number().min(0).max(900).nullish(),
+        }),
+        version: z.number().int().nullish().describe("The version you read. If he has edited the session since, the call is refused instead of overwriting him."),
+        by,
+      }),
+      annotations: WRITE,
+    },
+    run(planTool(updatePlanSession)),
+  );
+
+  server.registerTool(
+    "remove_plan_session",
+    {
+      title: "Remove a planned session",
+      description: "Take one session out of the plan. It stays in the change log and he can bring it back with Undo on the page. To skip a session but keep it visible, use update_plan_session with status skipped.",
+      inputSchema: z.object({ id: z.string().min(1).describe("Session id from get_plan."), by }),
+      annotations: DESTRUCTIVE,
+    },
+    run(planTool(removePlanSession)),
+  );
+
+  server.registerTool(
+    "update_plan_week",
+    {
+      title: "Edit a week",
+      description: "Change a week's focus line, whether it is a recovery week, or its notes. Sessions are edited one by one with update_plan_session.",
+      inputSchema: z.object({
+        week: z.number().int().min(1).max(22),
+        focus: z.string().max(200).optional(),
+        recovery: z.boolean().optional(),
+        notes: z.string().max(4000).nullish().describe("null clears them."),
+        by,
+      }),
+      annotations: WRITE,
+    },
+    run(planTool(updatePlanWeek)),
+  );
+
+  server.registerTool(
+    "update_plan_block",
+    {
+      title: "Edit a block",
+      description: "Rename a training block, change its focus or key sessions, or move its first or last week. Neighbouring blocks give way so every week keeps one block. Sessions do not move. Returns every block.",
+      inputSchema: z.object({
+        id: z.string().min(1).describe("Block id from get_plan_overview."),
+        name: z.string().max(60).optional(),
+        start_week: z.number().int().min(1).max(22).optional(),
+        end_week: z.number().int().min(1).max(22).optional(),
+        focus: z.string().max(400).nullish(),
+        key_sessions: z.string().max(1000).nullish(),
+        by,
+      }),
+      annotations: WRITE,
+    },
+    run(planTool(updatePlanBlock)),
+  );
+
+  server.registerTool(
+    "update_plan_settings",
+    {
+      title: "Edit plan settings",
+      description: "Change the plan's time zone (which day counts as today), weight, goal time, the threshold heart rates used for the load estimate, or his standing notes (replaces the whole text, so read it first).",
+      inputSchema: z.object({
+        time_zone: z.string().max(60).optional().describe("e.g. America/Chicago or America/New_York."),
+        weight_kg: z.number().optional(),
+        goal_sec: z.number().int().optional().describe("Goal finish in seconds (5:30:00 is 19800)."),
+        threshold_hr_bike: z.number().int().optional(),
+        threshold_hr_run: z.number().int().optional(),
+        standing_notes: z.string().max(6000).optional(),
+        by,
+      }),
+      annotations: WRITE,
+    },
+    run(planTool(updatePlanSettings)),
+  );
+
+  server.registerTool(
+    "add_test_result",
+    {
+      title: "Record a test result",
+      description: "Record a test so projections start from it: ftp_w (watts), run_5k_sec (5K time in seconds) or swim_100_sec (threshold pace per 100 m in seconds, CSS). Only numbers he gave or that a test produced.",
+      inputSchema: z.object({
+        date: date("Day of the test"),
+        kind: z.enum(["ftp_w", "run_5k_sec", "swim_100_sec"]),
+        value: z.number().positive(),
+        note: z.string().max(300).nullish(),
+        by,
+      }),
+      annotations: { ...WRITE, idempotentHint: false },
+    },
+    run(planTool(addTestResult)),
+  );
+
+  server.registerTool(
+    "post_plan_note",
+    {
+      title: "Post a note or briefing",
+      description:
+        "Put a note on a day of the plan. Use kind briefing for the evening briefing (a second one for the same day replaces the first), felt for how a session felt in his words, and note for anything else. Plain text; blank lines separate paragraphs.",
+      inputSchema: z.object({
+        date: date("Day the note is about"),
+        body: z.string().min(1).max(8000),
+        kind: z.enum(["briefing", "note", "felt"]).optional().describe("Default note."),
+        replace: z.boolean().optional().describe("Replace that day's notes of the same kind. Default true for briefings, false otherwise."),
+        by,
+      }),
+      annotations: { ...WRITE, idempotentHint: false },
+    },
+    run(planTool(postPlanNote)),
+  );
+
+  server.registerTool(
+    "remove_plan_note",
+    {
+      title: "Remove a note",
+      description: "Remove one note or briefing by id. It stays in the change log and can be undone on the page.",
+      inputSchema: z.object({ id: z.string().min(1).describe("Note id from get_plan."), by }),
+      annotations: DESTRUCTIVE,
+    },
+    run(planTool(removePlanNote)),
   );
 }
