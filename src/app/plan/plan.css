@@ -26,8 +26,8 @@
   --press: #fff;
   --card-shadow: 0 2px 4px rgba(70, 80, 110, 0.08), 0 8px 22px rgba(120, 130, 160, 0.2);
   --ev-shadow: 1px 2px 5px rgba(150, 160, 185, 0.35);
-  --contrast: #000;
   --past: #5a6070;
+  --done: 36%;
   --hatch: rgba(100, 110, 140, 0.13);
   --track: rgba(120, 130, 155, 0.16);
   --today-wash: rgba(216, 18, 31, 0.035);
@@ -41,9 +41,10 @@
   --drop: rgba(0, 0, 0, 0.55);
   --glint: rgba(255, 255, 255, 0.035);
   --rule: rgba(255, 255, 255, 0.09);
-  --edge: #57343a;
-  --card-edge: #5e2c32;
+  --edge: #5f383e;
+  --card-edge: #7c343b;
   --button: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 2px 6px rgba(0, 0, 0, 0.45);
+  --done: 26%;
   --button-red: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 0 0 3px rgba(255, 60, 60, 0.16), 0 6px 18px rgba(255, 40, 40, 0.3);
   --lit-red: linear-gradient(180deg, #f2404b, var(--red-fill));
   --ink-faint: #97938f;
@@ -51,7 +52,6 @@
   --press: #232327;
   --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 10px 26px rgba(0, 0, 0, 0.45);
   --ev-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
-  --contrast: #fff;
   --past: #45454c;
   --hatch: rgba(255, 255, 255, 0.07);
   --track: rgba(255, 255, 255, 0.1);
@@ -469,7 +469,7 @@
   cursor: grab;
 }
 .neo .ev[data-state="done"] {
-  background: color-mix(in srgb, var(--c) 36%, var(--fill));
+  background: color-mix(in srgb, var(--c) var(--done), var(--fill));
 }
 .neo .ev[data-state="missed"],
 .neo .ev[data-state="skipped"] {

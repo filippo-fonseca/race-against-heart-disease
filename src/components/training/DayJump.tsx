@@ -11,6 +11,8 @@ function scrollToHash(hash: string): boolean {
   if (!id) return false;
   const el = document.getElementById(id);
   if (!el) return false;
+  const week = el.closest("details");
+  if (week) week.open = true;
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   return true;
@@ -28,7 +30,7 @@ function scrollWhenReady(hash: string) {
 
 /**
  * Calendar day → its sessions in the feed. Intercepts clicks on `a.cal-day`
- * inside `rootId`: a day already rendered just scrolls into view; an older day
+ * inside `rootId`: a day already rendered opens its week and scrolls into view; an older day
  * navigates in place to the page that renders its week (the link's ?weeks=N),
  * then scrolls once it appears. Also honours a `#day-…` hash on first load,
  * which the browser cannot do itself because the feed streams in after the

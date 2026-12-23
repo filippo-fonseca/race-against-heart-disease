@@ -1,3 +1,4 @@
+import { Activity, ArrowUpRight, Baby, Bike, BookOpen, CalendarDays, Globe, HeartPulse, MapPin, PersonStanding, Route, Stamp, Timer } from "lucide-react";
 import type { CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -12,12 +13,17 @@ import { SocialIcon, SocialRow, liveSocials } from "./Socials";
 import { StravaEmbed } from "./StravaEmbed";
 import { WhyVideo } from "./WhyVideo";
 import { sportFill } from "./training/charts/frame";
+import { SportIcon } from "./training/SportPill";
+import type { SportBucket } from "@/lib/training/types";
+
+/** One icon per figure in `stats`, in its order. */
+const STAT_ICON = [Timer, Globe, Baby, PersonStanding, Bike];
 
 /** Stagger index for the `.rise` animation. */
 const step = (i: number) => ({ "--i": i }) as CSSProperties;
 
-/** Route bar colours: the training log's sport palette (sportFill). */
-const LEG_FILL: Record<string, string> = { Swim: sportFill.swim, Bike: sportFill.bike, Run: sportFill.run };
+/** Each leg's sport, for its colour and icon. */
+const LEG_SPORT: Record<(typeof site.race.legs)[number]["label"], SportBucket> = { Swim: "swim", Bike: "bike", Run: "run" };
 
 /** Anchor for the letter itself, linked from the hero ("Read the letter"). */
 const LETTER_ID = "letter";
@@ -39,8 +45,16 @@ export function Letter() {
       <header className="rise flex flex-col items-center gap-2 text-center" style={step(0)}>
         <Mark className="beat h-12 w-12 text-red sm:h-14 sm:w-14" />
         <div className="font-serif text-[1.25rem] leading-none tracking-tight sm:text-[1.4rem]">{site.name}</div>
-        <div className="label mt-1">
-          {site.race.name} · {site.race.city}, {site.race.stateAbbr} · {site.race.dateLabel}
+        <div className="label mt-1 flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+          <span>{site.race.name}</span>
+          <span className="inline-flex items-center gap-1.5">
+            <MapPin aria-hidden="true" className="ico" />
+            {site.race.city}, {site.race.stateAbbr}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <CalendarDays aria-hidden="true" className="ico" />
+            {site.race.dateLabel}
+          </span>
         </div>
       </header>
 
@@ -59,7 +73,15 @@ export function Letter() {
             alt="IRONMAN"
             width={960}
             height={238}
-            className="inline-block h-[1.08em] w-auto align-baseline"
+            className="inline-block dark:hidden h-[1.08em] w-auto align-baseline"
+            priority
+          />
+          <Image
+            src="/ironman-logo-dark.png"
+            alt="IRONMAN"
+            width={960}
+            height={238}
+            className="hidden dark:inline-block h-[1.08em] w-auto align-baseline"
             priority
           />{" "}
           Foundation
@@ -108,24 +130,26 @@ export function Letter() {
           href={site.donateUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="pill pill-red cta-glow !h-14 !gap-3 whitespace-nowrap !px-6 !text-[1.1rem] sm:!px-8 sm:!text-[1.25rem] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red"
+          className="pill pill-red cta-glow !h-14 !gap-3 !rounded-2xl !px-6 !text-[1.1rem] sm:!px-8 sm:!text-[1.25rem] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red"
         >
-          <Mark className="h-5 w-5" />
+          <Mark />
           Donate through {site.charity.team}
         </a>
         {/* Secondary actions: clearly buttons, quieter than Donate. */}
         <div className="mt-1 flex flex-wrap items-center justify-center gap-2.5">
           <a
             href={`#${LETTER_ID}`}
-            className="pill !h-10 !gap-2 bg-ink !px-4 !text-[0.98rem] text-paper transition-[background-color,transform] hover:bg-ink/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            className="pill pill-ghost !h-10 !px-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red"
           >
-            Read the letter <span aria-hidden="true">↓</span>
+            <BookOpen aria-hidden="true" />
+            Read the letter
           </a>
           <Link
             href="/training"
-            className="pill !h-10 !gap-2 bg-red/10 !px-4 !text-[0.98rem] text-red shadow-[inset_0_0_0_1px_rgba(216,18,31,0.28)] transition-[background-color,transform] hover:bg-red/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red"
+            className="pill pill-ghost !h-10 !px-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red"
           >
-            Follow the training <span aria-hidden="true">→</span>
+            <Activity aria-hidden="true" />
+            Follow the training
           </Link>
         </div>
       </div>
@@ -210,16 +234,17 @@ export function Letter() {
             <div className="label mt-1 !normal-case !tracking-normal !text-ink-soft !text-[0.8rem]">
               {site.author.title} · {site.author.role}
             </div>
-            <div className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1.5">
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
               {liveSocials().map((s) => (
                   <a
                     key={s.label}
                     href={s.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="label underline decoration-rule underline-offset-4 hover:text-red"
+                    className="pill pill-ghost pill-sm"
                   >
-                    {s.label} ↗
+                    <SocialIcon kind={s.kind} />
+                    {s.label}
                   </a>
                 ))}
             </div>
@@ -232,10 +257,11 @@ export function Letter() {
               rel="noopener noreferrer"
               className="pill pill-red cta-glow !h-12 !px-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red"
             >
-              <Mark className="h-5 w-5" />
+              <Mark />
               Give through {site.charity.team}
             </a>
             <Link href="/training" className="pill pill-ghost !h-12 !px-6">
+              <Activity aria-hidden="true" />
               Follow the training
             </Link>
           </div>
@@ -257,42 +283,58 @@ export function Letter() {
 
       {/* the figures behind the argument */}
       <section className="rise mt-20" style={step(10)} aria-label="Campaign figures">
-        <div className="label text-center">Why it matters</div>
+        <div className="label flex items-center justify-center gap-2">
+          <HeartPulse aria-hidden="true" className="ico" />
+          Why it matters
+        </div>
         <dl className="mt-8 flex flex-wrap justify-center gap-4">
-          {stats.map((s) => (
+          {stats.map((s, i) => {
+            const Icon = STAT_ICON[i % STAT_ICON.length];
+            return (
             <div
               key={s.value + s.sourceLabel}
               className="stat-card flex w-full flex-col items-center rounded-2xl bg-paper px-6 py-7 text-center sm:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.7rem)]"
             >
-              <dt className="num text-[2.4rem] leading-none text-ink">{s.value}</dt>
+              <dt className="num flex flex-col items-center gap-3 text-[2.4rem] leading-none text-ink">
+                <Icon aria-hidden="true" className="h-7 w-7 text-red" strokeWidth={1.75} />
+                {s.value}
+              </dt>
               <dd className="mt-3 max-w-[18rem] font-serif text-[1rem] leading-snug text-ink-soft">
                 {s.label}{" "}
                 <a
                   href={s.source}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="label whitespace-nowrap underline decoration-rule underline-offset-4 hover:text-red"
+                  className="label inline-flex items-center gap-1 whitespace-nowrap underline decoration-rule underline-offset-4 hover:text-red"
                 >
-                  {s.sourceLabel} ↗
+                  {s.sourceLabel}
+                  <ArrowUpRight aria-hidden="true" className="ico !h-3.5 !w-3.5" />
                 </a>
               </dd>
             </div>
-          ))}
+            );
+          })}
         </dl>
       </section>
 
       {/* the route, drawn to scale */}
       <section className="rise mx-auto mt-20 max-w-[720px]" style={step(11)} aria-label="Race distances, to scale">
         <div className="flex items-end justify-between">
-          <span className="label">The route, to scale</span>
+          <span className="label inline-flex items-center gap-2">
+            <Route aria-hidden="true" className="ico" />
+            The route, to scale
+          </span>
           <span className="label !text-red">{site.race.totalMiles} miles</span>
         </div>
         <div className="mt-3 flex items-start gap-1">
           {site.race.legs.map((leg) => (
             <div key={leg.label} className="relative min-w-[5.5rem]" style={{ flexGrow: leg.miles }}>
               {/* Each leg in its sport colour, the same palette as the training log. */}
-              <div className="h-2 rounded-full" style={{ background: LEG_FILL[leg.label] }} />
-              <div className="label mt-2 !text-ink">{leg.label}</div>
+              <div className="h-2 rounded-full" style={{ background: sportFill[LEG_SPORT[leg.label]] }} />
+              <div className="label mt-2 flex items-center gap-1.5 !text-ink">
+                <SportIcon sport={LEG_SPORT[leg.label]} style={{ color: sportFill[LEG_SPORT[leg.label]] }} />
+                {leg.label}
+              </div>
               <div className="label">{leg.miles} mi</div>
             </div>
           ))}
@@ -302,17 +344,18 @@ export function Letter() {
       <Disclaimer className="rise mt-16" />
 
       <footer className="rise mt-8 flex flex-col items-center gap-3 border-t border-rule pt-6 text-center sm:flex-row sm:justify-between" style={step(12)}>
-        <span className="label">
+        <span className="label inline-flex items-center gap-2">
+          <Stamp aria-hidden="true" className="ico" />
           Postmarked {site.race.city}, {site.race.stateAbbr} · {site.race.postmarkDate}
         </span>
         <a
           href={site.repo}
           target="_blank"
           rel="noopener noreferrer"
-          className="label inline-flex items-center gap-2 underline decoration-rule underline-offset-4 hover:text-red"
+          className="pill pill-ghost pill-sm"
         >
-          <SocialIcon kind="github" className="h-4 w-4" />
-          Source on GitHub ↗
+          <SocialIcon kind="github" />
+          Source on GitHub
         </a>
       </footer>
     </article>

@@ -1,3 +1,4 @@
+import { ArrowLeft, Flag, MousePointerClick, Pointer, Rotate3d, ZoomIn } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -14,6 +15,13 @@ export const metadata: Metadata = {
   title: "My training in 3D",
   description: `Every day from day one to ${site.race.name} as a 3D skyline: one tower per training day, stacked by sport.`,
 };
+
+const HINTS = [
+  { icon: Rotate3d, text: "Drag to orbit" },
+  { icon: ZoomIn, text: "Scroll to zoom" },
+  { icon: Pointer, text: "Hover a day" },
+  { icon: MousePointerClick, text: "Click to open it in the log" },
+];
 
 /** Builds the skyline from the cached Strava data at request time. */
 async function Scene() {
@@ -50,7 +58,7 @@ export default function Training3DPage() {
                 <SportPill key={s} sport={s} />
               ))}
               <span className="label inline-flex items-center gap-1.5">
-                <span className="inline-block h-2.5 w-2.5 rounded-full bg-red" /> Race day
+                <Flag aria-hidden="true" className="ico" /> Race day
               </span>
             </div>
           </header>
@@ -68,9 +76,17 @@ export default function Training3DPage() {
           </div>
 
           <div className="mt-4 flex flex-col items-center gap-3 text-center">
-            <p className="label">Drag to orbit · scroll to zoom · hover a day · click to open it in the log</p>
+            <ul className="label flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+              {HINTS.map(({ icon: Icon, text }) => (
+                <li key={text} className="inline-flex items-center gap-1.5">
+                  <Icon aria-hidden="true" className="ico" />
+                  {text}
+                </li>
+              ))}
+            </ul>
             <Link href="/training" className="pill pill-ghost !h-11 !px-5">
-              ← Back to the training log
+              <ArrowLeft aria-hidden="true" />
+              Back to the training log
             </Link>
           </div>
         </article>

@@ -70,7 +70,7 @@ function Header({ children }: { children?: ReactNode }) {
         </h1>
         {children}
       </div>
-      <Image src="/ironman-703-texas.png" alt={site.race.name} width={964} height={415} className="hidden h-14 w-auto sm:block" priority />
+      <Image src="/ironman-703-texas.png" alt={site.race.name} width={964} height={415} className="dark:brightness-110 hidden h-14 w-auto sm:block" priority />
     </header>
   );
 }

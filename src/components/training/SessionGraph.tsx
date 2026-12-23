@@ -1,3 +1,4 @@
+import { ChartSpline, HeartPulse, Map } from "lucide-react";
 import type { ActivityTrace, SportBucket, TraceGraph, TraceRoute } from "@/lib/training/types";
 import { fmtHM, fmtMS } from "./format";
 import { sportFill } from "./charts/frame";
@@ -110,6 +111,7 @@ const ZONES = 12;
 
 /** The marquee graph on a session card, with its range on the left and how far along underneath. */
 function MarqueeGraph({ g, sport }: { g: TraceGraph; sport: SportBucket }) {
+  const Icon = g.kind === "hr" ? HeartPulse : ChartSpline;
   const pts = plot(g);
   const n = g.values.length;
   const zones = Math.min(ZONES, n);
@@ -121,7 +123,10 @@ function MarqueeGraph({ g, sport }: { g: TraceGraph; sport: SportBucket }) {
   return (
     <figure className="min-w-0">
       <figcaption className="flex items-baseline justify-between gap-3">
-        <span className="label !text-ink">{TITLE[g.kind]}</span>
+        <span className="label inline-flex items-center gap-1.5 !text-ink">
+          <Icon aria-hidden="true" className="ico !h-3.5 !w-3.5" />
+          {TITLE[g.kind]}
+        </span>
         <span className="label whitespace-nowrap">{graphPeak(g)}</span>
       </figcaption>
       <p className="sr-only">
@@ -172,7 +177,10 @@ export function SessionTrace({ trace, sport }: { trace: ActivityTrace | null | u
     <div className={`mt-5 grid gap-5 ${route && graph ? "sm:grid-cols-[11rem_minmax(0,1fr)]" : ""}`}>
       {route ? (
         <figure className="flex min-w-0 flex-col">
-          <figcaption className="label !text-ink">Route</figcaption>
+          <figcaption className="label flex items-center gap-1.5 !text-ink">
+            <Map aria-hidden="true" className="ico !h-3.5 !w-3.5" />
+            Route
+          </figcaption>
           <div className="mt-2 flex h-40 items-center justify-center rounded-xl bg-desk/60 p-2 sm:h-auto sm:min-h-32 sm:flex-1">
             <RouteShape route={route} sport={sport} className="h-full max-h-36 w-full" />
           </div>

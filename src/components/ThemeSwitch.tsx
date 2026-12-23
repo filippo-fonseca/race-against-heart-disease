@@ -13,10 +13,10 @@ export function ThemeSwitch() {
       onClick={() => setTheme(next)}
       aria-label={`Switch to ${next} mode`}
       title={`Switch to ${next} mode`}
-      className="theme-switch grid h-8 w-8 shrink-0 place-items-center rounded-full text-red shadow-[0_0_0_1px_var(--rule)] transition-colors hover:bg-red-fill hover:text-white"
+      className="theme-switch pill pill-ghost pill-sm !px-2"
     >
-      <Sun aria-hidden="true" className="h-4 w-4" />
-      <Moon aria-hidden="true" className="h-4 w-4" />
+      <Sun aria-hidden="true" />
+      <Moon aria-hidden="true" />
     </button>
   );
 }

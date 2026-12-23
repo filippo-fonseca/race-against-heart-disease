@@ -1,3 +1,4 @@
+import { Activity, CalendarDays, HandHeart, Mail } from "lucide-react";
 import Link from "next/link";
 import { Mark } from "./marks";
 import { NavName } from "./NavName";
@@ -26,13 +27,10 @@ const WIDTH: Record<Current, string> = {
  * as the page's sheet so their edges align.
  */
 export function SiteHeader({ current }: { current: Current }) {
-  const tab = (active: boolean) =>
-    `label whitespace-nowrap !tracking-[0.06em] transition-colors ${
-      active ? "!text-ink" : "!text-ink-faint hover:!text-ink"
-    }`;
+  const tab = "pill pill-ghost pill-sm max-sm:!px-2.5 max-[359px]:[&>svg]:hidden";
 
-  // The extra plan tab leaves no room on a phone, so that page drops two links there.
-  const onPhone = current === "plan" ? "max-sm:hidden" : "";
+  // The extra plan tab leaves no room on a phone, so that page drops the letter and Donate there. GitHub is also in every footer.
+  const onPhone = current === "plan" ? "max-sm:!hidden" : "";
 
   return (
     <header className="sticky top-0 z-50 px-4 pt-3 sm:px-6 sm:pt-4">
@@ -43,20 +41,24 @@ export function SiteHeader({ current }: { current: Current }) {
           <NavName name={site.name} revealAfterId={current === "letter" ? "letter-title" : undefined} />
         </Link>
 
-        <nav className="flex items-center gap-3.5 sm:gap-6" aria-label="Site">
-          <Link href="/" className={`${tab(current === "letter")} ${onPhone}`} aria-current={current === "letter" ? "page" : undefined}>
+        <nav className="flex items-center gap-1.5 sm:gap-2" aria-label="Site">
+          <Link href="/" className={`${tab} ${onPhone}`} aria-current={current === "letter" ? "page" : undefined}>
+            <Mail aria-hidden="true" />
             <span className="sm:hidden">Letter</span>
             <span className="hidden sm:inline">The letter</span>
           </Link>
           <Link
             href="/training"
-            className={tab(current === "training")}
+            className={tab}
             aria-current={current === "training" ? "page" : undefined}
           >
-            Training log
+            <Activity aria-hidden="true" />
+            <span className="sm:hidden">Training</span>
+            <span className="hidden sm:inline">Training log</span>
           </Link>
           {current === "plan" ? (
-            <Link href="/plan" className={tab(true)} aria-current="page">
+            <Link href="/plan" className={tab} aria-current="page">
+              <CalendarDays aria-hidden="true" />
               My plan
             </Link>
           ) : null}
@@ -66,17 +68,18 @@ export function SiteHeader({ current }: { current: Current }) {
             rel="noopener noreferrer"
             aria-label="Source code on GitHub"
             title="Source code on GitHub"
-            className={`text-ink-faint transition-colors hover:text-ink ${onPhone}`}
+            className="pill pill-ghost pill-sm !px-2 max-sm:!hidden"
           >
-            <SocialIcon kind="github" className="h-5 w-5" />
+            <SocialIcon kind="github" />
           </a>
           <ThemeSwitch />
           <a
             href={site.donateUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="pill pill-red !h-8 !px-3.5 !text-[14px]"
+            className={`pill pill-red pill-sm ${onPhone}`}
           >
+            <HandHeart aria-hidden="true" className="max-sm:hidden" />
             Donate
           </a>
         </nav>

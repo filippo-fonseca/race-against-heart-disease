@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ActivityPhoto } from "@/lib/training/types";
@@ -160,8 +161,8 @@ function Lightbox({
         </div>
         <div className="flex items-center gap-4 font-mono text-[0.8rem] text-white">
           {n > 1 ? (
-            <button type="button" onClick={() => step(-1)} className="rounded-full px-3 py-1.5 ring-1 ring-white hover:bg-white hover:text-black" aria-label="Previous photo">
-              ←
+            <button type="button" onClick={() => step(-1)} className="pill pill-ghost pill-sm" aria-label="Previous photo">
+              <ChevronLeft aria-hidden="true" />
             </button>
           ) : null}
           <span aria-live="polite">
@@ -169,8 +170,8 @@ function Lightbox({
             {n > 1 ? `${index + 1} / ${n}` : ""}
           </span>
           {n > 1 ? (
-            <button type="button" onClick={() => step(1)} className="rounded-full px-3 py-1.5 ring-1 ring-white hover:bg-white hover:text-black" aria-label="Next photo">
-              →
+            <button type="button" onClick={() => step(1)} className="pill pill-ghost pill-sm" aria-label="Next photo">
+              <ChevronRight aria-hidden="true" />
             </button>
           ) : null}
         </div>
@@ -179,10 +180,10 @@ function Lightbox({
         type="button"
         ref={closeRef}
         onClick={close}
-        className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white text-[1.3rem] leading-none text-black"
+        className="pill pill-ghost !absolute right-4 top-4 !h-10 !px-2.5"
         aria-label="Close photo"
       >
-        ×
+        <X aria-hidden="true" />
       </button>
     </dialog>
   );

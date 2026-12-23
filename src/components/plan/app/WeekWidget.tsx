@@ -64,7 +64,7 @@ export function WeekWidget({ week, wide = false }: { week: number; wide?: boolea
       <div className={wide ? "flex flex-col gap-x-8 gap-y-5 lg:flex-row lg:items-center" : ""}>
       <div className={`flex items-center gap-4 ${wide ? "lg:w-[17rem] lg:shrink-0" : ""}`}>
         <Ring share={w.plannedMin ? w.doneMin / w.plannedMin : 0}>
-          <span className="num block text-[1.2rem] leading-none"><Measure>{fmtHM(w.doneMin * 60)}</Measure></span>
+          <span className="num block text-[1.1rem] leading-none"><Measure>{fmtHM(w.doneMin * 60)}</Measure></span>
         </Ring>
         <p className="font-serif text-[1.1rem] leading-snug">
           {week > a.week ? "Nothing done yet." : `${fmtHM(w.doneMin * 60)} done`}

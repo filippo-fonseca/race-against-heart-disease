@@ -35,7 +35,7 @@ async function Scene({ searchParams }: { searchParams: Promise<SearchParams> }) 
           <Link
             key={s}
             href={`/training/3d/simulate?day=${s}`}
-            className={`pill !h-9 !px-4 !text-[0.9rem] ${s === day ? "bg-ink text-paper" : "pill-ghost"}`}
+            className={`pill !h-9 !px-4 !text-[0.9rem] ${s === day ? "pill-red" : "pill-ghost"}`}
           >
             {s === TRAINING_DAYS ? "Race day" : `Day ${s}`}
           </Link>
