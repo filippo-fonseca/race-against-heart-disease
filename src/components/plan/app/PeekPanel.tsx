@@ -1,8 +1,9 @@
 "use client";
 
+import { CalendarDays, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { fmtPlanDay } from "@/lib/plan/describe";
-import { SportPill } from "../../training/SportPill";
+import { SportTag } from "./icons";
 import { SessionBody } from "../ItemCard";
 import { ItemForm } from "../ItemForm";
 import { dayViews } from "../views";
@@ -40,24 +41,23 @@ export function PeekPanel({ open }: { open: Peek }) {
         <div className="flex items-center justify-between gap-3">
           <button
             type="button"
-            className="label underline decoration-rule underline-offset-4 hover:!text-red"
+            className="neo-act"
             onClick={() => {
               peek(null);
               go("day", date);
             }}
           >
+            <CalendarDays aria-hidden="true" />
             {fmtPlanDay(date)}
           </button>
           <button type="button" className="neo-btn w-9" aria-label="Close" onClick={() => peek(null)}>
-            <svg viewBox="0 0 12 12" className="h-3 w-3" aria-hidden="true">
-              <path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-            </svg>
+            <X aria-hidden="true" />
           </button>
         </div>
         {view ? (
           <>
             <div className="mt-4 flex items-center gap-2.5">
-              <SportPill sport={view.item.sport} />
+              <SportTag sport={view.item.sport} />
               <span className={`label ${view.state === "missed" ? "!text-red" : ""}`}>{{ done: "Done", missed: "Missed", skipped: "Skipped", today: "Today", planned: "Planned" }[view.state]}</span>
             </div>
             <h2 className="mb-5 mt-2 font-serif text-[1.8rem] leading-tight tracking-tight">{view.item.title}</h2>

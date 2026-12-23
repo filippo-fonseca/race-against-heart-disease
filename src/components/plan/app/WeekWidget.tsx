@@ -1,11 +1,12 @@
 "use client";
 
+import { Target } from "lucide-react";
 import { fmtDistance, fmtPlanMin } from "@/lib/plan/describe";
 import { ENDURANCE, type WeekStat } from "@/lib/plan/metrics";
 import { weekStartFor } from "@/lib/training/dates";
 import { sportFill } from "../../training/charts/frame";
 import { fmtHM, fmtWeekRange } from "../../training/format";
-import { SportPill } from "../../training/SportPill";
+import { SportTag } from "./icons";
 import { Widget } from "./bits";
 import { usePlan } from "./context";
 
@@ -37,8 +38,8 @@ function Rows({ w, wide }: { w: WeekStat; wide: boolean }) {
   return (
     <ul className={wide ? "grid flex-1 gap-x-6 gap-y-4 sm:grid-cols-2 xl:grid-cols-4" : "mt-4 space-y-3"}>
       {rows.map((r) => (
-        <li key={r.sport} className="grid grid-cols-[3.2rem_minmax(0,1fr)] items-center gap-x-2 gap-y-1.5">
-          <SportPill sport={r.sport} className="justify-self-start" />
+        <li key={r.sport} className="grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-x-2 gap-y-1.5">
+          <SportTag sport={r.sport} className="justify-self-start" />
           <span className="num whitespace-nowrap text-right text-[0.88rem] leading-none">
             {r.done}
             <span className="text-ink-soft"> of {r.planned}</span>
@@ -58,7 +59,7 @@ export function WeekWidget({ week, wide = false }: { week: number; wide?: boolea
   const w = a.weeks[week - 1];
   const now = week === a.week;
   return (
-    <Widget id="week" title={now ? "This week" : `Week ${week}`} aside={fmtWeekRange(weekStartFor(week))}>
+    <Widget id="week" icon={<Target />} title={now ? "This week" : `Week ${week}`} aside={fmtWeekRange(weekStartFor(week))}>
       <div className={wide ? "flex flex-col gap-x-8 gap-y-5 lg:flex-row lg:items-center" : ""}>
       <div className={`flex items-center gap-4 ${wide ? "lg:w-[17rem] lg:shrink-0" : ""}`}>
         <Ring share={w.plannedMin ? w.doneMin / w.plannedMin : 0}>

@@ -4,7 +4,7 @@ import { fmtRaceTime } from "@/lib/plan/describe";
 import type { PlanSettings } from "@/lib/plan/types";
 import { ChartFrame } from "../../training/charts/frame";
 import { fmtDay } from "../../training/format";
-import { SportPill } from "../../training/SportPill";
+import { SportTag } from "../app/icons";
 import { tipProps } from "../../training/tips";
 import { BOTTOM, GridLine, RIGHT, TOP, W, WeekLabels, linePath } from "./axis";
 
@@ -90,7 +90,7 @@ export function RaceProjection({ a, settings }: { a: Analysis; settings: PlanSet
           ] as const
         ).map(([s, nowSec, sec, how]) => (
           <li key={s} className="flex items-center gap-2">
-            <SportPill sport={s} />
+            <SportTag sport={s} />
             <span className="num text-[0.8rem] text-ink">
               <span className="text-ink-soft">{fmtRaceTime(nowSec)} today, </span>
               {fmtRaceTime(sec)}

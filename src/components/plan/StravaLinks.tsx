@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronsDown, RefreshCw, Replace, Unlink, X } from "lucide-react";
 import { useState } from "react";
 import { editStravaLinks } from "@/app/plan/actions";
 import { fmtDistance, fmtPlanDay, fmtPlanMin } from "@/lib/plan/describe";
@@ -10,7 +11,7 @@ import { daysBetween } from "@/lib/training/dates";
 import { SocialIcon } from "../Socials";
 import { fmtMS, sportLabel } from "../training/format";
 import { MiniTrace } from "../training/SessionGraph";
-import { SportPill } from "../training/SportPill";
+import { SportTag } from "./app/icons";
 import { STRAVA_ORANGE, StravaLink } from "../training/StravaLink";
 import { usePlan } from "./app/context";
 import { ErrorLine, TextButton, inputClass, useSave } from "./ui";
@@ -63,7 +64,7 @@ function Picker({ item, exclude, pending, onPick, onClose }: { item: PlanItem; e
             return (
               <li key={x.id} className="border-b border-rule last:border-0">
                 <button type="button" disabled={pending} onClick={() => onPick(x.id)} className="strava-pick flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-left disabled:opacity-50">
-                  <SportPill sport={x.sport} />
+                  <SportTag sport={x.sport} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-serif text-[1.05rem] leading-snug text-ink">{x.name}</span>
                     <span className="num block text-[0.8rem] text-ink-soft">{[fmtPlanDay(x.date), ...size(x)].join(" · ")}</span>
@@ -77,9 +78,9 @@ function Picker({ item, exclude, pending, onPick, onClose }: { item: PlanItem; e
       ) : (
         <p className="mt-3 px-1 text-[1.02rem] text-ink-soft">{words.length ? "No activity matches that." : "There are no other activities to link."}</p>
       )}
-      <div className="mt-2 flex gap-5 px-1">
-        {found.length > count ? <TextButton onClick={() => setCount(count + 2 * PAGE)}>Show more</TextButton> : null}
-        <TextButton onClick={onClose}>Cancel</TextButton>
+      <div className="mt-2 flex flex-wrap gap-2 px-1">
+        {found.length > count ? <TextButton icon={<ChevronsDown />} onClick={() => setCount(count + 2 * PAGE)}>Show more</TextButton> : null}
+        <TextButton icon={<X />} onClick={onClose}>Cancel</TextButton>
       </div>
     </div>
   );
@@ -104,11 +105,11 @@ function LinkedCard({ act, onChange, onRemove, pending }: { act: Recorded; onCha
       <p className="num mt-2.5 text-[0.95rem] text-ink">{stats.join(" · ")}</p>
       {act.trace ? <MiniTrace trace={act.trace} sport={act.sport} /> : null}
       {onChange ? (
-        <div className="mt-2 flex gap-5">
-          <TextButton disabled={pending} label={`Change ${act.name} for another activity`} onClick={onChange}>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <TextButton icon={<Replace />} disabled={pending} label={`Change ${act.name} for another activity`} onClick={onChange}>
             Change
           </TextButton>
-          <TextButton danger disabled={pending} label={`Unlink ${act.name} from this session`} onClick={onRemove}>
+          <TextButton danger icon={<Unlink />} disabled={pending} label={`Unlink ${act.name} from this session`} onClick={onRemove}>
             Unlink
           </TextButton>
         </div>
@@ -151,20 +152,20 @@ export function StravaLinks({ item, linked }: { item: PlanItem; linked: Recorded
         </>
       ) : null}
       {readOnly ? null : (
-        <div className="mt-2 flex flex-wrap items-center gap-x-5">
+        <div className="mt-2 flex flex-wrap items-center gap-2">
           <button
             type="button"
             aria-expanded={picking === ""}
             onClick={() => setPicking(picking === "" ? null : "")}
-            className="label inline-flex min-h-8 items-center gap-1.5 hover:!text-red"
+            className="neo-act"
           >
             <span style={{ color: STRAVA_ORANGE }}>
               <SocialIcon kind="strava" className="h-3.5 w-3.5" />
             </span>
-            <span className="underline decoration-rule underline-offset-4">{linked.length ? "Add another activity" : "Link a Strava activity"}</span>
+            {linked.length ? "Add another activity" : "Link a Strava activity"}
           </button>
           {byHand ? (
-            <TextButton disabled={pending} onClick={() => edit({ kind: "auto" })}>
+            <TextButton icon={<RefreshCw />} disabled={pending} onClick={() => edit({ kind: "auto" })}>
               Match automatically again
             </TextButton>
           ) : null}

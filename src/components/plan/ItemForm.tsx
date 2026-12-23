@@ -1,5 +1,6 @@
 "use client";
 
+import { Activity, CalendarDays, Clock, Flame, Gauge, ListChecks, Medal, Route, Timer, TriangleAlert, Type } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { saveItem } from "@/app/plan/actions";
 import { RACE_DAY, TRAINING_START } from "@/lib/training/dates";
@@ -49,16 +50,16 @@ export function ItemForm({ item, date, startTime = "", onClose }: { item: PlanIt
   return (
     <form onSubmit={submit} className="space-y-4">
       <div className="item-fields grid gap-3">
-        <Field label="Title" className="col-span-full">
+        <Field label="Title" icon={<Type />} className="col-span-full">
           <input name="title" required maxLength={160} defaultValue={item?.title ?? ""} className={inputClass} />
         </Field>
-        <Field label="Day">
+        <Field label="Day" icon={<CalendarDays />}>
           <input name="date" type="date" required min={TRAINING_START} max={RACE_DAY} defaultValue={item?.date ?? date} className={inputClass} />
         </Field>
-        <Field label="Start" hint="optional">
+        <Field label="Start" icon={<Clock />} hint="optional">
           <input name="startTime" type="time" defaultValue={item ? (item.startTime ?? "") : startTime} className={inputClass} />
         </Field>
-        <Field label="Sport">
+        <Field label="Sport" icon={<Medal />}>
           <select
             name="sport"
             value={sport}
@@ -78,27 +79,27 @@ export function ItemForm({ item, date, startTime = "", onClose }: { item: PlanIt
         {sport === "strength" ? (
           <input type="hidden" name="distance" value="" />
         ) : (
-          <Field label="Distance" hint={unit}>
+          <Field label="Distance" icon={<Route />} hint={unit}>
             <input name="distance" inputMode="decimal" value={distance} onChange={(e) => onDistance(e.target.value)} className={inputClass} />
           </Field>
         )}
-        <Field label="Time" hint="min">
+        <Field label="Time" icon={<Timer />} hint="min">
           <input name="minutes" inputMode="decimal" value={minutes} onChange={(e) => onMinutes(e.target.value)} className={inputClass} />
         </Field>
-        <Field label="Pace or power">
+        <Field label="Pace or power" icon={<Gauge />}>
           <input name="target" maxLength={80} defaultValue={item?.target ?? ""} className={inputClass} />
         </Field>
-        <Field label="RPE">
+        <Field label="RPE" icon={<Activity />}>
           <input name="rpe" maxLength={40} defaultValue={item?.rpe ?? ""} className={inputClass} />
         </Field>
-        <Field label="Intensity">
+        <Field label="Intensity" icon={<Flame />}>
           <select name="intensity" defaultValue={item?.intensity ?? "easy"} className={inputClass}>
             <option value="easy">Easy</option>
             <option value="quality">Quality</option>
             <option value="race">Race effort</option>
           </select>
         </Field>
-        <Field label="Details" hint="one step per line" className="col-span-full">
+        <Field label="Details" icon={<ListChecks />} hint="one step per line" className="col-span-full">
           <textarea name="details" rows={5} maxLength={6000} defaultValue={item?.details ?? ""} className={inputClass} />
         </Field>
       </div>
@@ -133,7 +134,7 @@ export function ItemForm({ item, date, startTime = "", onClose }: { item: PlanIt
 
       <ErrorLine error={error} />
       <FormButtons pending={pending} onCancel={onClose}>
-        {item && !overrule ? <TextButton onClick={() => setOverrule(true)}>Strava got it wrong</TextButton> : null}
+        {item && !overrule ? <TextButton icon={<TriangleAlert />} onClick={() => setOverrule(true)}>Strava got it wrong</TextButton> : null}
       </FormButtons>
     </form>
   );

@@ -1,16 +1,16 @@
 "use client";
 
+import { ArrowRight, BedDouble, ChartLine, Moon, Sun, Sunrise, Trophy } from "lucide-react";
 import { fmtDistance, fmtPlanDay, fmtPlanMin, fmtRaceTime } from "@/lib/plan/describe";
 import type { Recorded } from "@/lib/plan/schedule";
 import { RACE_DAY, TRAINING_START, addDays, daysBetween, weekNumber } from "@/lib/training/dates";
 import { SPORTS } from "@/lib/training/types";
-import { sportFill } from "../../training/charts/frame";
 import { fmtHM } from "../../training/format";
-import { SportPill } from "../../training/SportPill";
+import { SportIcon, SportTag } from "./icons";
 import { AddItem, AddNote, NoteCard } from "../Editors";
 import { ItemCard } from "../ItemCard";
 import { dayViews, weekDates } from "../views";
-import { Check, Stepper, Widget, sizeOf } from "./bits";
+import { Check, Stepper, Widget, sizeOf, sportVar } from "./bits";
 import { usePlan } from "./context";
 import { WeekWidget } from "./WeekWidget";
 
@@ -28,11 +28,13 @@ function DayStrip({ date }: { date: string }) {
         const sports = SPORTS.filter((s) => its.some((i) => i.sport === s));
         return (
           <button key={d} type="button" className="day-key" aria-pressed={d === date} aria-label={`${fmtPlanDay(d)}, ${its.length} planned`} onClick={() => go("day", d)}>
-            <span className={`label !text-[0.68rem] ${d === a.today ? "!text-red" : ""}`}>{fmtPlanDay(d).slice(0, 3)}</span>
-            <span className={`num text-[1.1rem] leading-none ${d === a.today ? "font-bold text-red" : ""}`}>{Number(d.slice(8))}</span>
-            <span className="flex h-1.5 gap-[3px]">
+            <span className={`label !text-[0.68rem] ${d === a.today && d !== date ? "!text-red" : ""}`}>{fmtPlanDay(d).slice(0, 3)}</span>
+            <span className={`num text-[1.1rem] leading-none ${d === a.today ? "font-bold" : ""} ${d === a.today && d !== date ? "text-red" : ""}`}>{Number(d.slice(8))}</span>
+            <span className="flex h-3 gap-[3px]">
               {sports.map((s) => (
-                <span key={s} className="h-1.5 w-1.5 rounded-full" style={{ background: sportFill[s] }} />
+                <span key={s} className="day-key-sport" style={sportVar(s)}>
+                  <SportIcon sport={s} className="h-3 w-3" />
+                </span>
               ))}
             </span>
           </button>
@@ -54,7 +56,7 @@ export function Extra({ date }: { date: string }) {
         <li key={x.id} className="flex flex-wrap items-center gap-2 text-[1.02rem] text-ink-soft">
           <Check className="h-3.5 w-3.5 text-red" />
           Also did
-          <SportPill sport={x.sport} />
+          <SportTag sport={x.sport} />
           <span className="num text-[0.85rem]">{[x.m > 0 && x.sport !== "strength" ? fmtDistance(x.sport, x.m) : null, fmtPlanMin(x.min)].filter(Boolean).join(" in ")}</span>
           {held.length ? <span>for {held[0].title}, {fmtPlanDay(held[0].date)}</span> : null}
         </li>
@@ -83,7 +85,10 @@ export function DayView() {
       <section aria-labelledby="day-title">
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
           <div>
-            <p className={`label ${isToday ? "!text-red" : ""}`}>{when}</p>
+            <p className={`label flex items-center gap-1.5 ${isToday ? "!text-red" : ""}`}>
+              {isToday ? <Sun aria-hidden="true" className="h-3.5 w-3.5" /> : null}
+              {when}
+            </p>
             <h2 id="day-title" className="mt-1 font-serif text-[2rem] leading-none tracking-tight sm:text-[2.6rem]">
               {WEEKDAY.format(at(date))}, <span className="whitespace-nowrap">{LONG.format(at(date))}</span>
             </h2>
@@ -118,7 +123,7 @@ export function DayView() {
           </div>
         ) : null}
         {readOnly ? null : (
-          <div className="mt-4 flex flex-wrap gap-x-6" key={date}>
+          <div className="mt-4 flex flex-wrap gap-2" key={date}>
             <AddItem date={date} />
             <AddNote date={date} />
           </div>
@@ -128,12 +133,12 @@ export function DayView() {
       <aside aria-label="Widgets" className="space-y-6">
         <WeekWidget week={weekNumber(date)} />
         {next <= RACE_DAY ? (
-          <Widget id="next" title={isToday ? "Tomorrow" : "The day after"} aside={fmtPlanDay(next)}>
+          <Widget id="next" icon={<Sunrise />} title={isToday ? "Tomorrow" : "The day after"} aside={fmtPlanDay(next)}>
             {nextItems.length ? (
               <ul className="space-y-2.5">
                 {nextItems.map((i) => (
                   <li key={i.id} className="flex items-start gap-2.5">
-                    <SportPill sport={i.sport} className="mt-1" />
+                    <SportTag sport={i.sport} className="mt-1" />
                     <span className="min-w-0 flex-1 text-[1.05rem] leading-snug">
                       {i.title} <span className="num text-[0.82rem] text-ink-soft">{sizeOf(i)[0]}</span>
                     </span>
@@ -141,23 +146,28 @@ export function DayView() {
                 ))}
               </ul>
             ) : (
-              <p className="text-[1.05rem]">Rest day.</p>
+              <p className="flex items-center gap-2 text-[1.05rem]">
+                <BedDouble aria-hidden="true" className="h-4 w-4 text-red" />
+                Rest day.
+              </p>
             )}
             <button type="button" className="neo-btn mt-4 px-3.5" onClick={() => go("day", next)}>
               Open {isToday ? "tomorrow" : fmtPlanDay(next)}
+              <ArrowRight aria-hidden="true" />
             </button>
           </Widget>
         ) : null}
         {latest ? (
-          <Widget id="briefing" title="Last briefing" aside={fmtPlanDay(latest.date)}>
+          <Widget id="briefing" icon={<Moon />} title="Last briefing" aside={fmtPlanDay(latest.date)}>
             <NoteCard key={`${latest.id}-${latest.version}`} note={latest} readOnly={readOnly} plain />
           </Widget>
         ) : null}
         {a.raceDay ? (
-          <Widget id="finish" title="Projected finish">
+          <Widget id="finish" icon={<Trophy />} title="Projected finish">
             <div className="flex items-end justify-between gap-4">
               <p className="num text-[2rem] leading-none">~{fmtRaceTime(a.raceDay.totalSec)}</p>
               <button type="button" className="neo-btn px-3.5" onClick={() => go("stats")}>
+                <ChartLine aria-hidden="true" />
                 See the chart
               </button>
             </div>

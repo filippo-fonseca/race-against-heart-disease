@@ -1,3 +1,4 @@
+import { CalendarClock, Flag, Route } from "lucide-react";
 import { seasonProgress } from "@/lib/plan/schedule";
 import type { PlanBlock } from "@/lib/plan/types";
 import { TRAINING_WEEKS, daysToRace } from "@/lib/training/dates";
@@ -15,13 +16,17 @@ export function SeasonBar({ blocks, today, week, onPick }: { blocks: PlanBlock[]
             {percent}
             <span className="ml-0.5 text-[1.4rem]">%</span>
           </p>
-          <p className="mt-1.5 font-serif text-[0.98rem] leading-tight sm:text-[1.08rem]">
+          <p className="mt-1.5 flex items-center gap-1.5 font-serif text-[0.98rem] leading-tight sm:text-[1.08rem]">
+            <Route aria-hidden="true" className="h-4 w-4 shrink-0 text-red" />
             of the way through Ironman training
           </p>
         </div>
-        <div className="text-right">
+        <div className="shrink-0 whitespace-nowrap text-right">
           <p className="num text-[1.7rem] leading-none sm:text-[2.2rem]">{togo}</p>
-          <p className="mt-1.5 font-serif text-[0.98rem] leading-tight sm:text-[1.08rem]">{togo === 1 ? "day" : "days"} to go</p>
+          <p className="mt-1.5 flex items-center justify-end gap-1.5 font-serif text-[0.98rem] leading-tight sm:text-[1.08rem]">
+            <Flag aria-hidden="true" className="h-4 w-4 shrink-0 text-red" />
+            {togo === 1 ? "day" : "days"} to go
+          </p>
         </div>
       </div>
       <button type="button" onClick={onPick} className="relative mt-5 block w-full text-left" aria-label="Open the blocks">
@@ -40,7 +45,8 @@ export function SeasonBar({ blocks, today, week, onPick }: { blocks: PlanBlock[]
           })}
         </span>
       </button>
-      <p className="label mt-2">
+      <p className="label mt-2 flex items-center gap-1.5">
+        <CalendarClock aria-hidden="true" className="h-3.5 w-3.5 text-red" />
         Day {day} of {days} · Week {week} of {TRAINING_WEEKS}
       </p>
     </section>
