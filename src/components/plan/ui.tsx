@@ -54,12 +54,12 @@ export function TextButton({ onClick, icon, disabled, danger, label, children }:
   );
 }
 
-export function FormButtons({ pending, onCancel, children }: { pending: boolean; onCancel: () => void; children?: ReactNode }) {
+export function FormButtons({ pending, onCancel, save = "Save", children }: { pending: boolean; save?: string; onCancel: () => void; children?: ReactNode }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <button type="submit" disabled={pending} className="neo-btn neo-btn-red px-4">
         <Check aria-hidden="true" />
-        {pending ? "Saving" : "Save"}
+        {pending ? "Saving" : save}
       </button>
       <TextButton icon={<X />} onClick={onCancel}>Cancel</TextButton>
       {children}

@@ -112,7 +112,7 @@ export function PlanApp({ plan, a, acts, usual, readOnly, slots }: { plan: Plan;
               <button key={s} type="button" className="neo-chip" style={sportVar(s)} aria-pressed={shown.has(s)} onClick={() => toggle(s)}>
                 <SportIcon sport={s} />
                 {sportLabel[s]}
-                {shown.has(s) ? <Eye aria-hidden="true" className="h-3.5 w-3.5" /> : <EyeOff aria-hidden="true" className="h-3.5 w-3.5" />}
+                {shown.has(s) ? <Eye aria-hidden="true" className="h-3.5 w-3.5 max-sm:hidden" /> : <EyeOff aria-hidden="true" className="h-3.5 w-3.5 max-sm:hidden" />}
               </button>
             ))}
           </div>
