@@ -88,7 +88,7 @@ export function HrHistogram({
                 y={y(b.minutes)}
                 width={bar}
                 height={Math.max(0, plot.y1 - y(b.minutes))}
-                fill="#cfc9c1"
+                fill="var(--bar)"
                 shapeRendering="crispEdges"
               />
               {i % 2 === 1 ? (

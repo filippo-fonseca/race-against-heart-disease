@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Mark } from "./marks";
 import { NavName } from "./NavName";
 import { SocialIcon } from "./Socials";
+import { ThemeSwitch } from "./ThemeSwitch";
 import { site } from "@/lib/site";
 
 /** "admin" renders the bar with no active tab; "plan" adds his private plan tab, shown nowhere else. */
@@ -28,7 +29,7 @@ const WIDTH: Record<Current, string> = {
 export function SiteHeader({ current }: { current: Current }) {
   const tab = "pill pill-ghost pill-sm max-sm:!px-2.5 max-[359px]:[&>svg]:hidden";
 
-  // The extra plan tab leaves no room on a phone, so that page drops the letter there. GitHub is also in every footer.
+  // The extra plan tab leaves no room on a phone, so that page drops the letter and Donate there. GitHub is also in every footer.
   const onPhone = current === "plan" ? "max-sm:!hidden" : "";
 
   return (
@@ -71,11 +72,12 @@ export function SiteHeader({ current }: { current: Current }) {
           >
             <SocialIcon kind="github" />
           </a>
+          <ThemeSwitch />
           <a
             href={site.donateUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="pill pill-red pill-sm"
+            className={`pill pill-red pill-sm ${onPhone}`}
           >
             <HandHeart aria-hidden="true" className="max-sm:hidden" />
             Donate

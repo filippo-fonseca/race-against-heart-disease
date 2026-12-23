@@ -169,7 +169,7 @@ function Grid({ week }: { week: number }) {
               <div key={d} className="group relative py-3 text-center">
                 <button type="button" onClick={() => go("day", d)} aria-label={`Open ${fmtPlanDay(d)}`} className="mx-auto block rounded-xl px-2">
                   <span className={`label block ${d === a.today ? "!text-red" : ""}`}>{fmtPlanDay(d).slice(0, 3)}</span>
-                  <span className={`num mx-auto mt-1 grid h-8 w-8 place-items-center rounded-full text-[1.15rem] leading-none ${d === a.today ? "bg-red text-white" : ""}`}>{Number(d.slice(8))}</span>
+                  <span className={`num mx-auto mt-1 grid h-8 w-8 place-items-center rounded-full text-[1.15rem] leading-none ${d === a.today ? "bg-red-fill text-white" : ""}`}>{Number(d.slice(8))}</span>
                 </button>
                 <span className="num mt-1 block h-4 text-[0.74rem] leading-4 text-ink-soft">{d === RACE_DAY ? "Race day" : min ? fmtHM(min * 60) : "Rest"}</span>
                 {readOnly ? null : (

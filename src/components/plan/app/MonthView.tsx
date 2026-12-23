@@ -87,7 +87,7 @@ export function MonthView() {
               {/* The whole square opens the day; the chips sit above it. */}
               <button type="button" className="absolute inset-0 rounded-[inherit]" aria-label={`Open ${fmtPlanDay(d)}, ${its.length} planned`} onClick={() => go("day", d)} />
               <span className="pointer-events-none flex items-baseline gap-2">
-                <span className={`num text-[1.05rem] leading-none ${d === a.today ? "grid h-6 w-6 -translate-x-0.5 place-items-center rounded-full bg-red text-[0.9rem] text-white" : ""}`}>{Number(d.slice(8))}</span>
+                <span className={`num text-[1.05rem] leading-none ${d === a.today ? "grid h-6 w-6 -translate-x-0.5 place-items-center rounded-full bg-red-fill text-[0.9rem] text-white" : ""}`}>{Number(d.slice(8))}</span>
                 {place ? <span className="label truncate !text-[0.64rem] !tracking-normal max-lg:hidden">Wk {weekNumber(d)} {place.block.name}</span> : null}
                 <span className="num ml-auto text-[0.72rem] text-ink-soft max-sm:hidden">{d === RACE_DAY ? <Flag aria-label="Race" className="h-3.5 w-3.5 text-red" /> : d < a.today ? (doneMin ? fmtHM(doneMin * 60) : "") : min ? fmtHM(min * 60) : ""}</span>
               </span>

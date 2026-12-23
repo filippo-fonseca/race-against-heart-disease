@@ -57,7 +57,7 @@ export function PlanCumulative({ items, a }: { items: PlanItem[]; a: Analysis })
         ))}
         <line x1={x(todayIdx)} x2={x(todayIdx)} y1={TOP} y2={y1} stroke="var(--ink)" strokeOpacity={0.25} strokeWidth={1} />
         {ENDURANCE.map((s) => (
-          <g key={s} fill="none" stroke={sportFill[s]} strokeWidth={1.6} strokeLinejoin="round">
+          <g key={s} fill="none" stroke={sportFill[s]} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
             <path d={linePath(pts(s, 0, todayIdx))} />
             <path d={linePath(pts(s, todayIdx, last))} strokeDasharray="3 3" strokeOpacity={0.75} />
           </g>

@@ -6,7 +6,7 @@ import { ChartFrame } from "../../training/charts/frame";
 import { fmtDay } from "../../training/format";
 import { SportTag } from "../app/icons";
 import { tipProps } from "../../training/tips";
-import { BOTTOM, GridLine, RIGHT, TOP, W, WeekLabels, linePath } from "./axis";
+import { BOTTOM, GridLine, RIGHT, TOP, W, WeekLabels, curvePath } from "./axis";
 
 const H = 134;
 const X0 = 26;
@@ -33,7 +33,7 @@ export function RaceProjection({ a, settings }: { a: Analysis; settings: PlanSet
   const y = (sec: number) => TOP + ((hi - sec) / (hi - lo)) * (y1 - TOP);
   const ticks = Array.from({ length: Math.round((hi - lo) / step) + 1 }, (_, i) => lo + i * step).filter((_, i, all) => all.length <= 5 || i % 2 === 0);
   const at = (p: (typeof pts)[number], sec: number): [number, number] => [x(p.week), y(sec)];
-  const band = `${linePath([...pts.map((p) => at(p, p.e.highSec)), ...pts.toReversed().map((p) => at(p, p.e.lowSec))])} Z`;
+  const band = `${curvePath(pts.map((p) => at(p, p.e.highSec)))} ${curvePath(pts.toReversed().map((p) => at(p, p.e.lowSec))).replace("M", "L")} Z`;
   const now = Math.max(0, pts.findLastIndex((p) => !p.projected));
   const push = pts.slice(now).flatMap((p) => (p.stretch ? [[x(p.week), y(p.stretch.totalSec)] as [number, number]] : []));
   const today = pts[now].e;
@@ -42,6 +42,7 @@ export function RaceProjection({ a, settings }: { a: Analysis; settings: PlanSet
     <ChartFrame
       title="Projected finish"
       meta={`~${fmtRaceTime(race.totalSec)} on Apr 4`}
+      className="ember"
       label="Projected race finish by week"
       summary={`An estimate, not a promise: about ${fmtRaceTime(race.totalSec)} on race day, between ${fmtRaceTime(race.lowSec)} and ${fmtRaceTime(race.highSec)}, training as in the last four weeks. About ${fmtRaceTime(stretch.totalSec)} with every session done and a calm day. The goal is ${fmtRaceTime(settings.goalSec)}.`}
     >
@@ -54,12 +55,13 @@ export function RaceProjection({ a, settings }: { a: Analysis; settings: PlanSet
         <text x={W - RIGHT} y={y(settings.goalSec) + (y(settings.goalSec) < TOP + 10 ? 9 : -3)} fontSize={8} textAnchor="end">
           GOAL {fmtRaceTime(settings.goalSec)}
         </text>
-        <path d={linePath(pts.slice(0, now + 1).map((p) => at(p, p.e.totalSec)))} fill="none" stroke="var(--red)" strokeWidth={2} strokeLinejoin="round" />
-        <path d={linePath(pts.slice(now).map((p) => at(p, p.e.totalSec)))} fill="none" stroke="var(--red)" strokeWidth={2} strokeDasharray="3 3" strokeOpacity={0.7} />
-        <path d={linePath(push)} fill="none" stroke="var(--ink)" strokeWidth={1} strokeDasharray="1.5 2.5" />
+        <path className="glow-line" d={curvePath(pts.slice(0, now + 1).map((p) => at(p, p.e.totalSec)))} fill="none" stroke="var(--red)" strokeWidth={2.25} strokeLinecap="round" />
+        <path d={curvePath(pts.slice(now).map((p) => at(p, p.e.totalSec)))} fill="none" stroke="var(--red)" strokeWidth={2} strokeDasharray="3 3" strokeOpacity={0.7} />
+        <path d={curvePath(push)} fill="none" stroke="var(--ink)" strokeWidth={1} strokeDasharray="1.5 2.5" />
         <text x={W - RIGHT} y={Math.min(y1 - 3, y(stretch.totalSec) + 10)} fontSize={8} textAnchor="end">
           STRETCH {fmtRaceTime(stretch.totalSec)}
         </text>
+        <circle cx={x(pts[now].week)} cy={y(pts[now].e.totalSec)} r={7} fill="var(--red)" fillOpacity={0.2} />
         <circle cx={x(pts[now].week)} cy={y(pts[now].e.totalSec)} r={3} fill="var(--red)" stroke="var(--paper)" strokeWidth={1.5} />
         <line x1={X0} x2={W - RIGHT} y1={y1} y2={y1} stroke="var(--ink)" strokeWidth={1} shapeRendering="crispEdges" />
         <WeekLabels x={x} y={H - 3} />

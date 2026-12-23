@@ -101,7 +101,7 @@ export function ChartTips() {
   return createPortal(
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed z-50 w-max max-w-[260px] rounded-xl bg-paper/95 px-3.5 py-2.5 shadow-[0_0_0_1px_rgba(20,20,20,0.08),0_12px_28px_-12px_rgba(20,20,20,0.35)] backdrop-blur"
+      className="pointer-events-none fixed z-50 w-max max-w-[260px] rounded-xl bg-paper/95 px-3.5 py-2.5 shadow-[0_0_0_1px_var(--hair),0_12px_28px_-12px_rgba(20,20,20,0.35)] backdrop-blur"
       style={{ left: x, top: y, transform: `translate(-50%, ${below ? "0" : "-100%"})` }}
     >
       <div className="label !text-[0.68rem]">{tip.title}</div>

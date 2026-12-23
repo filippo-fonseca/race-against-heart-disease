@@ -73,7 +73,15 @@ export function Letter() {
             alt="IRONMAN"
             width={960}
             height={238}
-            className="inline-block h-[1.08em] w-auto align-baseline"
+            className="inline-block dark:hidden h-[1.08em] w-auto align-baseline"
+            priority
+          />
+          <Image
+            src="/ironman-logo-dark.png"
+            alt="IRONMAN"
+            width={960}
+            height={238}
+            className="hidden dark:inline-block h-[1.08em] w-auto align-baseline"
             priority
           />{" "}
           Foundation

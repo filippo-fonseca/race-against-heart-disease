@@ -4,8 +4,8 @@ import { fmtHM, fmtMS } from "./format";
 import { sportFill } from "./charts/frame";
 import { tipProps } from "./tips";
 
-/** Lines are thinner than bars, so SWIM's pale grey steps down a shade to stay readable on white. */
-const lineColor: Record<SportBucket, string> = { ...sportFill, swim: "#857d74" };
+/** Lines are thinner than bars, so SWIM's pale grey steps down a shade to stay readable. */
+const lineColor: Record<SportBucket, string> = { ...sportFill, swim: "var(--swim-line)" };
 
 const TITLE: Record<TraceGraph["kind"], string> = {
   "swim-pace": "Pace per 100 m",

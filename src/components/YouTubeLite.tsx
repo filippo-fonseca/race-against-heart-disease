@@ -13,7 +13,7 @@ export function YouTubeLite({ id, title, vertical = false }: { id: string; title
   const aspect = vertical ? "aspect-[9/16] max-w-[360px]" : "aspect-video max-w-[720px]";
 
   return (
-    <div className={`video-frame relative mx-auto w-full overflow-hidden rounded-2xl bg-ink ${aspect}`}>
+    <div className={`video-frame relative mx-auto w-full overflow-hidden rounded-2xl bg-black ${aspect}`}>
       {playing ? (
         <iframe
           src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1&modestbranding=1`}
@@ -40,13 +40,13 @@ export function YouTubeLite({ id, title, vertical = false }: { id: string; title
           <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-ink/55 via-transparent to-transparent" />
           {/* Outer span centers; inner span carries the glow (cta-glow sets its own position). */}
           <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
-            <span className="cta-glow flex h-16 w-16 items-center justify-center rounded-full text-paper group-hover:scale-105">
+            <span className="cta-glow flex h-16 w-16 items-center justify-center rounded-full text-white group-hover:scale-105">
               <svg viewBox="0 0 24 24" className="ml-1 h-7 w-7" fill="currentColor">
                 <path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14Z" />
               </svg>
             </span>
           </span>
-          <span className="label absolute bottom-3 left-4 !text-paper/90">{title}</span>
+          <span className="label absolute bottom-3 left-4 !text-white/90">{title}</span>
         </button>
       )}
     </div>

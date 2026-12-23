@@ -95,7 +95,7 @@ function Header({ today }: { today: string | null }) {
           alt={site.race.name}
           width={964}
           height={415}
-          className="mt-2 h-14 w-auto sm:h-20"
+          className="dark:brightness-110 mt-2 h-14 w-auto sm:h-20"
           priority
         />
         <div className="label flex flex-wrap justify-center gap-x-4 gap-y-1">
