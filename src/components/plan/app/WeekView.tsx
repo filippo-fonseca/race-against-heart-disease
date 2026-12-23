@@ -173,7 +173,7 @@ function Grid({ week }: { week: number }) {
                 </button>
                 <span className="num mt-1 block h-4 text-[0.74rem] leading-4 text-ink-soft">{d === RACE_DAY ? "Race day" : min ? fmtHM(min * 60) : "Rest"}</span>
                 {readOnly ? null : (
-                  <button type="button" onClick={() => peek({ date: d })} aria-label={`Add a session on ${fmtPlanDay(d)}`} title="Add a session" className="neo-add absolute right-1 top-2">
+                  <button type="button" onClick={() => peek({ date: d })} aria-label={`Plan a session on ${fmtPlanDay(d)}`} title="Plan a session" className="neo-add absolute right-1 top-2">
                     <Plus aria-hidden="true" />
                   </button>
                 )}

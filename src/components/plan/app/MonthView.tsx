@@ -121,7 +121,7 @@ export function MonthView() {
                 {more > 1 ? <span className="label pointer-events-none pl-1 !text-[0.66rem]">{more} more</span> : null}
               </span>
               {readOnly ? null : (
-                <button type="button" className="neo-add absolute bottom-1.5 right-1.5 max-sm:hidden" aria-label={`Add a session on ${fmtPlanDay(d)}`} title="Add a session" onClick={() => peek({ date: d })}>
+                <button type="button" className="neo-add absolute bottom-1.5 right-1.5 max-sm:hidden" aria-label={`Plan a session on ${fmtPlanDay(d)}`} title="Plan a session" onClick={() => peek({ date: d })}>
                   <Plus aria-hidden="true" />
                 </button>
               )}

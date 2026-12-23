@@ -1,6 +1,7 @@
 /*
  * The private plan's own surface: one soft cool grey, with everything on it
- * either raised (cards) or pressed in (tracks, fields). Anything he can press is
+ * either raised (cards) or pressed in (tracks, fields). Every card has a
+ * rose edge, or its sport's colour. Anything he can press is
  * white with an edge, or red when it is on, so it never reads as disabled. Scoped under
  * .neo so the public pages keep their white paper.
  */
@@ -11,7 +12,8 @@
   --drop: rgba(150, 160, 185, 0.42);
   --glint: rgba(255, 255, 255, 0.95);
   --rule: rgba(60, 70, 100, 0.13);
-  --edge: #c3cad8;
+  --edge: #dfc3c4;
+  --card-edge: #e2a3a6;
   --button: 0 1px 2px rgba(70, 80, 110, 0.16), 0 3px 8px rgba(120, 130, 160, 0.22);
   --button-red: 0 1px 2px rgba(120, 10, 20, 0.3), 0 4px 12px rgba(216, 18, 31, 0.28);
   --lit-red: linear-gradient(180deg, #e8303c, var(--red));
@@ -37,24 +39,23 @@
 
 .neo .neo-card,
 .neo .panel {
+  border: 1.5px solid var(--card-edge);
   border-radius: 22px;
-  background: linear-gradient(145deg, var(--lit), var(--shade));
-  box-shadow: var(--raised);
+  background: #fff;
+  box-shadow: 0 2px 4px rgba(70, 80, 110, 0.08), 0 8px 22px rgba(120, 130, 160, 0.2);
 }
 .neo .neo-card[data-over] {
   outline: 2px solid var(--red);
   outline-offset: -2px;
 }
-/* A form inside a card is pressed in rather than stacked on top. */
+/* A form inside a card is outlined rather than stacked on top. */
 .neo form.panel {
   border-radius: 16px;
-  background: var(--shade);
-  box-shadow: var(--pressed);
+  box-shadow: none;
   flex-basis: 100%;
 }
 .neo .neo-card .neo-card {
-  box-shadow: var(--pressed);
-  background: var(--shade);
+  box-shadow: none;
 }
 
 .neo .neo-well {
@@ -71,18 +72,47 @@
 }
 
 .neo .neo-field {
-  border: 0;
+  border: 1px solid var(--edge);
   border-radius: 11px;
-  background: var(--lit);
-  box-shadow: var(--pressed);
+  background-color: #fff;
+  box-shadow: inset 0 1px 3px rgba(70, 80, 110, 0.12);
   outline: none;
   min-height: 2.5rem;
 }
 .neo .neo-field:focus {
-  box-shadow: var(--pressed), 0 0 0 2px var(--red);
+  border-color: var(--red);
+  box-shadow: 0 0 0 1px var(--red);
+}
+.neo select.neo-field {
+  appearance: none;
+  padding-right: 2.2rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d8121f' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-position: right 0.75rem center;
+  background-repeat: no-repeat;
+  background-size: 1rem;
+}
+/* Two fields a row in the side panel and on a phone, four when there is room. */
+.neo .item-form {
+  container-type: inline-size;
 }
 .neo .item-fields {
-  grid-template-columns: repeat(auto-fill, minmax(8.6rem, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.neo .item-wide {
+  grid-column: span 2;
+}
+@container (min-width: 38rem) {
+  .neo .item-fields {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.neo .item-pick .neo-seg {
+  display: flex;
+}
+.neo .item-pick .neo-seg button {
+  min-width: 0;
+  flex: 1;
+  padding-inline: 0.4rem;
 }
 
 /* Buttons: white with an edge and a red icon. */
@@ -281,7 +311,7 @@
   flex: none;
   place-items: center;
   border-radius: 9999px;
-  border: 2px solid var(--tick, #a5aec0);
+  border: 2px solid var(--tick, var(--card-edge));
   background: #fff;
   color: transparent;
 }
@@ -320,10 +350,6 @@
   background: color-mix(in srgb, var(--c) 5%, #fff);
   box-shadow: none;
 }
-.neo .session .neo-well .neo-field {
-  background: #fff;
-}
-
 .neo .neo-add {
   display: grid;
   width: 1.5rem;
@@ -604,8 +630,9 @@
   width: min(27rem, calc(100vw - 2.5rem));
   overflow-y: auto;
   border-radius: 24px;
-  background: linear-gradient(160deg, var(--lit), var(--surface));
-  box-shadow: -10px 14px 44px rgba(90, 100, 130, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.7);
+  background: #fff;
+  border: 1.5px solid var(--card-edge);
+  box-shadow: -10px 14px 44px rgba(90, 100, 130, 0.35);
   padding: 1.25rem 1.4rem 1.6rem;
   animation: peek-in 240ms var(--ease) both;
 }
