@@ -101,7 +101,7 @@ export function RaceProjection({ a, settings }: { a: Analysis; settings: PlanSet
       </ul>
       <p className="mt-2 text-[0.88rem] leading-snug text-ink-soft">
         Likely {fmtRaceTime(race.lowSec)} to {fmtRaceTime(race.highSec)}, from your tests, your longest sessions and the training still planned, done at the rate of your last four weeks. Assumes{" "}
-        {Math.round(RACE.bikeShare * 100)}% of FTP, the usual Galveston wind and {RACE.transitionsSec / 60} min of transitions. The stretch line is every session done and a calm day.
+        {Math.round(RACE.bikeShare * 100)}% of FTP, the usual Galveston wind and {RACE.transitionsSec / 60} min of transitions, {settings.aeroBarsFrom ? `with aero bars on the bike from ${fmtDay(settings.aeroBarsFrom)}` : "without aero bars"}. The stretch line is every session done and a calm day.
       </p>
     </ChartFrame>
   );

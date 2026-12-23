@@ -214,6 +214,9 @@ export function EditSettings({ settings }: { settings: PlanSettings }) {
           <Field label="Run threshold" hint="bpm">
             <input name="thresholdHrRun" required inputMode="numeric" defaultValue={settings.thresholdHrRun} className={inputClass} />
           </Field>
+          <Field label="Aero bars from" hint="empty if none">
+            <input name="aeroBarsFrom" type="date" defaultValue={settings.aeroBarsFrom} className={inputClass} />
+          </Field>
           <Field label="Standing notes" className="col-span-2 sm:col-span-3">
             <textarea name="reference" rows={10} defaultValue={settings.reference} className={inputClass} />
           </Field>
