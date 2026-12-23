@@ -1,12 +1,13 @@
 "use client";
 
+import { BedDouble, CalendarDays, LayoutList, Moon, Plus, StickyNote, Target } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore, type DragEvent } from "react";
 import { fmtPlanDay, fmtPlanMin } from "@/lib/plan/describe";
 import { blockAt, itemState } from "@/lib/plan/metrics";
 import { MIN_SHOWN, fmtTime, placeDay, toClock, type Slot } from "@/lib/plan/schedule";
 import { RACE_DAY, TRAINING_WEEKS, addDays, weekNumber, weekStartFor } from "@/lib/training/dates";
 import { fmtHM, fmtWeekRange } from "../../training/format";
-import { SportPill } from "../../training/SportPill";
+import { SportIcon, SportTag } from "./icons";
 import { AddItem, AddNote, EditWeek, NoteCard } from "../Editors";
 import { ItemCard } from "../ItemCard";
 import { ScaleWeeks } from "../ScaleWeeks";
@@ -52,6 +53,7 @@ function Event({ slot, from }: { slot: Slot; from: number }) {
     <>
       <span className="flex items-center gap-1.5">
         {state === "done" ? <Check className="h-3 w-3 shrink-0 text-red" /> : null}
+        <SportIcon sport={sport} className="h-3.5 w-3.5 opacity-80" />
         <span className={`truncate font-serif text-[0.95rem] leading-tight ${state === "skipped" ? "line-through" : ""}`}>{item?.title ?? act!.name}</span>
       </span>
       {height > 38 ? (
@@ -60,7 +62,7 @@ function Event({ slot, from }: { slot: Slot; from: number }) {
           {item ? `, ${act ? fmtPlanMin(act.min) : (sizeOf(item)[0] ?? "")}` : `, ${fmtPlanMin(act!.min)}`}
         </span>
       ) : null}
-      {height > 62 ? <SportPill sport={sport} className="mt-1.5" /> : null}
+      {height > 62 ? <SportTag sport={sport} className="mt-1.5" /> : null}
     </>
   );
   const props = { style: { ...sportVar(sport), ...box }, "data-state": state, "data-short": height < 30 || undefined, "data-loose": slot.from === "usual" || undefined };
@@ -172,7 +174,7 @@ function Grid({ week }: { week: number }) {
                 <span className="num mt-1 block h-4 text-[0.74rem] leading-4 text-ink-soft">{d === RACE_DAY ? "Race day" : min ? fmtHM(min * 60) : "Rest"}</span>
                 {readOnly ? null : (
                   <button type="button" onClick={() => peek({ date: d })} aria-label={`Add a session on ${fmtPlanDay(d)}`} title="Add a session" className="neo-add absolute right-1 top-2">
-                    +
+                    <Plus aria-hidden="true" />
                   </button>
                 )}
               </div>
@@ -226,8 +228,9 @@ function List({ week }: { week: number }) {
               if (d.item.date !== date) move(d.item, date);
             }}
           >
-            <h3 className="flex items-baseline justify-between border-b border-rule pb-2">
-              <button type="button" onClick={() => go("day", date)} className={`label ${isToday ? "!text-red" : "!text-ink"}`}>
+            <h3 className="flex items-center justify-between border-b border-rule pb-2">
+              <button type="button" onClick={() => go("day", date)} className="neo-act" data-danger={isToday || undefined}>
+                <CalendarDays aria-hidden="true" />
                 {fmtPlanDay(date)}
                 {isToday ? " · Today" : ""}
               </button>
@@ -240,21 +243,27 @@ function List({ week }: { week: number }) {
                 ))}
               </ul>
             ) : (
-              <p className="mt-3 text-[1.05rem] text-ink-soft">Rest</p>
+              <p className="mt-3 flex items-center gap-2 text-[1.05rem] text-ink-soft">
+                <BedDouble aria-hidden="true" className="h-4 w-4" />
+                Rest
+              </p>
             )}
             <Extra date={date} />
             {plan.notes
               .filter((n) => n.date === date)
               .map((n) => (
                 <details key={`${n.id}-${n.version}`} className="mt-3">
-                  <summary className="label cursor-pointer">{n.kind === "briefing" ? "Evening briefing" : "Note"}</summary>
+                  <summary className="label cursor-pointer">
+                    {n.kind === "briefing" ? <Moon aria-hidden="true" className="mr-1.5 inline h-3.5 w-3.5 text-red" /> : <StickyNote aria-hidden="true" className="mr-1.5 inline h-3.5 w-3.5 text-red" />}
+                    {n.kind === "briefing" ? "Evening briefing" : "Note"}
+                  </summary>
                   <div className="mt-2">
                     <NoteCard note={n} readOnly={readOnly} />
                   </div>
                 </details>
               ))}
             {readOnly ? null : (
-              <div className="mt-1 flex flex-wrap gap-x-6">
+              <div className="mt-3 flex flex-wrap gap-2">
                 <AddItem date={date} />
                 <AddNote date={date} />
               </div>
@@ -267,8 +276,8 @@ function List({ week }: { week: number }) {
 }
 
 const LAYOUTS = [
-  { value: "calendar", label: "Calendar" },
-  { value: "list", label: "List" },
+  { value: "calendar", label: "Calendar", icon: <CalendarDays /> },
+  { value: "list", label: "List", icon: <LayoutList /> },
 ] as const;
 
 export function WeekView() {
@@ -290,6 +299,7 @@ export function WeekView() {
             {fmtWeekRange(weekStartFor(week))}
           </h2>
           <p className="mt-2.5 text-[1.08rem]">
+            <Target aria-hidden="true" className="mr-2 inline h-4 w-4 -translate-y-px text-red" />
             {meta?.focus || "No focus set"}
             {meta?.recovery && !/recovery/i.test(meta.focus) ? ". Recovery week" : ""}
           </p>
@@ -309,7 +319,7 @@ export function WeekView() {
         </div>
       </div>
       {readOnly || !meta ? null : (
-        <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-1">
+        <div className="mt-3 flex flex-wrap items-center gap-2">
           <EditWeek key={`${week}-${meta.version}`} week={meta} />
           {week >= a.week ? <ScaleWeeks from={week} to={week} what={`week ${week}`} /> : null}
         </div>

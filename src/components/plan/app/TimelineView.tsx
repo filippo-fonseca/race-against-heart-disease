@@ -1,14 +1,15 @@
 "use client";
 
+import { CalendarCheck2, CalendarRange, Layers } from "lucide-react";
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { fmtPlanDay } from "@/lib/plan/describe";
 import { itemState } from "@/lib/plan/metrics";
 import { RACE_DAY, TRAINING_DAYS, TRAINING_START, TRAINING_WEEKS, addDays, daysBetween, eachDay, weekStartFor } from "@/lib/training/dates";
 import { SPORTS, type SportBucket } from "@/lib/training/types";
 import { fmtHM, fmtMonth, sportLabel } from "../../training/format";
-import { SportPill } from "../../training/SportPill";
+import { SportIcon, SportTag } from "./icons";
 import type { PlanItem } from "@/lib/plan/types";
-import { Check, Chevron, Ev, Legend, Segmented, describeItem, dragProps, sizeOf, sportVar } from "./bits";
+import { Check, Fold, Ev, Legend, Segmented, describeItem, dragProps, sizeOf, sportVar } from "./bits";
 import { usePlan, useStored } from "./context";
 
 const ZOOMS = [
@@ -66,8 +67,8 @@ function SportLane({ sport, zoom }: { sport: SportBucket; zoom: Zoom }) {
     <div className="tl-row flex">
       <Names>
         <button type="button" className="flex items-center gap-2" aria-expanded={shown} aria-label={sportLabel[sport]} onClick={() => setOpen(shown ? "closed" : "open")}>
-          <Chevron open={shown} className="text-ink-soft" />
-          <SportPill sport={sport} />
+          <Fold open={shown} />
+          <SportTag sport={sport} />
         </button>
       </Names>
       <div
@@ -111,6 +112,7 @@ function SportLane({ sport, zoom }: { sport: SportBucket; zoom: Zoom }) {
                     <>
                       <span className="flex items-center gap-1">
                         {state === "done" ? <Check className="h-2.5 w-2.5 shrink-0 text-red" /> : null}
+                        <SportIcon sport={sport} className="h-3 w-3 opacity-80" />
                         <span className={`truncate font-serif text-[0.9rem] leading-tight ${state === "skipped" ? "line-through" : ""}`}>{item.title}</span>
                       </span>
                       <span className="num block truncate text-[0.7rem] leading-tight text-ink-soft">{sizeOf(item)[0]}</span>
@@ -155,6 +157,7 @@ export function TimelineView() {
         <div className="flex flex-wrap items-center gap-3">
           <Segmented label="Zoom" options={ZOOMS} value={zoom} onPick={setZoom} />
           <button type="button" className="neo-btn px-3.5" onClick={() => centre(index(a.today), true)}>
+            <CalendarCheck2 aria-hidden="true" />
             Today
           </button>
         </div>
@@ -203,7 +206,9 @@ export function TimelineView() {
 
             <div className="tl-row flex">
               <Names>
-                <span className="label !text-ink">Blocks</span>
+                <span className="label flex items-center gap-1.5 !text-ink">
+                  <Layers aria-hidden="true" className="h-3.5 w-3.5 text-red" />
+                  Blocks</span>
               </Names>
               <div className="tl-lane relative h-[46px] flex-1">
                 {plan.blocks.map((b) => {
@@ -232,7 +237,9 @@ export function TimelineView() {
 
             <div className="tl-row flex">
               <Names>
-                <span className="label !text-ink">Weeks</span>
+                <span className="label flex items-center gap-1.5 !text-ink">
+                  <CalendarRange aria-hidden="true" className="h-3.5 w-3.5 text-red" />
+                  Weeks</span>
               </Names>
               <div className="tl-lane relative h-[46px] flex-1">
                 {Array.from({ length: TRAINING_WEEKS }, (_, i) => {

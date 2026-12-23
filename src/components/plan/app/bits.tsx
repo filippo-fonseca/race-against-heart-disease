@@ -1,5 +1,6 @@
 "use client";
 
+import { CalendarCheck2 } from "lucide-react";
 import type { DragEvent, HTMLAttributes, MouseEvent, ReactNode } from "react";
 import { fmtDistance, fmtPlanMin } from "@/lib/plan/describe";
 import type { ItemState } from "@/lib/plan/metrics";
@@ -26,6 +27,15 @@ export function Check({ className = "" }: { className?: string }) {
   );
 }
 
+/** The round button at the start of anything that opens. */
+export function Fold({ open }: { open: boolean }) {
+  return (
+    <span className="neo-fold">
+      <Chevron open={open} />
+    </span>
+  );
+}
+
 /** Previous, today, next. */
 export function Stepper({ what, prev, next, today, atToday }: { what: string; prev: (() => void) | null; next: (() => void) | null; today: () => void; atToday: boolean }) {
   return (
@@ -34,6 +44,7 @@ export function Stepper({ what, prev, next, today, atToday }: { what: string; pr
         <Chevron open={false} className="rotate-180" />
       </button>
       <button type="button" className="neo-btn px-3.5" onClick={today} aria-pressed={atToday}>
+        <CalendarCheck2 aria-hidden="true" />
         Today
       </button>
       <button type="button" className="neo-btn w-9" aria-label={`Next ${what}`} disabled={!next} onClick={next ?? undefined}>
@@ -44,11 +55,12 @@ export function Stepper({ what, prev, next, today, atToday }: { what: string; pr
 }
 
 /** A few choices in one inset track, the picked one raised. */
-export function Segmented<T extends string>({ label, options, value, onPick }: { label: string; options: readonly { value: T; label: string }[]; value: T; onPick: (v: T) => void}) {
+export function Segmented<T extends string>({ label, options, value, onPick }: { label: string; options: readonly { value: T; label: string; icon?: ReactNode }[]; value: T; onPick: (v: T) => void}) {
   return (
     <div role="group" aria-label={label} className="neo-seg">
       {options.map((o) => (
         <button key={o.value} type="button" aria-pressed={o.value === value} onClick={() => onPick(o.value)}>
+          {o.icon}
           {o.label}
         </button>
       ))}
@@ -57,14 +69,15 @@ export function Segmented<T extends string>({ label, options, value, onPick }: {
 }
 
 /** A widget that folds to its title, and stays folded next time. */
-export function Widget({ id, title, aside, children, className = "" }: { id: string; title: ReactNode; aside?: ReactNode; children: ReactNode; className?: string }) {
+export function Widget({ id, title, icon, aside, children, className = "" }: { id: string; title: ReactNode; icon?: ReactNode; aside?: ReactNode; children: ReactNode; className?: string }) {
   const [state, setState] = useStored(`widget.${id}`, "open");
   const open = state === "open";
   return (
     <section className={`neo-card px-5 py-4 ${className}`}>
       <h3>
         <button type="button" aria-expanded={open} onClick={() => setState(open ? "closed" : "open")} className="flex w-full items-center gap-2 text-left">
-          <Chevron open={open} className="text-ink-soft" />
+          <Fold open={open} />
+          {icon ? <span className="neo-icon">{icon}</span> : null}
           <span className="label flex-1 !text-ink">{title}</span>
           {aside ? <span className="label whitespace-nowrap">{aside}</span> : null}
         </button>
@@ -75,13 +88,14 @@ export function Widget({ id, title, aside, children, className = "" }: { id: str
 }
 
 /** Folds a server-rendered chart down to its title. */
-export function FoldChart({ id, children }: { id: string; children: ReactNode }) {
+export function FoldChart({ id, icon, children }: { id: string; icon?: ReactNode; children: ReactNode }) {
   const [state, setState] = useStored(`widget.${id}`, "open");
   const open = state === "open";
   return (
     <div className="fold" data-open={open}>
       <button type="button" aria-expanded={open} aria-label={open ? "Fold this chart" : "Open this chart"} onClick={() => setState(open ? "closed" : "open")}>
-        <Chevron open={open} />
+        <Fold open={open} />
+        {icon ? <span className="neo-icon">{icon}</span> : null}
       </button>
       {children}
     </div>

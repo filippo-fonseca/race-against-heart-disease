@@ -1,13 +1,14 @@
 "use client";
 
+import { Activity, ArrowDown, ArrowUp, CalendarCheck2, Check as CheckIcon, Clock, Gauge, Pencil, RefreshCw, Route, SkipForward, Timer, Trash2, Zap } from "lucide-react";
 import { useState } from "react";
 import { moveItem, remove, reorder, setItemStatus } from "@/app/plan/actions";
 import { fmtDistance, fmtPlanMin } from "@/lib/plan/describe";
 import { fmtTime, type Recorded } from "@/lib/plan/schedule";
 import type { ItemState } from "@/lib/plan/metrics";
 import type { PlanItem } from "@/lib/plan/types";
-import { SportPill } from "../training/SportPill";
-import { Check, Chevron, dragProps, sizeOf } from "./app/bits";
+import { SportTag } from "./app/icons";
+import { Check, Fold, dragProps, sizeOf } from "./app/bits";
 import { usePlan } from "./app/context";
 import { ItemForm } from "./ItemForm";
 import { StravaLinks } from "./StravaLinks";
@@ -26,21 +27,23 @@ export interface ItemView {
 export const setTime = (item: PlanItem) => (item.startTime ? fmtTime(Number(item.startTime.slice(0, 2)) * 60 + Number(item.startTime.slice(3))) : null);
 
 function Stats({ item }: { item: PlanItem }) {
-  const distance = item.distanceM ? { label: "Distance", value: `${item.sport === "bike" ? "~" : ""}${fmtDistance(item.sport, item.distanceM)}` } : null;
-  const time = item.minutes ? { label: "Time", value: fmtPlanMin(item.minutes) } : null;
+  const distance = item.distanceM ? { label: "Distance", icon: <Route />, value: `${item.sport === "bike" ? "~" : ""}${fmtDistance(item.sport, item.distanceM)}` } : null;
+  const time = item.minutes ? { label: "Time", icon: <Timer />, value: fmtPlanMin(item.minutes) } : null;
   const start = setTime(item);
   const stats = [
-    start ? { label: "Start", value: start } : null,
+    start ? { label: "Start", icon: <Clock />, value: start } : null,
     ...(item.sport === "bike" ? [time, distance] : [distance, time]),
-    item.target ? { label: item.sport === "bike" ? "Power" : "Pace", value: item.target } : null,
-    item.rpe ? { label: "RPE", value: item.rpe } : null,
+    item.target ? { label: item.sport === "bike" ? "Power" : "Pace", icon: item.sport === "bike" ? <Zap /> : <Gauge />, value: item.target } : null,
+    item.rpe ? { label: "RPE", icon: <Activity />, value: item.rpe } : null,
   ].filter((s) => s !== null);
   if (stats.length === 0) return null;
   return (
     <dl className="flex flex-wrap gap-2.5">
       {stats.map((s) => (
         <div key={s.label} className="neo-well flex min-w-[5.4rem] flex-col-reverse px-3.5 py-2.5">
-          <dt className="label mt-1.5 !text-[0.66rem]">{s.label}</dt>
+          <dt className="label mt-1.5 flex items-center gap-1 !text-[0.66rem]">
+            <span className="neo-icon">{s.icon}</span>
+            {s.label}</dt>
           <dd className="num whitespace-nowrap text-[1.05rem] leading-none text-ink">{s.value}</dd>
         </div>
       ))}
@@ -85,40 +88,41 @@ export function SessionBody({ view, onEdit, onRemoved }: { view: ItemView; onEdi
       ) : null}
       <StravaLinks item={item} linked={view.linked} />
       {readOnly ? null : (
-        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1">
-          <TextButton onClick={onEdit}>Edit</TextButton>
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <TextButton icon={<Pencil />} onClick={onEdit}>Edit</TextButton>
           {state === "missed" ? (
-            <TextButton disabled={pending} onClick={() => run(() => moveItem(item.id, item.version, view.today))}>
+            <TextButton icon={<CalendarCheck2 />} disabled={pending} onClick={() => run(() => moveItem(item.id, item.version, view.today))}>
               Move to today
             </TextButton>
           ) : null}
           {(state === "missed" || state === "today") ? (
-            <TextButton disabled={pending} onClick={() => run(() => setItemStatus(item.id, item.version, "done"))}>
+            <TextButton icon={<CheckIcon />} disabled={pending} onClick={() => run(() => setItemStatus(item.id, item.version, "done"))}>
               Mark done
             </TextButton>
           ) : null}
           {!settled ? (
-            <TextButton disabled={pending} onClick={() => run(() => setItemStatus(item.id, item.version, "skipped"))}>
+            <TextButton icon={<SkipForward />} disabled={pending} onClick={() => run(() => setItemStatus(item.id, item.version, "skipped"))}>
               Skip
             </TextButton>
           ) : null}
           {item.status ? (
-            <TextButton disabled={pending} onClick={() => run(() => setItemStatus(item.id, item.version, null))}>
+            <TextButton icon={<RefreshCw />} disabled={pending} onClick={() => run(() => setItemStatus(item.id, item.version, null))}>
               Go by Strava again
             </TextButton>
           ) : null}
           {view.first ? null : (
-            <TextButton disabled={pending} label={`Do ${item.title} earlier in the day`} onClick={() => run(() => reorder(item.id, -1))}>
+            <TextButton icon={<ArrowUp />} disabled={pending} label={`Do ${item.title} earlier in the day`} onClick={() => run(() => reorder(item.id, -1))}>
               Earlier
             </TextButton>
           )}
           {view.last ? null : (
-            <TextButton disabled={pending} label={`Do ${item.title} later in the day`} onClick={() => run(() => reorder(item.id, 1))}>
+            <TextButton icon={<ArrowDown />} disabled={pending} label={`Do ${item.title} later in the day`} onClick={() => run(() => reorder(item.id, 1))}>
               Later
             </TextButton>
           )}
           <TextButton
             danger
+            icon={<Trash2 />}
             disabled={pending}
             onClick={() =>
               run(async () => {
@@ -159,7 +163,7 @@ function Tick({ view }: { view: ItemView }) {
       disabled={locked || pending}
       onClick={() => run(() => setItemStatus(item.id, item.version, done ? null : "done"))}
     >
-      {done ? <Check className="h-4 w-4" /> : null}
+      <Check className="h-4 w-4" />
     </button>
   );
 }
@@ -178,15 +182,15 @@ export function ItemCard({ view, big = false, startOpen = false }: { view: ItemV
       <div className="flex items-center gap-3">
         {big ? <Tick view={view} /> : null}
         <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={`flex min-w-0 flex-1 items-center gap-3 text-left ${big ? "py-1" : "min-h-11 py-1.5"}`}>
-          {big ? null : <Chevron open={open} className="text-ink-soft" />}
+          {big ? null : <Fold open={open} />}
           <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-1">
-            <SportPill sport={item.sport} />
+            <SportTag sport={item.sport} />
             <span className={`min-w-0 font-serif leading-snug text-ink ${big ? "text-[1.25rem] sm:text-[1.35rem]" : "text-[1.08rem]"} ${state === "skipped" ? "line-through decoration-1" : ""}`}>{item.title}</span>
             {!big && state === "done" ? <Check className="h-3.5 w-3.5 text-red" /> : null}
             {said ? <span className={`label ${state === "missed" ? "!text-red" : ""}`}>{said}</span> : null}
             <span className={`num text-[0.85rem] text-ink-soft ${big ? "basis-full" : "sm:ml-auto"}`}>{[time, ...sizeOf(item)].filter(Boolean).join(" · ")}</span>
           </span>
-          {big ? <Chevron open={open} className="!h-3.5 !w-3.5 text-ink-soft" /> : null}
+          {big ? <Fold open={open} /> : null}
         </button>
       </div>
       {open ? (

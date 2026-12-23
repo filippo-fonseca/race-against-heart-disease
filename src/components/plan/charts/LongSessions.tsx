@@ -1,7 +1,7 @@
 import { fmtDistance, fmtPlanMin } from "@/lib/plan/describe";
 import { ENDURANCE, type Analysis, type Endurance } from "@/lib/plan/metrics";
 import { ChartFrame, sportFill } from "../../training/charts/frame";
-import { SportPill } from "../../training/SportPill";
+import { SportTag } from "../app/icons";
 import { tipProps } from "../../training/tips";
 import { DoneKey, LEFT, RIGHT, W, WeekLabels, weekTitle } from "./axis";
 
@@ -64,7 +64,7 @@ export function LongSessions({ a }: { a: Analysis }) {
       <ul className="mt-3 space-y-1.5">
         {ENDURANCE.map((s) => (
           <li key={s} className="flex items-center gap-2">
-            <SportPill sport={s} />
+            <SportTag sport={s} />
             <span className="num text-[0.8rem] text-ink">
               {fmt(s, Math.max(...a.weeks.map((w) => w.longest[s].done)))}
               <span className="text-ink-soft"> so far, plan peaks at {fmt(s, Math.max(...a.weeks.slice(0, -1).map((w) => w.longest[s].planned)))}</span>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Flag, Plus } from "lucide-react";
 import { useState } from "react";
 import { fmtPlanDay } from "@/lib/plan/describe";
 import { blockAt, itemState } from "@/lib/plan/metrics";
@@ -8,6 +9,7 @@ import { SPORTS } from "@/lib/training/types";
 import { sportFill } from "../../training/charts/frame";
 import { fmtHM } from "../../training/format";
 import { Check, Ev, Legend, Stepper, describeItem, dragProps, sizeOf, sportVar } from "./bits";
+import { SportIcon } from "./icons";
 import { usePlan } from "./context";
 
 const MONTH = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
@@ -87,7 +89,7 @@ export function MonthView() {
               <span className="pointer-events-none flex items-baseline gap-2">
                 <span className={`num text-[1.05rem] leading-none ${d === a.today ? "grid h-6 w-6 -translate-x-0.5 place-items-center rounded-full bg-red text-[0.9rem] text-white" : ""}`}>{Number(d.slice(8))}</span>
                 {place ? <span className="label truncate !text-[0.64rem] !tracking-normal max-lg:hidden">Wk {weekNumber(d)} {place.block.name}</span> : null}
-                <span className="num ml-auto text-[0.72rem] text-ink-soft max-sm:hidden">{d === RACE_DAY ? "Race" : d < a.today ? (doneMin ? fmtHM(doneMin * 60) : "") : min ? fmtHM(min * 60) : ""}</span>
+                <span className="num ml-auto text-[0.72rem] text-ink-soft max-sm:hidden">{d === RACE_DAY ? <Flag aria-label="Race" className="h-3.5 w-3.5 text-red" /> : d < a.today ? (doneMin ? fmtHM(doneMin * 60) : "") : min ? fmtHM(min * 60) : ""}</span>
               </span>
               <span className="pointer-events-none mt-2 flex flex-wrap gap-1 sm:hidden">
                 {its.map((x) => (
@@ -110,6 +112,7 @@ export function MonthView() {
                     >
                       <span className="flex items-center gap-1">
                         {state === "done" ? <Check className="h-2.5 w-2.5 shrink-0 text-red" /> : null}
+                        <SportIcon sport={x.sport} className="h-3 w-3 opacity-80" />
                         <span className={`truncate font-serif text-[0.88rem] leading-tight ${state === "skipped" ? "line-through" : ""}`}>{x.title}</span>
                       </span>
                     </Ev>
@@ -119,7 +122,7 @@ export function MonthView() {
               </span>
               {readOnly ? null : (
                 <button type="button" className="neo-add absolute bottom-1.5 right-1.5 max-sm:hidden" aria-label={`Add a session on ${fmtPlanDay(d)}`} title="Add a session" onClick={() => peek({ date: d })}>
-                  +
+                  <Plus aria-hidden="true" />
                 </button>
               )}
             </div>

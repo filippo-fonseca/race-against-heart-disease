@@ -1,3 +1,4 @@
+import { Bike, Footprints, Lock, LogOut, Waves } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { connection } from "next/server";
@@ -76,18 +77,20 @@ function Header({ children }: { children?: ReactNode }) {
   );
 }
 
-const TEST: Record<BenchmarkKind, { label: string; show: (v: number) => string }> = {
-  ftp_w: { label: "Bike FTP", show: (v) => `${Math.round(v)} W` },
-  run_5k_sec: { label: "Run 5K", show: (v) => fmtRaceTime(v) },
-  swim_100_sec: { label: "Swim per 100 m", show: (v) => fmtRaceTime(v) },
+const TEST: Record<BenchmarkKind, { label: string; icon: ReactNode; show: (v: number) => string }> = {
+  ftp_w: { label: "Bike FTP", icon: <Bike />, show: (v) => `${Math.round(v)} W` },
+  run_5k_sec: { label: "Run 5K", icon: <Footprints />, show: (v) => fmtRaceTime(v) },
+  swim_100_sec: { label: "Swim per 100 m", icon: <Waves />, show: (v) => fmtRaceTime(v) },
 };
 
 function Numbers({ plan, a, readOnly }: { plan: Plan; a: Analysis; readOnly: boolean }) {
   const s = plan.settings;
   const inForce = new Set((Object.keys(TEST) as BenchmarkKind[]).map((k) => benchmarkAt(plan.benchmarks, k, a.today)?.id));
   const line = (b: Benchmark) => (
-    <li key={b.id} className="flex flex-wrap items-baseline gap-x-3 border-b border-rule py-2 last:border-0">
-      <span className={`w-32 shrink-0 ${inForce.has(b.id) ? "" : "text-ink-soft"}`}>{TEST[b.kind].label}</span>
+    <li key={b.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1.5 border-b border-rule py-2 last:border-0">
+      <span className={`flex w-40 shrink-0 items-center gap-2 ${inForce.has(b.id) ? "" : "text-ink-soft"}`}>
+        <span className="neo-icon">{TEST[b.kind].icon}</span>
+        {TEST[b.kind].label}</span>
       <span className={`num ${inForce.has(b.id) ? "text-ink" : "text-ink-soft line-through"}`}>{TEST[b.kind].show(b.value)}</span>
       <span className="min-w-0 flex-1 text-[0.98rem] text-ink-soft">
         {fmtPlanDay(b.date)}
@@ -192,9 +195,13 @@ async function Body({ searchParams }: { searchParams: Promise<SearchParams> }) {
           {demo ? (
             "Made-up data"
           ) : (
-            <form action={logout}>
-              Private ·{" "}
-              <button type="submit" className="label underline decoration-rule underline-offset-4 hover:!text-red">
+            <form action={logout} className="flex items-center gap-3">
+              <span className="inline-flex items-center gap-1.5">
+                <Lock aria-hidden="true" className="h-3.5 w-3.5 text-red" />
+                Private
+              </span>
+              <button type="submit" className="neo-act">
+                <LogOut aria-hidden="true" />
                 Sign out
               </button>
             </form>

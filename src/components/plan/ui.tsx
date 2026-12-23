@@ -1,5 +1,6 @@
 "use client";
 
+import { Check, X } from "lucide-react";
 import { useState, useTransition, type ReactNode } from "react";
 import type { SaveResult } from "@/app/plan/actions";
 
@@ -23,28 +24,31 @@ export function useSave(onSaved?: () => void) {
 export const inputClass =
   "neo-field num block w-full min-w-0 px-3 py-2 text-[0.95rem] text-ink";
 
-export function Field({ label, hint, className = "", children }: { label: string; hint?: string; className?: string; children: ReactNode }) {
+export function Field({ label, icon, hint, className = "", children }: { label: string; icon?: ReactNode; hint?: string; className?: string; children: ReactNode }) {
   return (
     <label className={`block min-w-0 ${className}`}>
-      <span className="label">
+      <span className="label flex items-center gap-1.5">
+        {icon ? <span className="neo-icon">{icon}</span> : null}
         {label}
-        {hint ? <span className="ml-1.5 normal-case !tracking-normal text-ink-faint">{hint}</span> : null}
+        {hint ? <span className="normal-case !tracking-normal text-ink-faint">{hint}</span> : null}
       </span>
       <span className="mt-1 block">{children}</span>
     </label>
   );
 }
 
-/** Small text button, used for every secondary action. */
-export function TextButton({ onClick, disabled, danger, label, children }: { onClick: () => void; disabled?: boolean; danger?: boolean; label?: string; children: ReactNode }) {
+/** Small button with an icon, used for every secondary action. */
+export function TextButton({ onClick, icon, disabled, danger, label, children }: { onClick: () => void; icon?: ReactNode; disabled?: boolean; danger?: boolean; label?: string; children: ReactNode }) {
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
-      className={`label inline-flex min-h-8 items-center underline decoration-rule underline-offset-4 disabled:opacity-40 ${danger ? "!text-red" : "hover:!text-red"}`}
+      className="neo-act"
+      data-danger={danger || undefined}
     >
+      {icon}
       {children}
     </button>
   );
@@ -52,11 +56,12 @@ export function TextButton({ onClick, disabled, danger, label, children }: { onC
 
 export function FormButtons({ pending, onCancel, children }: { pending: boolean; onCancel: () => void; children?: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-      <button type="submit" disabled={pending} className="pill pill-red !h-9 !px-5 !text-[0.95rem] disabled:opacity-60">
+    <div className="flex flex-wrap items-center gap-2">
+      <button type="submit" disabled={pending} className="neo-btn neo-btn-red px-4">
+        <Check aria-hidden="true" />
         {pending ? "Saving" : "Save"}
       </button>
-      <TextButton onClick={onCancel}>Cancel</TextButton>
+      <TextButton icon={<X />} onClick={onCancel}>Cancel</TextButton>
       {children}
     </div>
   );
