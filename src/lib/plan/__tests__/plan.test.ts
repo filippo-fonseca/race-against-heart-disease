@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { describeChange, fmtPlanDay, fmtPlanMin, fmtRaceTime } from "../describe";
-import { PlanInputError, assertPlanDate, cleanItemPatch, estimateMinutes, withScaling } from "../edit";
+import { PlanInputError, assertPlanDate, cleanItemPatch, estimateMinutes, scaleEasy, withScaling } from "../edit";
 import { analyse, blockAt, doneByDate, itemState, raceEstimate, weekStats } from "../metrics";
 import { demoSource, mockPlan } from "../mock";
 import type { PlanItem } from "../types";
@@ -112,4 +112,20 @@ test("dates, times and changes read as he writes them", () => {
   });
   assert.equal(text, 'Changed "Long run" on Sat Nov 14: distance from 12 km to 10 km, time from 60 min to 50 min, date from Sat Nov 14 to Sun Nov 15');
   assert.ok(!text.includes("\u2014"));
+});
+
+test("a lighter week shortens easy runs and rides and leaves the rest alone", () => {
+  const items = [
+    item({ id: "run", distanceM: 12_000, minutes: 60 }),
+    item({ id: "ride", sport: "bike", distanceM: 28_000, minutes: 60 }),
+    item({ id: "quality", intensity: "quality" }),
+    item({ id: "swim", sport: "swim", distanceM: 1700, minutes: 53 }),
+    item({ id: "lift", sport: "strength", distanceM: null, minutes: 45 }),
+    item({ id: "skipped", status: "skipped" }),
+    item({ id: "later", date: "2026-11-20" }),
+  ];
+  const edits = scaleEasy(items, "2026-11-02", "2026-11-08", -10);
+  assert.deepEqual(edits.map((e) => [e.item.id, e.patch]), [["run", { distanceM: 11_000 }], ["ride", { minutes: 55 }]]);
+  assert.throws(() => scaleEasy(items, "2026-11-02", "2026-11-08", 80), PlanInputError);
+  assert.throws(() => scaleEasy(items, "2026-11-02", "2026-11-08", 0), PlanInputError);
 });

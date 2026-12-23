@@ -17,7 +17,7 @@ export function LongSessions({ a }: { a: Analysis }) {
   return (
     <ChartFrame
       title="Longest per week"
-      meta={`week ${a.week}: ${fmt("run", a.weeks[a.week - 1].longest.run.planned)} run`}
+      meta={`run ${fmt("run", a.weeks[a.week - 1].longest.run.planned)}, wk ${a.week}`}
       label="Longest swim, ride and run of each week"
       summary={`The biggest single day in each sport per week, planned and done. ${ENDURANCE.map((s) => `${s} peaks at ${fmt(s, Math.max(...a.weeks.map((w) => w.longest[s].planned)))}`).join(", ")}.`}
     >

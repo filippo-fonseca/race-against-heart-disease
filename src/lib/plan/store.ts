@@ -1,8 +1,8 @@
 import "server-only";
 import { db } from "../training/db";
-import { TRAINING_WEEKS } from "../training/dates";
+import { TRAINING_WEEKS, addDays, todayISO, weekStartFor } from "../training/dates";
 import type { SportBucket } from "../training/types";
-import { PlanInputError, assertNoteDate, assertPlanDate, cleanItemPatch, estimateMinutes, withScaling, type ItemPatch } from "./edit";
+import { PlanInputError, assertNoteDate, assertPlanDate, cleanItemPatch, estimateMinutes, scaleEasy, withScaling, type ItemPatch } from "./edit";
 import {
   BENCHMARK_KINDS,
   type Benchmark,
@@ -241,6 +241,25 @@ export async function reorderItem(id: string, step: -1 | 1, actor: Actor): Promi
   for (const { it, position } of moved) await update("plan_items", "id", it.id, { position }, actor);
 }
 
+/** Make weeks lighter or bigger (see scaleEasy), from tomorrow on: today may already be under way. */
+export async function scaleWeeks(input: { fromWeek: number; toWeek: number; percent: number }, actor: Actor): Promise<{ before: PlanItem; after: PlanItem }[]> {
+  const { fromWeek, toWeek, percent } = input;
+  if (![fromWeek, toWeek].every((w) => Number.isInteger(w) && w >= 1 && w <= TRAINING_WEEKS) || toWeek < fromWeek) {
+    throw new PlanInputError(`Weeks run from 1 to ${TRAINING_WEEKS}.`);
+  }
+  const { timeZone } = await loadSettings();
+  const tomorrow = addDays(todayISO(timeZone), 1);
+  const start = weekStartFor(fromWeek);
+  const from = start < tomorrow ? tomorrow : start;
+  const to = addDays(weekStartFor(toWeek), 6);
+  const items = (await rows(db().from("plan_items").select("*").gte("date", from).lte("date", to).is("deleted_at", null).order("date").order("position"))).map(toItem);
+  const edits = scaleEasy(items, from, to, percent);
+  if (edits.length === 0) throw new PlanInputError("There are no easy runs or rides left there to change.");
+  const out: { before: PlanItem; after: PlanItem }[] = [];
+  for (const { item, patch } of edits) out.push(await updateItem(item.id, patch, actor, item.version));
+  return out;
+}
+
 export async function removeRow(entity: "item" | "note" | "benchmark", id: string, actor: Actor): Promise<void> {
   const table = ({ item: "plan_items", note: "plan_notes", benchmark: "plan_benchmarks" } as const)[entity];
   await update(table, "id", id, { deleted_at: new Date().toISOString() }, actor);
@@ -354,21 +373,31 @@ const TABLE: Record<ChangeEntity, [Table, string]> = {
   setting: ["plan_settings", "key"],
 };
 
-/** Put a row back to how it was before one change. Refused if it has changed again since. */
-export async function undoChange(changeId: number, actor: Actor): Promise<void> {
-  const [change] = await rows(db().from("plan_changes").select("*").eq("id", changeId));
-  if (!change) throw new PlanInputError("That change is no longer there.");
-  const [later] = await rows(
-    db().from("plan_changes").select("id").eq("entity", change.entity as string).eq("entity_id", change.entity_id as string).gt("id", changeId).limit(1),
-  );
-  if (later) throw new PlanInputError("It has been changed again since, so undo the newer change first.");
-  const [table, key] = TABLE[change.entity as ChangeEntity];
-  if (change.action === "added") {
-    if (change.entity === "setting") throw new PlanInputError("A first value can only be changed, not undone.");
-    await update(table, key, change.entity_id as string, { deleted_at: new Date().toISOString() }, actor);
-    return;
+/**
+ * Put rows back to how they were before a run of changes made together, or
+ * before a single one. Refused if any of them has been changed again since.
+ */
+export async function undoChanges(ids: number[], actor: Actor): Promise<void> {
+  const picked = await rows(db().from("plan_changes").select("*").in("id", ids).order("id"));
+  if (picked.length === 0 || picked.length !== new Set(ids).size) throw new PlanInputError("That change is no longer there.");
+  // Per row, only its oldest change matters: going back to before that undoes the rest.
+  const byRow = new Map<string, { first: Row; last: number }>();
+  for (const c of picked) {
+    const k = `${c.entity}|${c.entity_id}`;
+    byRow.set(k, { first: byRow.get(k)?.first ?? c, last: Number(c.id) });
   }
-  const before = { ...(change.before as Row) };
-  delete before[key];
-  await update(table, key, change.entity_id as string, before, actor);
+  const targets = [...byRow.values()];
+  for (const { first, last } of targets) {
+    const [later] = await rows(
+      db().from("plan_changes").select("id").eq("entity", first.entity as string).eq("entity_id", first.entity_id as string).gt("id", last).limit(1),
+    );
+    if (later) throw new PlanInputError("It has been changed again since, so undo the newer change first.");
+    if (first.action === "added" && first.entity === "setting") throw new PlanInputError("A first value can only be changed, not undone.");
+  }
+  for (const { first } of targets) {
+    const [table, key] = TABLE[first.entity as ChangeEntity];
+    const patch: Row = first.action === "added" ? { deleted_at: new Date().toISOString() } : { ...(first.before as Row) };
+    delete patch[key];
+    await update(table, key, first.entity_id as string, patch, actor);
+  }
 }

@@ -16,6 +16,7 @@ export function dayViews(items: PlanItem[], a: Analysis, date: string): ItemView
       item,
       state,
       done: state === "done" && firstOfSport && did && did.count > 0 ? { min: did.min, m: did.m } : null,
+      today: a.today,
       first: i === 0,
       last: i === day.length - 1,
     };

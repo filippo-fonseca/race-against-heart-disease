@@ -22,7 +22,7 @@ export function Fitness({ a }: { a: Analysis }) {
 
   return (
     <ChartFrame
-      title="Fitness, estimated"
+      title="Est. fitness"
       meta={`${Math.round(f[now].total)} now, ${Math.round(f[last].total)} at race`}
       label="Estimated fitness to race day"
       summary={`Estimated fitness, a ${FITNESS_DAYS}-day average of training load: ${Math.round(f[now].total)} now, peaking at ${Math.round(f[peak].total)} on ${fmtDay(f[peak].date)} if the plan is followed.`}

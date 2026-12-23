@@ -11,7 +11,8 @@ import {
   addNote,
   removeRow,
   reorderItem,
-  undoChange,
+  scaleWeeks,
+  undoChanges,
   updateBlock,
   updateItem,
   updateNote,
@@ -113,6 +114,14 @@ export async function setItemStatus(itemId: string, version: number, status: "do
   return save(() => updateItem(id.parse(itemId), { status: z.enum(["done", "skipped"]).nullable().parse(status) }, FILIPPO, requiredNumber.parse(version)));
 }
 
+export async function moveItem(itemId: string, version: number, date: string): Promise<SaveResult> {
+  return save(() => updateItem(id.parse(itemId), { date: z.string().parse(date) }, FILIPPO, requiredNumber.parse(version)));
+}
+
+export async function scale(fromWeek: number, toWeek: number, percent: number): Promise<SaveResult> {
+  return save(() => scaleWeeks({ fromWeek: requiredNumber.parse(fromWeek), toWeek: requiredNumber.parse(toWeek), percent: requiredNumber.parse(percent) }, FILIPPO));
+}
+
 export async function reorder(itemId: string, step: -1 | 1): Promise<SaveResult> {
   return save(() => reorderItem(id.parse(itemId), step === -1 ? -1 : 1, FILIPPO));
 }
@@ -197,8 +206,8 @@ export async function saveSettings(form: FormData): Promise<SaveResult> {
   });
 }
 
-export async function undo(changeId: number): Promise<SaveResult> {
-  return save(() => undoChange(requiredNumber.parse(changeId), FILIPPO));
+export async function undo(changeIds: number[]): Promise<SaveResult> {
+  return save(() => undoChanges(z.array(z.number().int().positive()).min(1).max(100).parse(changeIds), FILIPPO));
 }
 
 export async function logout(): Promise<void> {

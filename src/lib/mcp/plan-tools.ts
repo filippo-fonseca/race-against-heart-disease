@@ -8,6 +8,7 @@ import {
   listChanges,
   loadPlan,
   removeRow,
+  scaleWeeks,
   updateBlock,
   updateItem,
   updateSettings,
@@ -253,6 +254,13 @@ export async function removePlanSession(args: { id: string; by?: string | null }
   await removeRow("item", args.id, actor(args.by));
   const { weeks, projected_race_day } = await after([item.date]);
   return { removed: { id: item.id, date: item.date, title: item.title }, note: "He can bring it back with Undo on the page.", weeks, projected_race_day };
+}
+
+export async function scalePlanWeeks(args: { from_week: number; to_week?: number | null; percent: number; by?: string | null }) {
+  const changed = await scaleWeeks({ fromWeek: args.from_week, toWeek: args.to_week ?? args.from_week, percent: args.percent }, actor(args.by));
+  const { weeks, projected_race_day } = await after(changed.map((c) => c.after.date));
+  const size = (i: PlanItem) => ({ distance_m: i.distanceM, minutes: i.minutes });
+  return { changed: changed.map((c) => ({ id: c.after.id, date: c.after.date, title: c.after.title, before: size(c.before), after: size(c.after) })), weeks, projected_race_day };
 }
 
 export async function updatePlanWeek(args: { week: number; focus?: string; recovery?: boolean; notes?: string | null; by?: string | null }) {

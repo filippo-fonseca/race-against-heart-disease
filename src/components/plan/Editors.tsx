@@ -221,12 +221,12 @@ export function EditSettings({ settings }: { settings: PlanSettings }) {
   );
 }
 
-export function UndoButton({ id }: { id: number }) {
+export function UndoButton({ ids }: { ids: number[] }) {
   const { error, pending, run } = useSave();
   return (
     <>
-      <TextButton disabled={pending} onClick={() => run(() => undo(id))}>
-        Undo
+      <TextButton disabled={pending} onClick={() => run(() => undo(ids))}>
+        {ids.length > 1 ? `Undo all ${ids.length}` : "Undo"}
       </TextButton>
       <ErrorLine error={error} />
     </>
