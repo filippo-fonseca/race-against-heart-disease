@@ -18,7 +18,7 @@ const toMetres = (sport: SportBucket, v: string) => {
 };
 
 /** Add or edit one session. Changing the distance scales the time (and a ride's time its distance) until both are set by hand. */
-export function ItemForm({ item, date, onClose }: { item: PlanItem | null; date: string; onClose: () => void }) {
+export function ItemForm({ item, date, startTime = "", onClose }: { item: PlanItem | null; date: string; startTime?: string; onClose: () => void }) {
   const { error, pending, run } = useSave(onClose);
   const [sport, setSport] = useState<SportBucket>(item?.sport ?? "run");
   const [distance, setDistance] = useState(toShown(sport, item?.distanceM ?? null));
@@ -48,12 +48,15 @@ export function ItemForm({ item, date, onClose }: { item: PlanItem | null; date:
 
   return (
     <form onSubmit={submit} className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Field label="Title" className="col-span-2 sm:col-span-4">
+      <div className="item-fields grid gap-3">
+        <Field label="Title" className="col-span-full">
           <input name="title" required maxLength={160} defaultValue={item?.title ?? ""} className={inputClass} />
         </Field>
         <Field label="Day">
           <input name="date" type="date" required min={TRAINING_START} max={RACE_DAY} defaultValue={item?.date ?? date} className={inputClass} />
+        </Field>
+        <Field label="Start" hint="optional">
+          <input name="startTime" type="time" defaultValue={item ? (item.startTime ?? "") : startTime} className={inputClass} />
         </Field>
         <Field label="Sport">
           <select
@@ -95,13 +98,13 @@ export function ItemForm({ item, date, onClose }: { item: PlanItem | null; date:
             <option value="race">Race effort</option>
           </select>
         </Field>
-        <Field label="Details" hint="one step per line" className="col-span-2 sm:col-span-4">
+        <Field label="Details" hint="one step per line" className="col-span-full">
           <textarea name="details" rows={5} maxLength={6000} defaultValue={item?.details ?? ""} className={inputClass} />
         </Field>
       </div>
 
       {overrule ? (
-        <div className="grid grid-cols-2 gap-3 border-t border-rule pt-4 sm:grid-cols-4">
+        <div className="item-fields grid gap-3 border-t border-rule pt-4">
           <Field label="What happened">
             <select name="status" defaultValue={item?.status ?? ""} className={inputClass}>
               <option value="">Go by Strava</option>

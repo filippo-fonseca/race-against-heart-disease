@@ -70,6 +70,8 @@ const itemForm = z.object({
   date: z.string(),
   sport: z.enum(SPORTS as unknown as [string, ...string[]]),
   title: text,
+  /** "HH:MM", or empty for no set time. */
+  startTime: z.string().max(5),
   details: text,
   /** Metres for swims, kilometres for runs and rides. */
   distance: optionalNumber,
@@ -90,6 +92,7 @@ function readItem(form: FormData): ItemPatch & { date: string; sport: "swim" | "
     date: f.date,
     sport,
     title: f.title,
+    startTime: f.startTime,
     details: f.details,
     distanceM: metres(f.distance),
     minutes: f.minutes,
@@ -114,8 +117,11 @@ export async function setItemStatus(itemId: string, version: number, status: "do
   return save(() => updateItem(id.parse(itemId), { status: z.enum(["done", "skipped"]).nullable().parse(status) }, FILIPPO, requiredNumber.parse(version)));
 }
 
-export async function moveItem(itemId: string, version: number, date: string): Promise<SaveResult> {
-  return save(() => updateItem(id.parse(itemId), { date: z.string().parse(date) }, FILIPPO, requiredNumber.parse(version)));
+/** To another day, and to a time as well when one is given. */
+export async function moveItem(itemId: string, version: number, date: string, startTime?: string): Promise<SaveResult> {
+  return save(() =>
+    updateItem(id.parse(itemId), { date: z.string().parse(date), startTime: z.string().optional().parse(startTime) }, FILIPPO, requiredNumber.parse(version)),
+  );
 }
 
 export async function scale(fromWeek: number, toWeek: number, percent: number): Promise<SaveResult> {

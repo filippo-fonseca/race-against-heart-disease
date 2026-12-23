@@ -3,10 +3,12 @@
 import { useState } from "react";
 import { moveItem, remove, reorder, setItemStatus } from "@/app/plan/actions";
 import { fmtDistance, fmtPlanMin } from "@/lib/plan/describe";
+import { fmtTime } from "@/lib/plan/schedule";
 import type { ItemState } from "@/lib/plan/metrics";
 import type { PlanItem } from "@/lib/plan/types";
 import { SportPill } from "../training/SportPill";
-import { DRAG_TYPE } from "./DayDrop";
+import { Check, Chevron, dragProps, sizeOf } from "./app/bits";
+import { usePlan } from "./app/context";
 import { ItemForm } from "./ItemForm";
 import { ErrorLine, TextButton, useSave } from "./ui";
 
@@ -20,146 +22,164 @@ export interface ItemView {
   last: boolean;
 }
 
-const STATE: Record<ItemState, { label: string; className: string } | null> = {
-  done: { label: "✓ Done", className: "!text-ink" },
-  missed: { label: "Missed", className: "!text-red" },
-  skipped: { label: "Skipped", className: "" },
-  today: null,
-  planned: null,
-};
-
-function Size({ item }: { item: PlanItem }) {
-  const parts = [item.distanceM ? `${item.sport === "bike" ? "~" : ""}${fmtDistance(item.sport, item.distanceM)}` : null, item.minutes ? fmtPlanMin(item.minutes) : null];
-  // Rides are planned by time, everything else by distance.
-  if (item.sport === "bike") parts.reverse();
-  return <span className="num whitespace-nowrap text-[0.85rem] text-ink-soft">{parts.filter(Boolean).join(" · ")}</span>;
-}
+export const setTime = (item: PlanItem) => (item.startTime ? fmtTime(Number(item.startTime.slice(0, 2)) * 60 + Number(item.startTime.slice(3))) : null);
 
 function Stats({ item }: { item: PlanItem }) {
   const distance = item.distanceM ? { label: "Distance", value: `${item.sport === "bike" ? "~" : ""}${fmtDistance(item.sport, item.distanceM)}` } : null;
   const time = item.minutes ? { label: "Time", value: fmtPlanMin(item.minutes) } : null;
+  const start = setTime(item);
   const stats = [
+    start ? { label: "Start", value: start } : null,
     ...(item.sport === "bike" ? [time, distance] : [distance, time]),
     item.target ? { label: item.sport === "bike" ? "Power" : "Pace", value: item.target } : null,
     item.rpe ? { label: "RPE", value: item.rpe } : null,
   ].filter((s) => s !== null);
+  if (stats.length === 0) return null;
   return (
-    <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 sm:flex sm:flex-wrap sm:gap-x-9">
+    <dl className="flex flex-wrap gap-2.5">
       {stats.map((s) => (
-        <div key={s.label} className="flex min-w-0 flex-col-reverse">
-          <dt className="label mt-1">{s.label}</dt>
-          <dd className="num whitespace-nowrap text-[1.1rem] leading-none text-ink sm:text-[1.3rem]">{s.value}</dd>
+        <div key={s.label} className="neo-well flex min-w-[5.4rem] flex-col-reverse px-3.5 py-2.5">
+          <dt className="label mt-1.5 !text-[0.66rem]">{s.label}</dt>
+          <dd className="num whitespace-nowrap text-[1.05rem] leading-none text-ink">{s.value}</dd>
         </div>
       ))}
     </dl>
   );
 }
 
-/** One session. `big` is today's card; otherwise a row that opens. */
-export function ItemCard({ view, big = false, readOnly = false }: { view: ItemView; big?: boolean; readOnly?: boolean }) {
+/** Everything about one session, with its actions. Used by the open card and the side panel. */
+export function SessionBody({ view, onEdit, onRemoved }: { view: ItemView; onEdit: () => void; onRemoved?: () => void }) {
+  const { readOnly } = usePlan();
   const { item, state, done } = view;
-  const [editing, setEditing] = useState(false);
-  const [open, setOpen] = useState(big);
   const { error, pending, run } = useSave();
-  const badge = STATE[state];
   const settled = state === "done" || state === "skipped";
-
-  if (editing) {
-    return (
-      <li className="activity-card rounded-2xl bg-paper px-4 py-4 sm:px-6 sm:py-5">
-        <ItemForm item={item} date={item.date} onClose={() => setEditing(false)} />
-      </li>
-    );
-  }
-
-  // Closed rows only, so the text of an open one can still be selected.
-  const draggable = !big && !readOnly && !open && !settled;
-
-  const title = (
-    <>
-      <SportPill sport={item.sport} className={big ? "mt-[0.3rem]" : ""} />
-      <span className={`min-w-0 flex-1 font-serif leading-snug text-ink ${big ? "text-[1.3rem] sm:text-[1.4rem]" : "text-[1.08rem]"} ${state === "skipped" ? "line-through decoration-1" : ""}`}>
-        {item.title}
-      </span>
-    </>
+  return (
+    <div>
+      <Stats item={item} />
+      {done ? (
+        <p className="mt-3 flex items-center gap-2 font-serif text-[1.05rem]">
+          <Check className="h-3.5 w-3.5 text-red" />
+          Did {[done.m > 0 ? fmtDistance(item.sport, done.m) : null, done.min > 0 ? fmtPlanMin(done.min) : null].filter(Boolean).join(" in ") || "it"}
+        </p>
+      ) : null}
+      {item.details ? (
+        <ul className="mt-3.5 space-y-1.5 text-[1.05rem] leading-snug text-ink">
+          {item.details.split("\n").map((line, i) => (
+            <li key={i} className="flex gap-2.5">
+              <span aria-hidden="true" className="mt-[0.55em] h-1 w-1 shrink-0 rounded-full bg-red" />
+              <span className="min-w-0">{line}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {readOnly ? null : (
+        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1">
+          <TextButton onClick={onEdit}>Edit</TextButton>
+          {state === "missed" ? (
+            <TextButton disabled={pending} onClick={() => run(() => moveItem(item.id, item.version, view.today))}>
+              Move to today
+            </TextButton>
+          ) : null}
+          {(state === "missed" || state === "today") ? (
+            <TextButton disabled={pending} onClick={() => run(() => setItemStatus(item.id, item.version, "done"))}>
+              Mark done
+            </TextButton>
+          ) : null}
+          {!settled ? (
+            <TextButton disabled={pending} onClick={() => run(() => setItemStatus(item.id, item.version, "skipped"))}>
+              Skip
+            </TextButton>
+          ) : null}
+          {item.status ? (
+            <TextButton disabled={pending} onClick={() => run(() => setItemStatus(item.id, item.version, null))}>
+              Go by Strava again
+            </TextButton>
+          ) : null}
+          {view.first ? null : (
+            <TextButton disabled={pending} label={`Do ${item.title} earlier in the day`} onClick={() => run(() => reorder(item.id, -1))}>
+              Earlier
+            </TextButton>
+          )}
+          {view.last ? null : (
+            <TextButton disabled={pending} label={`Do ${item.title} later in the day`} onClick={() => run(() => reorder(item.id, 1))}>
+              Later
+            </TextButton>
+          )}
+          <TextButton
+            danger
+            disabled={pending}
+            onClick={() =>
+              run(async () => {
+                const res = await remove("item", item.id);
+                if (!res.error) onRemoved?.();
+                return res;
+              })
+            }
+          >
+            Remove
+          </TextButton>
+        </div>
+      )}
+      <ErrorLine error={error} />
+    </div>
   );
+}
+
+const STATE: Record<ItemState, string | null> = { done: null, missed: "Missed", skipped: "Skipped", today: null, planned: null };
+
+/** Ticks a session off. Strava ticks most of them by itself, and those can't be unticked here. */
+function Tick({ view }: { view: ItemView }) {
+  const { readOnly } = usePlan();
+  const { item, state } = view;
+  const { error, pending, run } = useSave();
+  const done = state === "done";
+  const byHand = item.status === "done";
+  const locked = readOnly || state === "planned" || state === "skipped" || (done && !byHand);
+  const label = done ? (byHand ? `${item.title} is done. Untick it` : `${item.title}: done, from Strava`) : `Mark ${item.title} done`;
+  return (
+    <button
+      type="button"
+      className="neo-tick"
+      data-done={done}
+      aria-label={label}
+      title={error ?? (done && !byHand ? "Done, from Strava" : undefined)}
+      aria-pressed={done}
+      disabled={locked || pending}
+      onClick={() => run(() => setItemStatus(item.id, item.version, done ? null : "done"))}
+    >
+      {done ? <Check className="h-4 w-4" /> : null}
+    </button>
+  );
+}
+
+/** One session as a toggle: a raised card on its day, or a slim row inside a list. */
+export function ItemCard({ view, big = false, startOpen = false }: { view: ItemView; big?: boolean; startOpen?: boolean }) {
+  const ctx = usePlan();
+  const { item, state } = view;
+  const [editing, setEditing] = useState(false);
+  const [open, setOpen] = useState(startOpen);
+  const said = STATE[state];
+  const time = setTime(item);
 
   return (
-    <li
-      className={big ? "activity-card rounded-2xl bg-paper px-4 py-4 sm:px-6 sm:py-5" : `border-b border-rule last:border-0 ${draggable ? "lg:cursor-grab" : ""}`}
-      draggable={draggable}
-      onDragStart={(e) => {
-        e.dataTransfer.setData(DRAG_TYPE, JSON.stringify({ id: item.id, version: item.version, date: item.date }));
-        e.dataTransfer.effectAllowed = "move";
-      }}
-    >
-      {big ? (
-        <div className="flex items-start gap-2.5">
-          {title}
-          {badge ? <span className={`label mt-[0.35rem] whitespace-nowrap ${badge.className}`}>{badge.label}</span> : null}
-        </div>
-      ) : (
-        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full flex-wrap items-center gap-x-2.5 gap-y-0.5 py-2.5 text-left">
-          {title}
-          <Size item={item} />
-          {badge ? <span className={`label whitespace-nowrap sm:w-[4.6rem] sm:text-right ${badge.className}`}>{badge.label}</span> : <span className="hidden sm:block sm:w-[4.6rem]" />}
+    <li className={big ? "neo-card px-4 py-3.5 sm:px-5 sm:py-4" : "border-b border-rule py-0.5 last:border-0"} {...(open || big ? {} : dragProps(ctx, item, state))}>
+      <div className="flex items-center gap-3">
+        {big ? <Tick view={view} /> : null}
+        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={`flex min-w-0 flex-1 items-center gap-3 text-left ${big ? "py-1" : "min-h-11 py-1.5"}`}>
+          {big ? null : <Chevron open={open} className="text-ink-soft" />}
+          <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-1">
+            <SportPill sport={item.sport} />
+            <span className={`min-w-0 font-serif leading-snug text-ink ${big ? "text-[1.25rem] sm:text-[1.35rem]" : "text-[1.08rem]"} ${state === "skipped" ? "line-through decoration-1" : ""}`}>{item.title}</span>
+            {!big && state === "done" ? <Check className="h-3.5 w-3.5 text-red" /> : null}
+            {said ? <span className={`label ${state === "missed" ? "!text-red" : ""}`}>{said}</span> : null}
+            <span className={`num text-[0.85rem] text-ink-soft ${big ? "basis-full" : "sm:ml-auto"}`}>{[time, ...sizeOf(item)].filter(Boolean).join(" · ")}</span>
+          </span>
+          {big ? <Chevron open={open} className="!h-3.5 !w-3.5 text-ink-soft" /> : null}
         </button>
-      )}
-
+      </div>
       {open ? (
-        <div className={big ? "" : "pb-4"}>
-          <Stats item={item} />
-          {done ? (
-            <p className="label mt-3 !text-ink">
-              Did {[done.m > 0 ? fmtDistance(item.sport, done.m) : null, done.min > 0 ? fmtPlanMin(done.min) : null].filter(Boolean).join(" in ") || "it"}
-            </p>
-          ) : null}
-          {item.details ? (
-            <ul className="mt-3 space-y-0.5 text-[1.02rem] leading-snug text-ink-soft">
-              {item.details.split("\n").map((line, i) => (
-                <li key={i}>{line}</li>
-              ))}
-            </ul>
-          ) : null}
-          {readOnly ? null : (
-            <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1">
-              <TextButton onClick={() => setEditing(true)}>Edit</TextButton>
-              {state !== "planned" && !settled ? (
-                <TextButton disabled={pending} onClick={() => run(() => setItemStatus(item.id, item.version, "done"))}>
-                  Mark done
-                </TextButton>
-              ) : null}
-              {state === "missed" ? (
-                <TextButton disabled={pending} onClick={() => run(() => moveItem(item.id, item.version, view.today))}>
-                  Move to today
-                </TextButton>
-              ) : null}
-              {!settled ? (
-                <TextButton disabled={pending} onClick={() => run(() => setItemStatus(item.id, item.version, "skipped"))}>
-                  Skip
-                </TextButton>
-              ) : null}
-              {item.status ? (
-                <TextButton disabled={pending} onClick={() => run(() => setItemStatus(item.id, item.version, null))}>
-                  Go by Strava again
-                </TextButton>
-              ) : null}
-              {view.first ? null : (
-                <TextButton disabled={pending} label={`Do ${item.title} earlier in the day`} onClick={() => run(() => reorder(item.id, -1))}>
-                  Earlier
-                </TextButton>
-              )}
-              {view.last ? null : (
-                <TextButton disabled={pending} label={`Do ${item.title} later in the day`} onClick={() => run(() => reorder(item.id, 1))}>
-                  Later
-                </TextButton>
-              )}
-              <TextButton danger disabled={pending} onClick={() => run(() => remove("item", item.id))}>
-                Remove
-              </TextButton>
-            </div>
-          )}
-          <ErrorLine error={error} />
+        <div className={big ? "mt-4" : "pb-4 pl-6 pt-1"}>
+          {editing ? <ItemForm item={item} date={item.date} onClose={() => setEditing(false)} /> : <SessionBody view={view} onEdit={() => setEditing(true)} />}
         </div>
       ) : null}
     </li>

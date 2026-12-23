@@ -41,6 +41,8 @@ export function mockPlan(): Plan {
         id: `demo-${week}-${day}-${position}`,
         date: addDays(weekStartFor(week), day),
         position,
+        // Weekend mornings are set; the rest falls to his usual hours.
+        startTime: day === 5 ? "08:00" : null,
         sport,
         title,
         details: intensity === "quality" ? "10 min easy\n3 x 8 min steady, 3 min easy between\nEasy to finish" : "Relaxed all the way",

@@ -15,6 +15,8 @@ export interface PlanItem {
   date: string;
   /** Order within the day. */
   position: number;
+  /** "HH:MM" on the plan's clock, or null when no time is set. */
+  startTime: string | null;
   sport: SportBucket;
   title: string;
   /** The main set, one step per line. */

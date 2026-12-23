@@ -12,6 +12,7 @@ const item = (over: Partial<PlanItem> = {}): PlanItem => ({
   id: "x",
   date: "2026-11-03",
   position: 0,
+  startTime: null,
   sport: "run",
   title: "Run",
   details: null,

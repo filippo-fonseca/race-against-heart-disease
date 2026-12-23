@@ -41,6 +41,7 @@ const toItem = (r: Row): PlanItem => ({
   id: String(r.id),
   date: String(r.date),
   position: Number(r.position),
+  startTime: str(r.start_time)?.slice(0, 5) ?? null,
   sport: r.sport as SportBucket,
   title: String(r.title),
   details: str(r.details),
@@ -58,6 +59,7 @@ const toItem = (r: Row): PlanItem => ({
 const ITEM_COLUMN: Record<keyof ItemPatch, string> = {
   date: "date",
   position: "position",
+  startTime: "start_time",
   sport: "sport",
   title: "title",
   details: "details",
