@@ -63,7 +63,7 @@ function Event({ slot, from }: { slot: Slot; from: number }) {
       {height > 62 ? <SportPill sport={sport} className="mt-1.5" /> : null}
     </>
   );
-  const props = { style: { ...sportVar(sport), ...box }, "data-state": state, "data-loose": slot.from === "usual" || undefined };
+  const props = { style: { ...sportVar(sport), ...box }, "data-state": state, "data-short": height < 30 || undefined, "data-loose": slot.from === "usual" || undefined };
   if (!item) {
     return (
       <div className="ev absolute" {...props} title={`${act!.name}, not planned`}>
@@ -290,7 +290,7 @@ export function WeekView() {
           </h2>
           <p className="mt-2.5 text-[1.08rem]">
             {meta?.focus || "No focus set"}
-            {meta?.recovery ? ". Recovery week" : ""}
+            {meta?.recovery && !/recovery/i.test(meta.focus) ? ". Recovery week" : ""}
           </p>
           {meta?.notes ? <p className="max-w-[60ch] text-[1.02rem] text-ink-soft">{meta.notes}</p> : null}
         </div>

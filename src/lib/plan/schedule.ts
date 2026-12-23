@@ -87,7 +87,7 @@ export function placeDay(items: PlanItem[], acts: Recorded[], usual: UsualStart)
   let cursor = 0;
   for (const item of open) {
     const min = item.minutes ?? MIN_SHOWN;
-    let start = Math.max(usual[item.sport], cursor);
+    let start = Math.max(usual[item.sport], Math.ceil(cursor / 15) * 15);
     for (let clash = true; clash; ) {
       const hit = slots.find((s) => s.start < start + shown(min) && start < s.start + shown(s.min));
       clash = hit !== undefined;

@@ -262,6 +262,9 @@
   border: 1px dashed color-mix(in srgb, var(--c) 60%, transparent);
   border-left: 3px solid var(--c);
 }
+.neo .ev[data-short] {
+  padding-block: 0.1rem;
+}
 .neo .ev-tile {
   border-left: 0;
   border-radius: 6px;
