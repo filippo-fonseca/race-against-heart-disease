@@ -38,7 +38,7 @@ export function AddItem({ date }: { date: string }) {
   const [open, setOpen] = useState(false);
   if (!open) return <TextButton onClick={() => setOpen(true)}>+ Add a session</TextButton>;
   return (
-    <div className="activity-card mt-3 rounded-2xl bg-paper px-4 py-4 sm:px-6 sm:py-5">
+    <div className="neo-card mt-3 px-4 py-4 sm:px-6 sm:py-5">
       <ItemForm item={null} date={date} onClose={() => setOpen(false)} />
     </div>
   );
@@ -60,24 +60,26 @@ export function AddNote({ date }: { date: string }) {
 
 const KIND: Record<PlanNote["kind"], string> = { briefing: "Evening briefing", note: "Note", felt: "How it felt" };
 
-export function NoteCard({ note, readOnly = false }: { note: PlanNote; readOnly?: boolean }) {
+/** `plain` drops the rule and the byline, for a note that already sits in a titled widget. */
+export function NoteCard({ note, readOnly = false, plain = false }: { note: PlanNote; readOnly?: boolean; plain?: boolean }) {
+  const frame = plain ? "" : "border-l-2 border-red pl-4";
   const { error, pending, run } = useSave();
   const body = <p className="mt-1 mb-1 whitespace-pre-line text-[1.02rem] leading-snug text-ink">{note.body}</p>;
-  const heading = (
+  const heading = plain ? null : (
     <div className="label">
       {KIND[note.kind]} · {note.by}
     </div>
   );
   if (readOnly) {
     return (
-      <div className="border-l-2 border-red pl-4">
+      <div className={frame}>
         {heading}
         {body}
       </div>
     );
   }
   return (
-    <div className="border-l-2 border-red pl-4">
+    <div className={frame}>
       {heading}
       <Opener
         label="Edit"

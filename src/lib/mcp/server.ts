@@ -297,6 +297,11 @@ export function registerTools(server: McpServer): void {
   const sessionFields = {
     details: z.string().max(6000).nullish().describe("The session itself, one step per line."),
     distance_m: z.number().min(0).max(300_000).nullish().describe("Planned distance in metres (6 km is 6000). Swims and runs are planned by distance."),
+    start_time: z
+      .string()
+      .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+      .nullish()
+      .describe("Start time as HH:MM on a 24-hour clock, in the plan's time zone. Leave it out unless he gave a time; null clears it."),
     minutes: z.number().min(0).max(900).nullish().describe("Planned minutes. Rides and lifts are planned by time. Leave it out for swims and runs and it follows the distance."),
     intensity: z.enum(["easy", "quality", "race"]).describe("easy, quality (intervals, threshold, sweet spot, time trials) or race. Used for the load estimate."),
     rpe: z.string().max(20).nullish().describe('Effort out of 10, e.g. "3-4".'),

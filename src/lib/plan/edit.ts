@@ -106,6 +106,10 @@ export function cleanItemPatch(patch: ItemPatch): ItemPatch {
   }
   for (const k of ["details", "rpe", "target"] as const) if (out[k] !== undefined) out[k] = blank(out[k]);
   if (out.details && out.details.length > 6000) throw new PlanInputError("Keep the details under 6,000 characters.");
+  if (out.startTime !== undefined) {
+    out.startTime = blank(out.startTime);
+    if (out.startTime && !/^([01]\d|2[0-3]):[0-5]\d$/.test(out.startTime)) throw new PlanInputError("Write the start time as HH:MM, like 07:30.");
+  }
   const caps = { distanceM: 300_000, actualDistanceM: 300_000, minutes: 900, actualMinutes: 900 } as const;
   for (const k of Object.keys(caps) as (keyof typeof caps)[]) {
     const v = out[k];

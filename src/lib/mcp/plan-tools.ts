@@ -58,6 +58,7 @@ function sessionOut(it: PlanItem, a: Analysis) {
     distance: it.distanceM ? fmtDistance(it.sport, it.distanceM) : null,
     distance_m: it.distanceM,
     minutes: it.minutes,
+    start_time: it.startTime,
     intensity: it.intensity,
     rpe: it.rpe,
     target: it.target,
@@ -194,6 +195,7 @@ export interface SessionFields {
   rpe?: string | null;
   target?: string | null;
   position?: number;
+  start_time?: string | null;
   status?: "done" | "skipped" | null;
   actual_distance_m?: number | null;
   actual_minutes?: number | null;
@@ -211,6 +213,7 @@ function toPatch(f: SessionFields): ItemPatch {
     rpe: f.rpe,
     target: f.target,
     position: f.position,
+    startTime: f.start_time,
     status: f.status,
     actualDistanceM: f.actual_distance_m,
     actualMinutes: f.actual_minutes,

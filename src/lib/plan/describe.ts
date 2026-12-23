@@ -46,6 +46,7 @@ const LABEL: Record<string, string> = {
   status: "status",
   actual_distance_m: "actual distance",
   actual_minutes: "actual time",
+  start_time: "start time",
   position: "order",
   focus: "focus",
   recovery: "recovery week",
@@ -65,6 +66,7 @@ const LONG = new Set(["details", "notes", "body", "key_sessions", "focus", "note
 function show(key: string, v: unknown, sport: SportBucket): string {
   if (v === null || v === undefined || v === "") return "none";
   if (key === "date") return fmtPlanDay(String(v));
+  if (key === "start_time") return String(v).slice(0, 5);
   if (key.endsWith("distance_m")) return fmtDistance(sport, Number(v));
   if (key.endsWith("minutes")) return fmtPlanMin(Number(v));
   if (typeof v === "boolean") return v ? "yes" : "no";
