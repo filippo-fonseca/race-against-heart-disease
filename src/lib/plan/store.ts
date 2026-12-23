@@ -119,6 +119,7 @@ export const DEFAULT_SETTINGS: PlanSettings = {
   goalSec: 5.5 * 3600,
   thresholdHrBike: 170,
   thresholdHrRun: 175,
+  aeroBarsFrom: "",
   reference: "",
 };
 const SETTING_KEY: Record<keyof PlanSettings, string> = {
@@ -127,6 +128,7 @@ const SETTING_KEY: Record<keyof PlanSettings, string> = {
   goalSec: "goal_sec",
   thresholdHrBike: "threshold_hr_bike",
   thresholdHrRun: "threshold_hr_run",
+  aeroBarsFrom: "aero_bars_from",
   reference: "reference",
 };
 
@@ -364,6 +366,7 @@ export async function updateSettings(patch: Partial<PlanSettings>, actor: Actor)
   for (const [k, v] of entries) {
     const range = SETTING_RANGE[k];
     if (range && !(typeof v === "number" && v >= range[0] && v <= range[1])) throw new PlanInputError(`${SETTING_KEY[k]} has to be between ${range[0]} and ${range[1]}.`);
+    if (k === "aeroBarsFrom" && v !== "") assertPlanDate(String(v));
     if (k === "timeZone") {
       try {
         new Intl.DateTimeFormat("en-US", { timeZone: String(v) });

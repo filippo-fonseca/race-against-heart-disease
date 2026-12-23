@@ -293,8 +293,10 @@ export const RACE = {
   transitionsSec: 7 * 60,
   /** Bike, kit and bottles. */
   gearKg: 11,
-  /** Forearms on aero bars most of the way, sitting up now and then. */
+  /** Road bike with clip-on aero bars: forearms down most of the way, sitting up now and then. */
   cda: 0.3,
+  /** The same bike without them, between the hoods and the drops. */
+  cdaNoBars: 0.35,
   crr: 0.005,
   airDensity: 1.18,
   drivetrain: 0.975,
@@ -316,10 +318,10 @@ const LONG: Record<Endurance, { enough: number; penalty: number }> = {
 };
 
 /** Flat speed in m/s for a power, by bisection on the drag equation. `head` and `cross` are the wind along and across the road. */
-export function bikeSpeed(watts: number, riderKg: number, head = 0, cross = 0): number {
+export function bikeSpeed(watts: number, riderKg: number, head = 0, cross = 0, cda: number = RACE.cda): number {
   const need = (v: number) => {
     const air = v + head;
-    return (0.5 * RACE.airDensity * RACE.cda * Math.hypot(air, cross) * air * v + RACE.crr * (riderKg + RACE.gearKg) * 9.81 * v) / RACE.drivetrain;
+    return (0.5 * RACE.airDensity * cda * Math.hypot(air, cross) * air * v + RACE.crr * (riderKg + RACE.gearKg) * 9.81 * v) / RACE.drivetrain;
   };
   let lo = 1;
   let hi = 25;
@@ -332,9 +334,9 @@ export function bikeSpeed(watts: number, riderKg: number, head = 0, cross = 0): 
 }
 
 /** The ride out and back: the slow half into the wind lasts longer than the fast half, so wind always costs time. */
-export function bikeTime(watts: number, riderKg: number, wind: number = RACE.wind): number {
+export function bikeTime(watts: number, riderKg: number, wind: number = RACE.wind, cda: number = RACE.cda): number {
   const w = wind * Math.SQRT1_2;
-  return RACE.bikeM / 2 / bikeSpeed(watts, riderKg, w, w) + RACE.bikeM / 2 / bikeSpeed(watts, riderKg, -w, w);
+  return RACE.bikeM / 2 / bikeSpeed(watts, riderKg, w, w, cda) + RACE.bikeM / 2 / bikeSpeed(watts, riderKg, -w, w, cda);
 }
 
 export interface RaceEstimate {
@@ -357,12 +359,13 @@ export interface RaceConditions {
   /** Extra cost of missing long sessions, as a share of time (swim, run) or power (bike). */
   short?: Record<Endurance, number>;
   wind?: number;
+  cda?: number;
 }
 
-export function raceEstimate(ftpW: number, run5kSec: number, swim100Sec: number, weightKg: number, { ahead = 0, short = { swim: 0, bike: 0, run: 0 }, wind }: RaceConditions = {}): RaceEstimate {
+export function raceEstimate(ftpW: number, run5kSec: number, swim100Sec: number, weightKg: number, { ahead = 0, short = { swim: 0, bike: 0, run: 0 }, wind, cda }: RaceConditions = {}): RaceEstimate {
   const raceW = ftpW * RACE.bikeShare * (1 - short.bike);
   const swimSec = (RACE.swimM / 100) * swim100Sec * (RACE.swimFade + short.swim);
-  const bikeSec = bikeTime(raceW, weightKg, wind);
+  const bikeSec = bikeTime(raceW, weightKg, wind, cda);
   const runSec = run5kSec * (RACE.runM / 5000) ** 1.06 * (RACE.runOffBike + short.run);
   const totalSec = swimSec + bikeSec + runSec + RACE.transitionsSec;
   // More room on the slow side: wind, heat and a bad patch cost more than a perfect day gives back.
@@ -411,6 +414,7 @@ export function projectRace(plan: Pick<Plan, "benchmarks" | "settings" | "items"
   const run = benchmarkAt(plan.benchmarks, "run_5k_sec", date);
   const swim = benchmarkAt(plan.benchmarks, "swim_100_sec", date);
   if (!ftp || !run || !swim) return null;
+  const bars = plan.settings.aeroBarsFrom;
   const longest = longestBefore(plan.items, done, date, today, follow);
   const short = (s: Endurance) => LONG[s].penalty * Math.max(0, 1 - longest[s] / LONG[s].enough);
   return raceEstimate(
@@ -418,7 +422,7 @@ export function projectRace(plan: Pick<Plan, "benchmarks" | "settings" | "items"
     run.value / gain(fitness, "run", run.date, date),
     swim.value / gain(fitness, "swim", swim.date, date),
     plan.settings.weightKg,
-    { ahead: Math.min(1, Math.max(0, daysBetween(today, date)) / 90), short: { swim: short("swim"), bike: short("bike"), run: short("run") }, wind },
+    { ahead: Math.min(1, Math.max(0, daysBetween(today, date)) / 90), short: { swim: short("swim"), bike: short("bike"), run: short("run") }, wind, cda: bars && date >= bars ? RACE.cda : RACE.cdaNoBars },
   );
 }
 

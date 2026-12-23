@@ -103,6 +103,15 @@ test("wind and missing long sessions cost time", () => {
   assert.ok(short.swimSec > ready.swimSec && short.bikeSec > ready.bikeSec && short.runSec > ready.runSec);
 });
 
+test("aero bars speed up the bike only from the day they are fitted", () => {
+  const { plan, activities, today } = demoSource();
+  const run = (aeroBarsFrom: string) => analyse({ ...plan, settings: { ...plan.settings, aeroBarsFrom } }, activities, today);
+  const [never, later, now] = [run(""), run(RACE_DAY), run(today)];
+  assert.equal(later.raceNow!.bikeSec, never.raceNow!.bikeSec);
+  assert.ok(now.raceNow!.bikeSec < later.raceNow!.bikeSec);
+  assert.ok(later.raceDay!.bikeSec < never.raceDay!.bikeSec);
+});
+
 test("the likely race follows how much of the plan gets done, the stretch race does not", () => {
   const { plan, activities, today } = demoSource();
   const all = analyse(plan, activities, today);

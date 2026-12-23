@@ -1,5 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import { GUIDE, GUIDE_POINTER } from "./guide";
 import { getFundraisingSummary, getOverview } from "./overview";
 import { deleteActivityTool, listActivitiesTool, logActivities, resyncStrava, updateActivityTool } from "./activity-tools";
 import { addPhoto, removePhoto, updatePhoto } from "./photo-tools";
@@ -24,8 +25,9 @@ import { McpToolError } from "./validate";
 /**
  * Tool registry for the MCP endpoint (src/app/api/mcp/route.ts). Each tool
  * is a thin zod schema plus a call into src/lib/mcp/*; the descriptions are
- * written for the LLM that calls them (the owner's Grok bot), so they say
- * what the tool does, when to prefer it, and what it will not do.
+ * written for the LLMs that call them (Claude and the owner's Grok bot), so
+ * they say what the tool does, when to prefer it, and what it will not do.
+ * How the tools work together is in guide.ts, served by get_guide.
  * See docs/MCP.md for the human version.
  */
 
@@ -33,10 +35,11 @@ export const SERVER_INFO = { name: "race-against-heart-disease", version: "1.0.0
 
 export const SERVER_INSTRUCTIONS = [
   "Training backend for Filippo Fonseca, preparing for IRONMAN 70.3 Texas on 2027-04-04. The site tracks only him. It has two halves: the public log of what he did, from day 1 (2026-11-02) to race day, and his private training plan, which only he and this server can see.",
-  "Call get_overview first in every conversation: it returns today's date in America/New_York, today's day number in the training window, days to race, and totals by sport.",
+  "Call get_overview first in every conversation: it returns today's date in America/New_York, today's day number in the training window, days to race, and totals by sport. For anything about the plan, call get_plan_overview as well and use the today it returns, because the plan has its own time zone.",
+  "Call get_guide once before your first change: it says which tool to use for each common job (moving a session, an unrecorded workout, the evening briefing, a test) and how to read the results.",
   "Dates are always YYYY-MM-DD.",
   "Strava is the single source of truth for activities: log_activities and update_activity write to Filippo's Strava and the site mirrors it. Recorded workouts arrive on their own (resync_strava forces it), so use log_activities only for sessions that were never recorded.",
-  "The plan tools (get_plan_overview, get_plan, add_plan_sessions, update_plan_session, and so on) read and edit the private plan at /plan. He edits it there too, so read it fresh before you answer or change anything, and call list_plan_changes with made_in app to see what he changed himself. The plan never writes to Strava, and a session counts as done when a Strava activity is linked to it.",
+  "The plan tools (get_plan_overview, get_plan, add_plan_sessions, update_plan_session, and so on) read and edit the private plan at /plan. He edits it there too, so read it fresh before you answer or change anything, and call list_plan_changes with made_in app to see what he changed himself. The plan never writes to Strava. A session counts as done when a Strava activity is linked to it, which happens by day and sport unless he picks the activities himself or asks you to overrule it. Pass your own name as by on every plan write.",
   "Never put anything from the plan, its notes or his tests anywhere public, including Strava names, descriptions and photo captions, unless he asks.",
   "Activities cannot be deleted through Strava's API: deletion happens in the Strava app, and the site follows automatically. Uploaded photos live only on this server.",
 ].join(" ");
@@ -103,11 +106,23 @@ export function registerTools(server: McpServer): void {
     {
       title: "Overview",
       description:
-        "Start here. Returns today's date in America/New_York (use it to resolve words like today, yesterday, Thursday), race date and days to go, the training window (day 1 is 2026-11-02, race day 2027-04-04: today's day_number, total_days, days_to_race and a status line), the athlete (Filippo) and whether Strava is linked, and the activity count, last activity date and totals since day 1 by sport bucket (swim, bike, run, strength shown as LIFT: sessions, hours, km). Takes no arguments.",
+        "Start here. Returns today's date in America/New_York (use it to resolve words like today, yesterday, Thursday), race date and days to go, the training window (day 1 is 2026-11-02, race day 2027-04-04: today's day_number, total_days, days_to_race and a status line), the athlete (Filippo) and whether Strava is linked, and the activity count, last activity date and totals since day 1 by sport bucket (swim, bike, run, strength shown as LIFT: sessions, hours, km). Covers what he did, not the plan: for that, call get_plan_overview. Takes no arguments.",
       inputSchema: z.object({}),
       annotations: READ_ONLY,
     },
-    run(async () => getOverview()),
+    run(async () => ({ ...(await getOverview()), guide: GUIDE_POINTER })),
+  );
+
+  server.registerTool(
+    "get_guide",
+    {
+      title: "How to use this server",
+      description:
+        "The operating guide for agents: which tool to use for each common job (today's session, moving or skipping one, a lighter week, an unrecorded workout, the evening briefing, a test result, undoing), how to read the plan's states and numbers, and the rules for writing and privacy. Read it once per conversation before your first change. Holds no training data. Takes no arguments.",
+      inputSchema: z.object({}),
+      annotations: READ_ONLY,
+    },
+    run(async () => GUIDE),
   );
 
   server.registerTool(
@@ -293,9 +308,9 @@ export function registerTools(server: McpServer): void {
   /* Private training plan                                              */
   /* ---------------------------------------------------------------- */
 
-  const by = z.string().max(40).nullish().describe('Who is making the change, shown in the change log. Defaults to "Claude".');
+  const by = z.string().max(40).nullish().describe('Who is making the change, shown in the change log. Pass your own name; left out, it says "Claude".');
   const sessionFields = {
-    details: z.string().max(6000).nullish().describe("The session itself, one step per line."),
+    details: z.string().max(6000).nullish().describe("The session itself, one step per line. The steps should add up to distance_m or minutes."),
     distance_m: z.number().min(0).max(300_000).nullish().describe("Planned distance in metres (6 km is 6000). Swims and runs are planned by distance."),
     start_time: z
       .string()
@@ -313,7 +328,7 @@ export function registerTools(server: McpServer): void {
     {
       title: "Plan overview",
       description:
-        "Start here for anything about the training plan. Returns today (in the plan's own time zone), the block and which week of it, this week's planned and done totals, today's and tomorrow's sessions with their full details, how much of the plan is done so far, the projected race, current test results, every block, his standing notes, and the latest edits he made on the page himself. Takes no arguments.",
+        "Start here for anything about the training plan. Returns today (in the plan's own time zone), the block and which week of it, this week's planned and done totals, today's and tomorrow's sessions with their full details, how much of the plan is done so far, the projected race, current test results, every block, his standing notes (zones, pool hours, rules for squeezed days), and the latest edits he made on the page himself. Times print as minutes:seconds under an hour and hours:minutes from an hour up. Takes no arguments.",
       inputSchema: z.object({}),
       annotations: READ_ONLY,
     },
@@ -325,7 +340,7 @@ export function registerTools(server: McpServer): void {
     {
       title: "Read planned days",
       description:
-        "Planned sessions day by day, with ids, details, what was really done that day, the state of each session (done, missed, skipped, today, planned), the Strava activities linked to it, activities linked to no session, notes, and each week's planned and done totals. Give week (1 to 22), or from and to (at most 42 days). With no arguments: the next seven days.",
+        "Planned sessions day by day, with ids, details, what was really done that day, the state of each session (done, missed, skipped, today, planned), the Strava activities linked to it, its version, activities linked to no session, notes with ids, and each week's planned and done totals. A session is done when a Strava activity is linked to it, so check that the activity fits the session too. Give week (1 to 22), or from and to (at most 42 days). With no arguments: the next seven days.",
       inputSchema: z.object({
         week: z.number().int().min(1).max(22).nullish().describe("Plan week, 1 to 22. Week 1 starts Mon 2026-11-02."),
         from: date("First day").nullish(),
@@ -358,7 +373,7 @@ export function registerTools(server: McpServer): void {
     {
       title: "Add planned sessions",
       description:
-        "Add one or more sessions to the plan. Read the days first with get_plan so nothing is added twice. Returns the new sessions with their ids and the totals of the weeks they fall in.",
+        "Add one or more sessions to the plan. Read the days first with get_plan so nothing is added twice. They are saved one by one: if stopped is not null, that one and those after it were not added, so send only those again. Returns the new sessions with their ids and the totals of the weeks they fall in.",
       inputSchema: z.object({
         sessions: z
           .array(z.object({ date: date("Day of the session"), sport, title: z.string().min(1).max(160).describe("Short name, e.g. Long run."), ...sessionFields, intensity: sessionFields.intensity.optional() }))
@@ -376,7 +391,7 @@ export function registerTools(server: McpServer): void {
     {
       title: "Edit a planned session",
       description:
-        "Change one planned session: only the fields you pass change. A new distance scales the time at the pace it was planned at, and a ride's new time scales its distance, unless you pass both; rewrite details yourself when the set changes. Give a new date to move it. status overrules Strava (done or skipped; null hands it back to Strava). actual_distance_m and actual_minutes are only for when Strava recorded it wrong. Sessions are matched to Strava by day and sport on their own; strava_activity_ids overrules that and changes only the link, never the activity on Strava. Returns before, after and the new week totals.",
+        "Change one planned session: only the fields you pass change. A new distance scales the time at the pace it was planned at, and a ride's new time scales its distance, unless you pass both; rewrite details yourself when the set changes. Give a new date to move it; it goes last that day unless you pass position. Strava marks sessions done on its own, so leave status and the actual_ fields alone unless he skipped it, did it without recording it, or Strava recorded it wrong. strava_activity_ids corrects which activities a session is linked to; it never changes the activity on Strava. Returns before, after and the new week totals.",
       inputSchema: z.object({
         id: z.string().min(1).describe("Session id from get_plan."),
         fields: z.object({
@@ -386,9 +401,9 @@ export function registerTools(server: McpServer): void {
           ...sessionFields,
           intensity: sessionFields.intensity.optional(),
           position: z.number().int().min(0).max(20).optional().describe("Order within the day, 0 first."),
-          status: z.enum(["done", "skipped"]).nullable().optional(),
-          actual_distance_m: z.number().min(0).max(300_000).nullish(),
-          actual_minutes: z.number().min(0).max(900).nullish(),
+          status: z.enum(["done", "skipped"]).nullable().optional().describe("Overrules Strava for this session; null hands it back. done alone adds no time or distance to the week, so give the actual_ fields with it."),
+          actual_distance_m: z.number().min(0).max(300_000).nullish().describe("What he really covered, in metres. Replaces Strava's distance for that sport that day; null hands it back."),
+          actual_minutes: z.number().min(0).max(900).nullish().describe("What it really took, in minutes. Replaces Strava's time for that sport that day; null hands it back."),
           strava_activity_ids: z
             .array(z.string().regex(/^\d+$/))
             .max(12)
@@ -396,7 +411,7 @@ export function registerTools(server: McpServer): void {
             .optional()
             .describe("The Strava activities this session was done with: the whole list, replacing what is linked now. Ids are in get_plan (strava and unlinked_activities) and list_activities. [] unlinks everything; null goes back to automatic matching."),
         }),
-        version: z.number().int().nullish().describe("The version you read. If he has edited the session since, the call is refused instead of overwriting him."),
+        version: z.number().int().nullish().describe("The version from get_plan. Pass it every time: if he has edited the session since, the call is refused instead of overwriting him."),
         by,
       }),
       annotations: WRITE,
@@ -420,14 +435,14 @@ export function registerTools(server: McpServer): void {
     {
       title: "Make weeks lighter or bigger",
       description:
-        "Scale the easy runs and rides of one week, or of a stretch of weeks such as a block, by a percentage. Works from tomorrow on. Quality and race sessions, swims and lifts keep their size because they are written out rep by rep; edit those one by one. Returns what changed, the new week totals and the projected race.",
+        "Scale the easy runs and rides of one week, or of a stretch of weeks such as a block, by a percentage. Works from tomorrow on. Quality and race sessions, swims and lifts keep their size because they are written out rep by rep; edit those one by one. Each call scales what is there now, so repeating it scales twice; to go back, restore the before sizes it returns. Returns what changed, the new week totals and the projected race.",
       inputSchema: z.object({
         from_week: z.number().int().min(1).max(22),
         to_week: z.number().int().min(1).max(22).nullish().describe("Last week, inclusive. Leave it out for a single week."),
         percent: z.number().min(-50).max(50).describe("-10 is ten percent lighter, 10 is ten percent bigger."),
         by,
       }),
-      annotations: WRITE,
+      annotations: { ...WRITE, idempotentHint: false },
     },
     run(planTool(scalePlanWeeks)),
   );
@@ -472,13 +487,14 @@ export function registerTools(server: McpServer): void {
     "update_plan_settings",
     {
       title: "Edit plan settings",
-      description: "Change the plan's time zone (which day counts as today), weight, goal time, the threshold heart rates used for the load estimate, or his standing notes (replaces the whole text, so read it first).",
+      description: "Change the plan's time zone (which day counts as today), weight, goal time, the threshold heart rates used for the load estimate, when the bike gets aero bars, or his standing notes (replaces the whole text, so read it first).",
       inputSchema: z.object({
         time_zone: z.string().max(60).optional().describe("e.g. America/Chicago or America/New_York."),
         weight_kg: z.number().optional(),
         goal_sec: z.number().int().optional().describe("Goal finish in seconds (5:30:00 is 19800)."),
         threshold_hr_bike: z.number().int().optional(),
         threshold_hr_run: z.number().int().optional(),
+        aero_bars_from: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/).optional().describe("Day the bike has clip-on aero bars from (YYYY-MM-DD), for the projected bike split. Empty string if none are planned."),
         standing_notes: z.string().max(6000).optional(),
         by,
       }),
@@ -509,7 +525,7 @@ export function registerTools(server: McpServer): void {
     {
       title: "Post a note or briefing",
       description:
-        "Put a note on a day of the plan. Use kind briefing for the evening briefing (a second one for the same day replaces the first), felt for how a session felt in his words, and note for anything else. Plain text; blank lines separate paragraphs.",
+        "Put a note on a day of the plan. Use kind briefing for the evening briefing, dated the day that is ending (a second one for the same day replaces the first; the page keeps showing it as the last briefing on the days after), felt for how a session felt in his words, and note for anything else. Plain text, no Markdown; blank lines separate paragraphs.",
       inputSchema: z.object({
         date: date("Day the note is about"),
         body: z.string().min(1).max(8000),
@@ -527,7 +543,7 @@ export function registerTools(server: McpServer): void {
     {
       title: "Remove a note",
       description: "Remove one note or briefing by id. It stays in the change log and can be undone on the page.",
-      inputSchema: z.object({ id: z.string().min(1).describe("Note id from get_plan."), by }),
+      inputSchema: z.object({ id: z.string().min(1).describe("Note id from get_plan (each day's notes)."), by }),
       annotations: DESTRUCTIVE,
     },
     run(planTool(removePlanNote)),

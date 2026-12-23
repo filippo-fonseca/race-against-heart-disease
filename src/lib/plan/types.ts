@@ -92,6 +92,8 @@ export interface PlanSettings {
   /** Threshold heart rates used only to estimate load. */
   thresholdHrBike: number;
   thresholdHrRun: number;
+  /** Day the bike has aero bars from (YYYY-MM-DD). Empty while none are planned. */
+  aeroBarsFrom: string;
   /** Standing notes that apply to every week. */
   reference: string;
 }

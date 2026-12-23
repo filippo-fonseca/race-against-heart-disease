@@ -218,6 +218,7 @@ export async function saveSettings(form: FormData): Promise<SaveResult> {
         thresholdHrBike: requiredNumber.parse(form.get("thresholdHrBike")),
         thresholdHrRun: requiredNumber.parse(form.get("thresholdHrRun")),
         timeZone: z.string().parse(form.get("timeZone")).trim(),
+        aeroBarsFrom: z.string().parse(form.get("aeroBarsFrom")),
         reference: text.parse(form.get("reference")),
       },
       FILIPPO,
