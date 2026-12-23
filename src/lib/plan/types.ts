@@ -33,6 +33,10 @@ export interface PlanItem {
   /** What was really done, only when Strava got it wrong. */
   actualDistanceM: number | null;
   actualMinutes: number | null;
+  /** Strava activities he picked himself. Empty means matched by day and sport (links.ts). */
+  stravaPicked: string[];
+  /** Strava activities he took off this session, never matched to it again. */
+  stravaRemoved: string[];
   version: number;
 }
 

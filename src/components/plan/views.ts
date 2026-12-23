@@ -1,21 +1,18 @@
 import { addDays, eachDay, weekStartFor } from "@/lib/training/dates";
 import { itemState, type Analysis } from "@/lib/plan/metrics";
+import type { Recorded } from "@/lib/plan/schedule";
 import type { PlanItem } from "@/lib/plan/types";
 import type { ItemView } from "./ItemCard";
 
-/** One day's sessions with what became of them. The day's total per sport goes on its first session. */
-export function dayViews(items: PlanItem[], a: Pick<Analysis, "done" | "today">, date: string): ItemView[] {
+/** One day's sessions with what became of them and the activities behind each. */
+export function dayViews(items: PlanItem[], a: Pick<Analysis, "links" | "today">, acts: Recorded[], date: string): ItemView[] {
   const day = items.filter((i) => i.date === date).sort((x, y) => x.position - y.position);
-  const seen = new Set<string>();
   return day.map((item, i) => {
-    const state = itemState(item, a.done, a.today);
-    const did = a.done.get(date)?.[item.sport];
-    const firstOfSport = !seen.has(item.sport);
-    seen.add(item.sport);
+    const ids = a.links.get(item.id) ?? [];
     return {
       item,
-      state,
-      done: state === "done" && firstOfSport && did && did.count > 0 ? { min: did.min, m: did.m } : null,
+      state: itemState(item, a.links, a.today),
+      linked: acts.filter((x) => ids.includes(x.id)),
       today: a.today,
       first: i === 0,
       last: i === day.length - 1,

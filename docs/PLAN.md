@@ -25,11 +25,11 @@ The same single-admin session as `/admin` (see [ADMIN.md](ADMIN.md)): `ADMIN_PAS
 
 Above all of them, `SeasonBar` says how far through the training window he is by days (day 154 of 154 is race day). It is not a share of sessions done.
 
-## Data (`supabase/migrations/0003_training_plan.sql`, `0005_plan_start_time.sql`)
+## Data (`supabase/migrations/0003_training_plan.sql`, `0005_plan_start_time.sql`, `0006_plan_strava_links.sql`)
 
 | Table | Holds |
 | --- | --- |
-| `training.plan_items` | One planned session: day, order, sport, optional start time, title, details, distance, minutes, intensity, RPE, target; `status` and `actual_*` only when Strava has to be overruled |
+| `training.plan_items` | One planned session: day, order, sport, optional start time, title, details, distance, minutes, intensity, RPE, target; `status` and `actual_*` only when Strava has to be overruled; `strava_picked` and `strava_removed` only when he changed its links |
 | `training.plan_weeks` | Focus, recovery flag and notes for weeks 1 to 22 |
 | `training.plan_blocks` | Blocks as week ranges |
 | `training.plan_notes` | Briefings, notes and how sessions felt, by day |
@@ -41,7 +41,8 @@ Row Level Security is on with no policies and no grants to `anon` or `authentica
 
 ## Code
 
-- `src/lib/plan/metrics.ts`: all the maths, pure. Done comes from Strava. Lifts are shown but never count as training hours. Fitness is a 42-day average of an estimated load. The projected race is explained below.
+- `src/lib/plan/metrics.ts`: all the maths, pure. Totals come from Strava; a session is done when an activity is linked to it. Lifts are shown but never count as training hours. Fitness is a 42-day average of an estimated load. The projected race is explained below.
+- `src/lib/plan/links.ts`: which Strava activities belong to which session, explained below.
 - `src/lib/plan/edit.ts`: rules for an edit, shared by the form, the actions and the MCP tools. A new distance scales the time, and a ride's new time scales its distance. `scaleEasy` makes weeks or a block lighter or bigger: easy runs and rides only, from tomorrow on.
 - `src/lib/plan/store.ts`: reads and writes, undo of one change or of a batch made together.
 - `src/app/plan/**`, `src/components/plan/**`: the page, its Server Actions, editors and charts. `app/PlanApp` holds the views and applies a dragged session at once, before the save returns; `app/PeekPanel` is the session opened beside a calendar. Charts, tests and changes are rendered on the server and passed in. `PlanEffect` says what each edit did to the hours and the projected finish. The raised and pressed look is `plan.css`, scoped under `.neo`.
@@ -49,6 +50,17 @@ Row Level Security is on with no policies and no grants to `anon` or `authentica
 - `src/lib/mcp/plan-tools.ts`: the same store for Claude (see [MCP.md](MCP.md)).
 
 Planned times use 5:00/km for runs, 28 km/h for rides, and 3:06 per 100 m for swims with their rests.
+
+## Strava links
+
+Each session shows the Strava activities behind it, and he can change, add or unlink them there. Links live in the plan only; nothing is ever written to Strava.
+
+- **By itself:** a day's sessions and activities of one sport pair up in order. Activities left over join the last session (a ride recorded in two parts), and sessions left over share the last activity (a lift and band work in one gym visit). Skipped sessions match nothing.
+- **Picked by him:** when `strava_picked` holds anything, those are the session's links, whatever their day or sport. A session of another day no longer gets an activity picked here.
+- **Taken off by him:** ids in `strava_removed` never match that session again. Something recorded later still can.
+- "Match automatically again" empties both.
+
+Links decide whether a session is done. Weekly hours, distances and the projection count every activity on the day and in the sport Strava has it, linked or not, because the training happened either way.
 
 ## Projected finish
 

@@ -54,6 +54,8 @@ export function mockPlan(): Plan {
         status: null,
         actualDistanceM: null,
         actualMinutes: null,
+        stravaPicked: [],
+        stravaRemoved: [],
         version: 1,
       });
     }

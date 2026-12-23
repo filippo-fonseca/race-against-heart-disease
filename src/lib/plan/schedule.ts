@@ -1,5 +1,6 @@
 import { TRAINING_DAYS, dayNumber } from "../training/dates";
-import { SPORTS, bucketOf, type Activity, type SportBucket } from "../training/types";
+import { SPORTS, bucketOf, type Activity, type ActivityTrace, type SportBucket } from "../training/types";
+import type { Links } from "./links";
 import type { PlanItem } from "./types";
 
 /**
@@ -18,6 +19,10 @@ export interface Recorded {
   start: number;
   min: number;
   m: number;
+  /** Average heart rate, when recorded. */
+  hr: number | null;
+  /** Route shape and graph, where they were loaded. */
+  trace?: ActivityTrace | null;
 }
 
 const clockMin = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
@@ -25,7 +30,7 @@ const clockMin = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.s
 export function recorded(activities: Activity[]): Recorded[] {
   return activities
     .filter((a) => a.movingTimeSec >= 60)
-    .map((a) => ({ id: a.id, sport: bucketOf(a.sport), date: a.date, name: a.name, start: clockMin(a.startLocal.slice(11, 16)), min: a.movingTimeSec / 60, m: a.distanceM }))
+    .map((a) => ({ id: a.id, sport: bucketOf(a.sport), date: a.date, name: a.name, start: clockMin(a.startLocal.slice(11, 16)), min: a.movingTimeSec / 60, m: a.distanceM, hr: a.avgHr, trace: a.trace }))
     .sort((x, y) => x.date.localeCompare(y.date) || x.start - y.start);
 }
 
@@ -49,7 +54,7 @@ export function usualStart(acts: Recorded[]): UsualStart {
 
 export interface Slot {
   key: string;
-  /** Null for something recorded that was never planned. */
+  /** Null for something recorded that belongs to no session that day. */
   item: PlanItem | null;
   act: Recorded | null;
   /** Minutes after midnight. */
@@ -67,21 +72,22 @@ export const MIN_SHOWN = 30;
 const shown = (min: number) => Math.max(MIN_SHOWN, min);
 const DAY = 24 * 60;
 
-/** One day laid out. `items` and `acts` are that day's only. */
-export function placeDay(items: PlanItem[], acts: Recorded[], usual: UsualStart): Slot[] {
-  const left = [...acts];
+/** One day laid out. `items` and `acts` are that day's only. A session done in several parts gets a slot for each. */
+export function placeDay(items: PlanItem[], acts: Recorded[], usual: UsualStart, links: Links): Slot[] {
+  const taken = new Set<string>();
   const slots: Omit<Slot, "lane" | "lanes">[] = [];
   const open: PlanItem[] = [];
   for (const item of [...items].sort((x, y) => x.position - y.position)) {
-    const i = item.status === "skipped" ? -1 : left.findIndex((a) => a.sport === item.sport);
-    if (i >= 0) {
-      const [act] = left.splice(i, 1);
-      slots.push({ key: item.id, item, act, start: act.start, min: act.min, from: "strava" });
+    // Links to another day's activity are drawn on that day.
+    const own = acts.filter((a) => links.get(item.id)?.includes(a.id));
+    if (own.length) {
+      own.forEach((act, i) => slots.push({ key: i ? `${item.id}-${act.id}` : item.id, item, act, start: act.start, min: act.min, from: "strava" }));
+      for (const act of own) taken.add(act.id);
     } else if (item.startTime) {
       slots.push({ key: item.id, item, act: null, start: clockMin(item.startTime), min: item.minutes ?? MIN_SHOWN, from: "set" });
     } else open.push(item);
   }
-  for (const act of left) slots.push({ key: act.id, item: null, act, start: act.start, min: act.min, from: "strava" });
+  for (const act of acts) if (!taken.has(act.id)) slots.push({ key: act.id, item: null, act, start: act.start, min: act.min, from: "strava" });
 
   // Untimed ones keep the day's order and step around whatever has a time.
   let cursor = 0;

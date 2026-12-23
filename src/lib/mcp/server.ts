@@ -39,7 +39,7 @@ export const SERVER_INSTRUCTIONS = [
   "Call get_guide once before your first change: it says which tool to use for each common job (moving a session, an unrecorded workout, the evening briefing, a test) and how to read the results.",
   "Dates are always YYYY-MM-DD.",
   "Strava is the single source of truth for activities: log_activities and update_activity write to Filippo's Strava and the site mirrors it. Recorded workouts arrive on their own (resync_strava forces it), so use log_activities only for sessions that were never recorded.",
-  "The plan tools (get_plan_overview, get_plan, add_plan_sessions, update_plan_session, and so on) read and edit the private plan at /plan. He edits it there too, so read it fresh before you answer or change anything, and call list_plan_changes with made_in app to see what he changed himself. The plan never writes to Strava. Strava decides what counts as done, unless he asks you to overrule it on a session. Pass your own name as by on every plan write.",
+  "The plan tools (get_plan_overview, get_plan, add_plan_sessions, update_plan_session, and so on) read and edit the private plan at /plan. He edits it there too, so read it fresh before you answer or change anything, and call list_plan_changes with made_in app to see what he changed himself. The plan never writes to Strava. A session counts as done when a Strava activity is linked to it, which happens by day and sport unless he picks the activities himself or asks you to overrule it. Pass your own name as by on every plan write.",
   "Never put anything from the plan, its notes or his tests anywhere public, including Strava names, descriptions and photo captions, unless he asks.",
   "Activities cannot be deleted through Strava's API: deletion happens in the Strava app, and the site follows automatically. Uploaded photos live only on this server.",
 ].join(" ");
@@ -340,7 +340,7 @@ export function registerTools(server: McpServer): void {
     {
       title: "Read planned days",
       description:
-        "Planned sessions day by day, with ids, details, what was really done that day, the state of each session (done, missed, skipped, today, planned), its version, notes with ids, and each week's planned and done totals. A session is done when Strava has the same sport on that day, so check the day's done totals too. Give week (1 to 22), or from and to (at most 42 days). With no arguments: the next seven days.",
+        "Planned sessions day by day, with ids, details, what was really done that day, the state of each session (done, missed, skipped, today, planned), the Strava activities linked to it, its version, activities linked to no session, notes with ids, and each week's planned and done totals. A session is done when a Strava activity is linked to it, so check that the activity fits the session too. Give week (1 to 22), or from and to (at most 42 days). With no arguments: the next seven days.",
       inputSchema: z.object({
         week: z.number().int().min(1).max(22).nullish().describe("Plan week, 1 to 22. Week 1 starts Mon 2026-11-02."),
         from: date("First day").nullish(),
@@ -391,7 +391,7 @@ export function registerTools(server: McpServer): void {
     {
       title: "Edit a planned session",
       description:
-        "Change one planned session: only the fields you pass change. A new distance scales the time at the pace it was planned at, and a ride's new time scales its distance, unless you pass both; rewrite details yourself when the set changes. Give a new date to move it; it goes last that day unless you pass position. Strava marks sessions done on its own, so leave status and the actual_ fields alone unless he skipped it, did it without recording it, or Strava recorded it wrong. Returns before, after and the new week totals.",
+        "Change one planned session: only the fields you pass change. A new distance scales the time at the pace it was planned at, and a ride's new time scales its distance, unless you pass both; rewrite details yourself when the set changes. Give a new date to move it; it goes last that day unless you pass position. Strava marks sessions done on its own, so leave status and the actual_ fields alone unless he skipped it, did it without recording it, or Strava recorded it wrong. strava_activity_ids corrects which activities a session is linked to; it never changes the activity on Strava. Returns before, after and the new week totals.",
       inputSchema: z.object({
         id: z.string().min(1).describe("Session id from get_plan."),
         fields: z.object({
@@ -404,6 +404,12 @@ export function registerTools(server: McpServer): void {
           status: z.enum(["done", "skipped"]).nullable().optional().describe("Overrules Strava for this session; null hands it back. done alone adds no time or distance to the week, so give the actual_ fields with it."),
           actual_distance_m: z.number().min(0).max(300_000).nullish().describe("What he really covered, in metres. Replaces Strava's distance for that sport that day; null hands it back."),
           actual_minutes: z.number().min(0).max(900).nullish().describe("What it really took, in minutes. Replaces Strava's time for that sport that day; null hands it back."),
+          strava_activity_ids: z
+            .array(z.string().regex(/^\d+$/))
+            .max(12)
+            .nullable()
+            .optional()
+            .describe("The Strava activities this session was done with: the whole list, replacing what is linked now. Ids are in get_plan (strava and unlinked_activities) and list_activities. [] unlinks everything; null goes back to automatic matching."),
         }),
         version: z.number().int().nullish().describe("The version from get_plan. Pass it every time: if he has edited the session since, the call is refused instead of overwriting him."),
         by,

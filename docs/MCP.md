@@ -181,9 +181,9 @@ The same data and maths as `/plan` ([PLAN.md](PLAN.md)). Every write is logged w
 | Tool | Does |
 | --- | --- |
 | `get_plan_overview` | Today, block and week, this week's totals, today's and tomorrow's sessions, how the plan is going, projected race, tests, blocks, his latest own edits |
-| `get_plan` | Days with sessions, what was done, notes and week totals, by `week` or `from`/`to` |
+| `get_plan` | Days with sessions and the Strava activities linked to them (`strava`), activities linked to none (`unlinked_activities`), what was done, notes and week totals, by `week` or `from`/`to` |
 | `list_plan_changes` | Edits, newest first; `made_in: "app"` for his own, `after_id` for only what is new |
-| `add_plan_sessions`, `update_plan_session`, `remove_plan_session` | Sessions. Pass `version` to avoid overwriting a newer edit |
+| `add_plan_sessions`, `update_plan_session`, `remove_plan_session` | Sessions. Pass `version` to avoid overwriting a newer edit. `strava_activity_ids` on an update sets which Strava activities a session is linked to (`[]` for none, `null` for automatic) |
 | `scale_plan_weeks` | Makes the easy runs and rides of a week or a stretch of weeks lighter or bigger by a percentage, from tomorrow on. Repeating the call scales again |
 | `update_plan_week`, `update_plan_block`, `update_plan_settings` | Week focus and notes, blocks, time zone, goal, the day the bike gets aero bars, and standing notes |
 | `add_test_result` | A new FTP, 5K or swim pace for the projections |

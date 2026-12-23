@@ -3,6 +3,8 @@ import { test } from "node:test";
 import { describeChange, fmtPlanDay, fmtPlanMin, fmtRaceTime } from "../describe";
 import { PlanInputError, assertPlanDate, cleanItemPatch, estimateMinutes, scaleEasy, withScaling } from "../edit";
 import { analyse, bikeTime, blockAt, doneByDate, itemState, raceEstimate, weekStats } from "../metrics";
+import { matchLinks } from "../links";
+import { recorded } from "../schedule";
 import { demoSource, mockPlan } from "../mock";
 import type { PlanItem } from "../types";
 import type { Activity } from "../../training/types";
@@ -24,6 +26,8 @@ const item = (over: Partial<PlanItem> = {}): PlanItem => ({
   status: null,
   actualDistanceM: null,
   actualMinutes: null,
+  stravaPicked: [],
+  stravaRemoved: [],
   version: 1,
   ...over,
 });
@@ -48,12 +52,15 @@ test("edits the plan cannot hold are refused with a reason", () => {
 });
 
 test("Strava decides what is done, his own word overrules it", () => {
-  const done = doneByDate([activity({})], []);
-  assert.equal(itemState(item(), done, "2026-11-10"), "done");
-  assert.equal(itemState(item({ sport: "swim" }), done, "2026-11-10"), "missed");
-  assert.equal(itemState(item({ sport: "swim" }), done, "2026-11-03"), "today");
-  assert.equal(itemState(item({ sport: "swim" }), done, "2026-11-02"), "planned");
-  assert.equal(itemState(item({ status: "skipped" }), done, "2026-11-10"), "skipped");
+  const state = (over: Partial<PlanItem>, today: string) => {
+    const it = item(over);
+    return itemState(it, matchLinks([it], recorded([activity({})])), today);
+  };
+  assert.equal(state({}, "2026-11-10"), "done");
+  assert.equal(state({ sport: "swim" }, "2026-11-10"), "missed");
+  assert.equal(state({ sport: "swim" }, "2026-11-03"), "today");
+  assert.equal(state({ sport: "swim" }, "2026-11-02"), "planned");
+  assert.equal(state({ status: "skipped" }, "2026-11-10"), "skipped");
 });
 
 test("his actual numbers replace Strava's for that sport and day", () => {

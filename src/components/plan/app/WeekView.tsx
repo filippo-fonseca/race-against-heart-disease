@@ -46,7 +46,7 @@ function Event({ slot, from }: { slot: Slot; from: number }) {
   const height = (min / 60) * HOUR - 3;
   const box = { top: ((slot.start - from) / 60) * HOUR, height, left: `${(slot.lane / slot.lanes) * 100}%`, width: `calc(${100 / slot.lanes}% - 4px)` };
   const sport = item?.sport ?? act!.sport;
-  const state = item ? itemState(item, ctx.a.done, ctx.a.today) : "done";
+  const state = item ? itemState(item, ctx.a.links, ctx.a.today) : "done";
   const time = `${slot.from === "usual" ? "~" : ""}${fmtTime(slot.start)}`;
   const inside = (
     <>
@@ -65,8 +65,9 @@ function Event({ slot, from }: { slot: Slot; from: number }) {
   );
   const props = { style: { ...sportVar(sport), ...box }, "data-state": state, "data-short": height < 30 || undefined, "data-loose": slot.from === "usual" || undefined };
   if (!item) {
+    const holder = ctx.items.find((i) => ctx.a.links.get(i.id)?.includes(act!.id));
     return (
-      <div className="ev absolute" {...props} title={`${act!.name}, not planned`}>
+      <div className="ev absolute" {...props} title={`${act!.name}, ${holder ? `linked to ${holder.title} on ${fmtPlanDay(holder.date)}` : "not linked to a session"}`}>
         {inside}
       </div>
     );
@@ -142,7 +143,7 @@ function Grid({ week }: { week: number }) {
   const now = useNow(plan.settings.timeZone);
   const scroller = useRef<HTMLDivElement>(null);
   const dates = weekDates(week);
-  const days = dates.map((date) => placeDay(items.filter((i) => i.date === date), acts.filter((x) => x.date === date), usual).filter((s) => shown.has(s.item?.sport ?? s.act!.sport)));
+  const days = dates.map((date) => placeDay(items.filter((i) => i.date === date), acts.filter((x) => x.date === date), usual, a.links).filter((s) => shown.has(s.item?.sport ?? s.act!.sport)));
   const all = days.flat();
   const from = Math.min(HOURS[0], ...all.map((s) => Math.floor(s.start / 60))) * 60;
   const to = Math.min(24, Math.max(HOURS[1], ...all.map((s) => Math.ceil((s.start + Math.max(MIN_SHOWN, s.min)) / 60)))) * 60;
@@ -196,12 +197,12 @@ function Grid({ week }: { week: number }) {
 }
 
 function List({ week }: { week: number }) {
-  const { plan, a, items, shown, readOnly, go, dragged, move } = usePlan();
+  const { plan, a, items, acts, shown, readOnly, go, dragged, move } = usePlan();
   const [over, setOver] = useState<string | null>(null);
   return (
     <ol className="grid gap-5 lg:grid-cols-2">
       {weekDates(week).map((date) => {
-        const views = dayViews(items, a, date).filter((v) => shown.has(v.item.sport));
+        const views = dayViews(items, a, acts, date).filter((v) => shown.has(v.item.sport));
         const min = views.reduce((n, v) => n + (v.item.minutes ?? 0), 0);
         const isToday = date === a.today;
         return (
@@ -235,7 +236,7 @@ function List({ week }: { week: number }) {
             {views.length ? (
               <ul className="mt-1">
                 {views.map((v) => (
-                  <ItemCard key={`${v.item.id}-${v.item.version}`} view={v} />
+                  <ItemCard key={`${v.item.id}-${v.item.status}`} view={v} />
                 ))}
               </ul>
             ) : (

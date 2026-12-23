@@ -1,5 +1,7 @@
 import { RACE_DAY, TRAINING_START, TRAINING_WEEKS, addDays, daysBetween, eachDay, weekNumber, weekStartFor } from "../training/dates";
 import { SPORTS, bucketOf, type Activity, type SportBucket } from "../training/types";
+import { matchLinks, type Links } from "./links";
+import { recorded } from "./schedule";
 import type { Benchmark, BenchmarkKind, Intensity, Plan, PlanBlock, PlanItem, PlanSettings } from "./types";
 
 /**
@@ -86,9 +88,10 @@ export function doneByDate(activities: Activity[], items: PlanItem[]): Map<strin
 
 export type ItemState = "done" | "missed" | "skipped" | "today" | "planned";
 
-export function itemState(item: PlanItem, done: Map<string, DayDone>, today: string): ItemState {
+/** A session is done when a Strava activity is linked to it, unless he said otherwise or wrote down what he did. */
+export function itemState(item: PlanItem, links: Links, today: string): ItemState {
   if (item.status) return item.status;
-  if ((done.get(item.date)?.[item.sport].count ?? 0) > 0) return "done";
+  if (links.has(item.id) || item.actualDistanceM != null || item.actualMinutes != null) return "done";
   if (item.date < today) return "missed";
   return item.date === today ? "today" : "planned";
 }
@@ -448,6 +451,8 @@ export function analyse(plan: Plan, activities: Activity[], today: string) {
     today,
     week,
     done,
+    /** The activities behind each session. */
+    links: matchLinks(plan.items, recorded(activities)),
     weeks,
     block: blockAt(plan.blocks, week),
     soFar: followed(plan.items, done, today),
