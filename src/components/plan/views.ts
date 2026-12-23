@@ -4,7 +4,7 @@ import type { PlanItem } from "@/lib/plan/types";
 import type { ItemView } from "./ItemCard";
 
 /** One day's sessions with what became of them. The day's total per sport goes on its first session. */
-export function dayViews(items: PlanItem[], a: Analysis, date: string): ItemView[] {
+export function dayViews(items: PlanItem[], a: Pick<Analysis, "done" | "today">, date: string): ItemView[] {
   const day = items.filter((i) => i.date === date).sort((x, y) => x.position - y.position);
   const seen = new Set<string>();
   return day.map((item, i) => {

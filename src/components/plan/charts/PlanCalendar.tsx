@@ -1,4 +1,4 @@
-import { RACE_DAY, TRAINING_START, TRAINING_WEEKS, addDays, dayNumber, weekNumber } from "@/lib/training/dates";
+import { RACE_DAY, TRAINING_START, TRAINING_WEEKS, addDays, dayNumber } from "@/lib/training/dates";
 import { SPORTS } from "@/lib/training/types";
 import type { Analysis } from "@/lib/plan/metrics";
 import type { PlanItem } from "@/lib/plan/types";
@@ -16,7 +16,7 @@ const DOW = ["M", "", "W", "", "F", "", "S"];
 const shade = (min: number) => 0.18 + 0.82 * Math.min(1, min / 180);
 
 /** The public calendar with the future filled in: red for what got done, grey for what is planned. Lifts included. */
-export function PlanCalendar({ items, a, hrefFor }: { items: PlanItem[]; a: Analysis; hrefFor: (week: number) => string }) {
+export function PlanCalendar({ items, a, hrefFor }: { items: PlanItem[]; a: Analysis; hrefFor: (date: string) => string }) {
   const width = LEFT + TRAINING_WEEKS * PITCH;
   const height = TOP + 7 * PITCH + 4;
   const planned = new Map<string, PlanItem[]>();
@@ -52,7 +52,7 @@ export function PlanCalendar({ items, a, hrefFor }: { items: PlanItem[]; a: Anal
       title="Calendar"
       meta={`${past.filter((c) => c.doneMin > 0).length} / ${past.length} planned days`}
       label="Calendar of training done and planned"
-      summary="One square per day to race day. Red days were trained, darker for longer. Grey days are planned, darker for longer. Select a day to open its week."
+      summary="One square per day to race day. Red days were trained, darker for longer. Grey days are planned, darker for longer. Select a day to open it."
     >
       <svg viewBox={`0 0 ${width} ${height}`} className="block w-full" shapeRendering="crispEdges">
         {months.map((m) => (
@@ -71,7 +71,7 @@ export function PlanCalendar({ items, a, hrefFor }: { items: PlanItem[]; a: Anal
           const isDone = c.doneMin > 0;
           const ahead = c.date >= a.today && c.planMin > 0;
           return (
-            <a key={c.date} href={hrefFor(weekNumber(c.date))} className="cal-day" aria-label={fmtDay(c.date)} {...tipProps(tip(c))}>
+            <a key={c.date} href={hrefFor(c.date)} className="cal-day" aria-label={fmtDay(c.date)} {...tipProps(tip(c))}>
               <rect
                 className="cal-cell"
                 x={c.x}

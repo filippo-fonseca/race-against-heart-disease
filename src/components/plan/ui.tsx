@@ -21,7 +21,7 @@ export function useSave(onSaved?: () => void) {
 }
 
 export const inputClass =
-  "num block w-full min-w-0 rounded-lg border-0 bg-paper px-3 py-2 text-[0.95rem] text-ink shadow-[0_0_0_1px_rgba(20,20,20,0.16)] outline-none focus:shadow-[0_0_0_2px_var(--red)]";
+  "neo-field num block w-full min-w-0 px-3 py-2 text-[0.95rem] text-ink";
 
 export function Field({ label, hint, className = "", children }: { label: string; hint?: string; className?: string; children: ReactNode }) {
   return (

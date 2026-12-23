@@ -9,13 +9,14 @@ type Current = "letter" | "training" | "admin" | "plan";
 
 /**
  * Content width of each page's sheet, so the bar lines up with the page below
- * it: the letter is 960px, the training log and admin are 1200px.
+ * it: the letter is 960px, the training log and admin are 1200px,
+ * the plan 1400px so a week of columns fits.
  */
 const WIDTH: Record<Current, string> = {
   letter: "max-w-[960px]",
   training: "max-w-[1200px]",
   admin: "max-w-[1200px]",
-  plan: "max-w-[1200px]",
+  plan: "max-w-[1400px]",
 };
 
 /**
