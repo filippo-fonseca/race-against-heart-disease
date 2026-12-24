@@ -641,3 +641,11 @@ body {
 .ember {
   background-image: radial-gradient(120% 90% at 100% 100%, var(--ember), transparent 65%) !important;
 }
+
+/* The street map behind a route: calm enough for the line to lead, and the same tiles turned to night in dark mode. */
+.map-tiles {
+  filter: saturate(0.3) contrast(0.85) brightness(1.08);
+}
+[data-theme="dark"] .map-tiles {
+  filter: invert(0.92) hue-rotate(180deg) saturate(0.3) brightness(0.95) contrast(0.9);
+}

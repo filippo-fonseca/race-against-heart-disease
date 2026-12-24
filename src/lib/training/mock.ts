@@ -43,7 +43,7 @@ const week: [SportBucket, number][][] = [
 ];
 
 /**
- * Made-up streams run through the real trace code: a loop around nowhere for
+ * Made-up streams run through the real trace code: a loop around Houston for
  * runs, laps with rests for swims, intervals of heart rate for the rest.
  */
 function makeTrace(sport: SportBucket, minutes: number, distanceM: number, avgHr: number, seed: number) {
@@ -64,10 +64,14 @@ function makeTrace(sport: SportBucket, minutes: number, distanceM: number, avgHr
     s.heartrate.push(Math.round(avgHr + effort * 14 + f * 10 - 30 * Math.exp(-f * 25)));
     const a = f * Math.PI * 2;
     const r = (distanceM / 6.3 / 111_320) * (1 + 0.3 * Math.sin(a * lobes + phase) + 0.12 * Math.sin(a * 7 + phase * 3));
-    s.latlng.push([r * Math.sin(a), 1.3 * r * Math.cos(a)]);
+    s.latlng.push([29.76 + r * Math.sin(a), -95.37 + 1.3 * r * Math.cos(a)]);
   }
   const laps = Array.from({ length: Math.floor(distanceM / 100) }, () => ({ distance: 100, moving_time: (total / distanceM) * 100 * (0.94 + rand() * 0.12) }));
-  return buildTrace(sport, distanceM > 0 ? s : { time: s.time, heartrate: s.heartrate }, laps);
+  const outdoors = sport === "bike" || sport === "run";
+  return {
+    ...buildTrace(sport, distanceM > 0 ? s : { time: s.time, heartrate: s.heartrate }, laps),
+    place: outdoors && distanceM > 0 ? "Houston, TX" : null,
+  };
 }
 
 function timeOfDay(hour: number): string {

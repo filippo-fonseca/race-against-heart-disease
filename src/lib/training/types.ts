@@ -48,12 +48,17 @@ export interface ActivityPhoto {
   caption: string | null;
 }
 
-/** The shape of a route: no coordinates, no scale, ends removed (see trace.ts). */
+/** The line a route draws, with the ends removed (see trace.ts). */
 export interface TraceRoute {
   /** SVG path in a w by h box, north up. */
   path: string;
   w: number;
   h: number;
+  /**
+   * Where the box sits on the Web Mercator world map (0 to 1): its north-west
+   * corner, then the length of one path unit. Missing on rows from before maps.
+   */
+  at?: [x: number, y: number, unit: number];
 }
 
 /** The one graph a session leads with. */
@@ -69,6 +74,8 @@ export interface TraceGraph {
 export interface ActivityTrace {
   route: TraceRoute | null;
   graph: TraceGraph | null;
+  /** The town it started in, like "New Haven, CT". Missing without GPS. */
+  place?: string | null;
 }
 
 export interface Activity {
