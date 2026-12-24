@@ -4,8 +4,7 @@ import type { CSSProperties } from "react";
 import { RACE_DAY, TRAINING_START, addDays, eachDay, inWindow, weekStartOf } from "@/lib/training/dates";
 import { bucketOf, type Activity } from "@/lib/training/types";
 import { fmtDay, fmtHM, fmtSportTotal } from "./format";
-import { sportFill } from "./charts/frame";
-import { SportIcon, pillLabel, pillText } from "./SportPill";
+import { SportIcon, pillFill, pillLabel, pillText } from "./SportPill";
 
 const MONTH = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
 const nameOf = (month: string) => MONTH.format(new Date(`${month}-01T00:00:00Z`));
@@ -112,7 +111,7 @@ export function Month({
                       key={a.id}
                       href={links.get(d)}
                       className="cal-day month-chip"
-                      style={{ "--c": sportFill[sport], "--on": pillText[sport] } as CSSProperties}
+                      style={{ "--c": pillFill[sport], "--on": pillText[sport] } as CSSProperties}
                       aria-label={`${pillLabel[sport]}, ${size}, ${fmtDay(d)}: ${a.name}`}
                       title={a.name}
                     >
