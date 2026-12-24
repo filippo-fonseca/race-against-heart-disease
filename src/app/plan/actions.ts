@@ -22,7 +22,7 @@ import {
   type Actor,
 } from "@/lib/plan/store";
 import { SPORTS } from "@/lib/training/types";
-import { BENCHMARK_KINDS, INTENSITIES } from "@/lib/plan/types";
+import { BENCHMARK_KINDS, INTENSITIES, type PlanSettings } from "@/lib/plan/types";
 
 /**
  * Every edit made on /plan. Each action checks the session itself: a Server
@@ -207,22 +207,39 @@ export async function saveBenchmark(form: FormData): Promise<SaveResult> {
   );
 }
 
-export async function saveSettings(form: FormData): Promise<SaveResult> {
+const settingsForm = z
+  .object({
+    goal: z.string(),
+    weightKg: optionalNumber,
+    thresholdHrBike: optionalNumber,
+    thresholdHrRun: optionalNumber,
+    heightCm: optionalNumber,
+    restingHr: optionalNumber,
+    maxHr: optionalNumber,
+    timeZone: text,
+    aeroBarsFrom: text,
+    reference: text,
+    name: text,
+    birthDate: text,
+    home: text,
+    health: text,
+    gear: text,
+    fuel: text,
+    about: text,
+  })
+  .partial();
+
+/** Saves only the fields sent, so an edit Claude made to another one meanwhile stays. */
+export async function saveSettings(changed: Record<string, string>): Promise<SaveResult> {
   return save(() => {
-    const goal = /^(\d):([0-5]\d)$/.exec(z.string().parse(form.get("goal")).trim());
-    if (!goal) throw new PlanInputError("Write the goal as hours and minutes, like 5:30.");
-    return updateSettings(
-      {
-        weightKg: requiredNumber.parse(form.get("weightKg")),
-        goalSec: Number(goal[1]) * 3600 + Number(goal[2]) * 60,
-        thresholdHrBike: requiredNumber.parse(form.get("thresholdHrBike")),
-        thresholdHrRun: requiredNumber.parse(form.get("thresholdHrRun")),
-        timeZone: z.string().parse(form.get("timeZone")).trim(),
-        aeroBarsFrom: z.string().parse(form.get("aeroBarsFrom")),
-        reference: text.parse(form.get("reference")),
-      },
-      FILIPPO,
-    );
+    const { goal, ...rest } = settingsForm.parse(changed);
+    const patch = rest as Partial<PlanSettings>;
+    if (goal !== undefined) {
+      const m = /^(\d):([0-5]\d)$/.exec(goal.trim());
+      if (!m) throw new PlanInputError("Write the goal as hours and minutes, like 5:30.");
+      patch.goalSec = Number(m[1]) * 3600 + Number(m[2]) * 60;
+    }
+    return updateSettings(patch, FILIPPO);
   });
 }
 

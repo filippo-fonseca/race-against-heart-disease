@@ -80,7 +80,9 @@ export function mockPlan(): Plan {
       { id: "t2", date: addDays(TRAINING_START, 31), kind: "run_5k_sec", value: 1290, note: null, version: 1 },
       { id: "t3", date: addDays(TRAINING_START, 31), kind: "swim_100_sec", value: 120, note: null, version: 1 },
     ],
-    settings: { timeZone: "America/New_York", weightKg: 72, goalSec: 5.75 * 3600, thresholdHrBike: 170, thresholdHrRun: 175, aeroBarsFrom: "2027-01-17", reference: "Example standing note." },
+    settings: { timeZone: "America/New_York", weightKg: 72, goalSec: 5.75 * 3600, thresholdHrBike: 170, thresholdHrRun: 175, aeroBarsFrom: "2027-01-17", reference: "Example standing note.",
+      name: "Example Athlete", birthDate: "2000-05-14", home: "Example City", heightCm: 178, restingHr: 52, maxHr: null,
+      health: "", gear: "Example road bike\nExample running shoes", fuel: "", about: "" },
   };
 }
 

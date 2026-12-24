@@ -3,7 +3,7 @@ import { db } from "../training/db";
 import { RACE_DAY, TRAINING_START, TRAINING_WEEKS, addDays, todayISO, weekStartFor } from "../training/dates";
 import { listActivities } from "../training/queries";
 import type { SportBucket } from "../training/types";
-import { PlanInputError, assertNoteDate, assertPlanDate, cleanItemPatch, estimateMinutes, scaleEasy, withScaling, type ItemPatch } from "./edit";
+import { PlanInputError, SETTINGS, assertNoteDate, assertPlanDate, cleanItemPatch, cleanSettings, estimateMinutes, scaleEasy, withScaling, type ItemPatch } from "./edit";
 import { editLinks, matchLinks, type LinkEdit } from "./links";
 import { recorded } from "./schedule";
 import {
@@ -121,15 +121,16 @@ export const DEFAULT_SETTINGS: PlanSettings = {
   thresholdHrRun: 175,
   aeroBarsFrom: "",
   reference: "",
-};
-const SETTING_KEY: Record<keyof PlanSettings, string> = {
-  timeZone: "time_zone",
-  weightKg: "weight_kg",
-  goalSec: "goal_sec",
-  thresholdHrBike: "threshold_hr_bike",
-  thresholdHrRun: "threshold_hr_run",
-  aeroBarsFrom: "aero_bars_from",
-  reference: "reference",
+  name: "",
+  birthDate: "",
+  home: "",
+  heightCm: null,
+  restingHr: null,
+  maxHr: null,
+  health: "",
+  gear: "",
+  fuel: "",
+  about: "",
 };
 
 async function rows(q: PromiseLike<{ data: unknown; error: unknown }>): Promise<Row[]> {
@@ -145,7 +146,8 @@ async function rows(q: PromiseLike<{ data: unknown; error: unknown }>): Promise<
 export async function loadSettings(): Promise<PlanSettings> {
   const stored = new Map((await rows(db().from("plan_settings").select("key, value"))).map((r) => [r.key, r.value]));
   const out: Record<string, unknown> = { ...DEFAULT_SETTINGS };
-  for (const [field, key] of Object.entries(SETTING_KEY)) if (stored.has(key)) out[field] = stored.get(key);
+  // The column takes no null, so an emptied number is stored as "".
+  for (const [field, { key, optional }] of Object.entries(SETTINGS)) if (stored.has(key)) out[field] = optional && stored.get(key) === "" ? null : stored.get(key);
   return out as unknown as PlanSettings;
 }
 
@@ -353,31 +355,12 @@ export async function addBenchmark(input: { date: string; kind: BenchmarkKind; v
   return toBenchmark(await insert("plan_benchmarks", { date: input.date, kind: input.kind, value: input.value, note: input.note?.trim() || null }, actor));
 }
 
-const SETTING_RANGE: Partial<Record<keyof PlanSettings, [number, number]>> = {
-  weightKg: [35, 150],
-  goalSec: [3.5 * 3600, 8.5 * 3600],
-  thresholdHrBike: [100, 220],
-  thresholdHrRun: [100, 220],
-};
-
 export async function updateSettings(patch: Partial<PlanSettings>, actor: Actor): Promise<PlanSettings> {
-  const entries = (Object.entries(patch) as [keyof PlanSettings, string | number | undefined][]).filter(([, v]) => v !== undefined);
+  const entries = Object.entries(cleanSettings(patch));
   if (entries.length === 0) throw new PlanInputError("Nothing to change was given.");
-  for (const [k, v] of entries) {
-    const range = SETTING_RANGE[k];
-    if (range && !(typeof v === "number" && v >= range[0] && v <= range[1])) throw new PlanInputError(`${SETTING_KEY[k]} has to be between ${range[0]} and ${range[1]}.`);
-    if (k === "aeroBarsFrom" && v !== "") assertPlanDate(String(v));
-    if (k === "timeZone") {
-      try {
-        new Intl.DateTimeFormat("en-US", { timeZone: String(v) });
-      } catch {
-        throw new PlanInputError(`"${String(v)}" is not a time zone name (try America/Chicago or America/New_York).`);
-      }
-    }
-  }
   const { error } = await db()
     .from("plan_settings")
-    .upsert(entries.map(([k, value]) => ({ key: SETTING_KEY[k], value, ...stamp(actor) })), { onConflict: "key" });
+    .upsert(entries.map(([k, value]) => ({ key: SETTINGS[k as keyof PlanSettings].key, value: value ?? "", ...stamp(actor) })), { onConflict: "key" });
   if (error) throw error;
   return loadSettings();
 }

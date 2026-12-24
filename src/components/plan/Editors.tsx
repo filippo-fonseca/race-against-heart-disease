@@ -2,9 +2,8 @@
 
 import { CalendarCog, Moon, Pencil, Plus, Smile, StickyNote, Trash2, Undo2 } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
-import { remove, saveBenchmark, saveBlock, saveNote, saveSettings, saveWeek, undo, type SaveResult } from "@/app/plan/actions";
-import { fmtRaceTime } from "@/lib/plan/describe";
-import type { Benchmark, PlanBlock, PlanNote, PlanSettings, PlanWeek } from "@/lib/plan/types";
+import { remove, saveBenchmark, saveBlock, saveNote, saveWeek, undo, type SaveResult } from "@/app/plan/actions";
+import type { Benchmark, PlanBlock, PlanNote, PlanWeek } from "@/lib/plan/types";
 import { TRAINING_WEEKS } from "@/lib/training/dates";
 import { ItemForm, PLAN_ONLY } from "./ItemForm";
 import { ErrorLine, Field, FormButtons, TextButton, inputClass, useSave } from "./ui";
@@ -198,40 +197,6 @@ export function RemoveBenchmark({ benchmark }: { benchmark: Benchmark }) {
       </TextButton>
       <ErrorLine error={error} />
     </>
-  );
-}
-
-export function EditSettings({ settings }: { settings: PlanSettings }) {
-  return (
-    <Opener
-      label="Edit"
-      save={saveSettings}
-      form={
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <Field label="Goal finish" hint="h:mm">
-            <input name="goal" required defaultValue={fmtRaceTime(settings.goalSec)} className={inputClass} />
-          </Field>
-          <Field label="Weight" hint="kg">
-            <input name="weightKg" required inputMode="decimal" defaultValue={settings.weightKg} className={inputClass} />
-          </Field>
-          <Field label="Time zone">
-            <input name="timeZone" required defaultValue={settings.timeZone} className={inputClass} />
-          </Field>
-          <Field label="Bike threshold" hint="bpm">
-            <input name="thresholdHrBike" required inputMode="numeric" defaultValue={settings.thresholdHrBike} className={inputClass} />
-          </Field>
-          <Field label="Run threshold" hint="bpm">
-            <input name="thresholdHrRun" required inputMode="numeric" defaultValue={settings.thresholdHrRun} className={inputClass} />
-          </Field>
-          <Field label="Aero bars from" hint="empty if none">
-            <input name="aeroBarsFrom" type="date" defaultValue={settings.aeroBarsFrom} className={inputClass} />
-          </Field>
-          <Field label="Standing notes" className="col-span-2 sm:col-span-3">
-            <textarea name="reference" rows={10} defaultValue={settings.reference} className={inputClass} />
-          </Field>
-        </div>
-      }
-    />
   );
 }
 

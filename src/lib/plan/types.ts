@@ -84,7 +84,7 @@ export interface Benchmark {
   version: number;
 }
 
-export interface PlanSettings {
+export interface PlanSettings extends Profile {
   timeZone: string;
   weightKg: number;
   /** Goal finish, seconds. */
@@ -96,6 +96,25 @@ export interface PlanSettings {
   aeroBarsFrom: string;
   /** Standing notes that apply to every week. */
   reference: string;
+}
+
+/** Who he is, kept with the settings. Every field may be empty: "" or null. */
+export interface Profile {
+  name: string;
+  /** YYYY-MM-DD */
+  birthDate: string;
+  home: string;
+  heightCm: number | null;
+  restingHr: number | null;
+  maxHr: number | null;
+  /** Injuries, allergies, anything to train around. */
+  health: string;
+  /** Bike, shoes, wetsuit, watch. */
+  gear: string;
+  /** What he eats and drinks on long sessions, and what does not agree with him. */
+  fuel: string;
+  /** Anything else Claude should know about him. */
+  about: string;
 }
 
 export type ChangeEntity = "item" | "week" | "block" | "note" | "benchmark" | "setting";

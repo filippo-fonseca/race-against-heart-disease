@@ -1,12 +1,14 @@
-import { Bike, Footprints, Lock, LogOut, Waves } from "lucide-react";
+import { Lock, LogOut, Settings } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
+import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 import { Mark } from "@/components/marks";
 import { SiteHeader } from "@/components/SiteHeader";
-import { AddBenchmark, EditSettings, RemoveBenchmark, UndoButton } from "@/components/plan/Editors";
+import { UndoButton } from "@/components/plan/Editors";
 import { PlanEffect } from "@/components/plan/PlanEffect";
+import { Tests } from "@/components/plan/Tests";
 import type { PlanStats } from "@/components/plan/app/context";
 import { PlanApp } from "@/components/plan/app/PlanApp";
 import { Fitness } from "@/components/plan/charts/Fitness";
@@ -17,18 +19,14 @@ import { PlanHours } from "@/components/plan/charts/PlanHours";
 import { RaceProjection } from "@/components/plan/charts/RaceProjection";
 import { ChartTips } from "@/components/training/ChartTips";
 import { fmtAgo } from "@/components/training/format";
-import { requireAdmin } from "@/lib/admin/auth";
 import { demoAllowed } from "@/lib/plan/demo";
-import { describeChange, fmtPlanDay, fmtRaceTime } from "@/lib/plan/describe";
-import { analyse, benchmarkAt, type Analysis } from "@/lib/plan/metrics";
+import { describeChange, fmtRaceTime } from "@/lib/plan/describe";
+import { analyse, type Analysis } from "@/lib/plan/metrics";
 import { recorded, usualStart } from "@/lib/plan/schedule";
-import { listChanges, loadPlan } from "@/lib/plan/store";
-import type { Benchmark, BenchmarkKind, Plan, PlanChange } from "@/lib/plan/types";
+import type { Plan, PlanChange } from "@/lib/plan/types";
 import { site } from "@/lib/site";
-import { todayISO } from "@/lib/training/dates";
-import { loadTraining } from "@/lib/training/load";
-import type { Activity } from "@/lib/training/types";
 import { logout } from "./actions";
+import { loadSource } from "./source";
 import "../training/training.css";
 import "./plan.css";
 
@@ -39,24 +37,6 @@ export const metadata: Metadata = {
 
 type SearchParams = Record<string, string | string[] | undefined>;
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
-
-interface Source {
-  plan: Plan;
-  activities: Activity[];
-  changes: PlanChange[];
-  today: string;
-  stravaError: string | null;
-}
-
-async function loadSource(demo: boolean): Promise<Source> {
-  if (demo) {
-    const { demoSource } = await import("@/lib/plan/mock");
-    return demoSource();
-  }
-  await requireAdmin("/plan/login");
-  const [plan, training, changes] = await Promise.all([loadPlan(), loadTraining(), listChanges({ limit: 100 })]);
-  return { plan, activities: training.activities, changes, today: todayISO(plan.settings.timeZone), stravaError: training.error };
-}
 
 function Header({ children }: { children?: ReactNode }) {
   return (
@@ -75,32 +55,11 @@ function Header({ children }: { children?: ReactNode }) {
   );
 }
 
-const TEST: Record<BenchmarkKind, { label: string; icon: ReactNode; show: (v: number) => string }> = {
-  ftp_w: { label: "Bike FTP", icon: <Bike />, show: (v) => `${Math.round(v)} W` },
-  run_5k_sec: { label: "Run 5K", icon: <Footprints />, show: (v) => fmtRaceTime(v) },
-  swim_100_sec: { label: "Swim per 100 m", icon: <Waves />, show: (v) => fmtRaceTime(v) },
-};
-
-function Numbers({ plan, a, readOnly }: { plan: Plan; a: Analysis; readOnly: boolean }) {
+function Numbers({ plan, a, readOnly, settingsHref }: { plan: Plan; a: Analysis; readOnly: boolean; settingsHref: string }) {
   const s = plan.settings;
-  const inForce = new Set((Object.keys(TEST) as BenchmarkKind[]).map((k) => benchmarkAt(plan.benchmarks, k, a.today)?.id));
-  const line = (b: Benchmark) => (
-    <li key={b.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1.5 border-b border-rule py-2 last:border-0">
-      <span className={`flex w-40 shrink-0 items-center gap-2 ${inForce.has(b.id) ? "" : "text-ink-soft"}`}>
-        <span className="neo-icon">{TEST[b.kind].icon}</span>
-        {TEST[b.kind].label}</span>
-      <span className={`num ${inForce.has(b.id) ? "text-ink" : "text-ink-soft line-through"}`}>{TEST[b.kind].show(b.value)}</span>
-      <span className="min-w-0 flex-1 text-[0.98rem] text-ink-soft">
-        {fmtPlanDay(b.date)}
-        {b.note ? `, ${b.note}` : ""}
-      </span>
-      {readOnly ? null : <RemoveBenchmark benchmark={b} />}
-    </li>
-  );
   return (
     <>
-      <ul className="text-[1.05rem]">{[...plan.benchmarks].sort((x, y) => x.kind.localeCompare(y.kind) || y.date.localeCompare(x.date)).map(line)}</ul>
-      {readOnly ? null : <AddBenchmark today={a.today} />}
+      <Tests benchmarks={plan.benchmarks} today={a.today} readOnly={readOnly} />
       <p className="mt-5 text-[1.02rem] text-ink-soft">
         Goal {fmtRaceTime(s.goalSec)} · {s.weightKg} kg · threshold heart rate {s.thresholdHrBike} on the bike and {s.thresholdHrRun} on the run, used to estimate load · {s.timeZone.replace("_", " ")} time
       </p>
@@ -111,7 +70,10 @@ function Numbers({ plan, a, readOnly }: { plan: Plan; a: Analysis; readOnly: boo
           ))}
         </ul>
       ) : null}
-      {readOnly ? null : <EditSettings key={JSON.stringify(s)} settings={s} />}
+      <Link href={settingsHref} className="neo-act mt-3">
+        <Settings aria-hidden="true" />
+        Edit in settings
+      </Link>
     </>
   );
 }
@@ -183,20 +145,28 @@ async function Body({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const a = analyse(plan, activities, today);
   const acts = recorded(activities);
   const stats: PlanStats = { today: a.today, week: a.week, done: a.done, links: a.links, weeks: a.weeks, block: a.block, race: a.race, raceDay: a.raceDay, raceStretch: a.raceStretch, soFar: a.soFar };
+  const settingsHref = `/plan/settings${demo ? `?demo=1${readOnly ? "" : "&edit=1"}` : ""}`;
   const dayHref = (date: string) => `/plan?${demo ? `demo=1&${readOnly ? "" : "edit=1&"}` : ""}view=day&date=${date}`;
+  const settingsLink = (
+    <Link href={settingsHref} className="neo-act">
+      <Settings aria-hidden="true" />
+      Profile and settings
+    </Link>
+  );
 
   return (
     <>
       <Header>
         <div className="label mt-3">
           {demo ? (
-            "Made-up data"
+            <span className="flex items-center gap-3">Made-up data {settingsLink}</span>
           ) : (
-            <form action={logout} className="flex items-center gap-3">
+            <form action={logout} className="flex flex-wrap items-center gap-3">
               <span className="inline-flex items-center gap-1.5">
                 <Lock aria-hidden="true" className="h-3.5 w-3.5 text-red" />
                 Private
               </span>
+              {settingsLink}
               <button type="submit" className="neo-act">
                 <LogOut aria-hidden="true" />
                 Sign out
@@ -227,7 +197,7 @@ async function Body({ searchParams }: { searchParams: Promise<SearchParams> }) {
             { id: "long", node: <LongSessions a={a} /> },
             { id: "fitness", node: <Fitness a={a} /> },
           ],
-          numbers: <Numbers plan={plan} a={a} readOnly={readOnly} />,
+          numbers: <Numbers plan={plan} a={a} readOnly={readOnly} settingsHref={settingsHref} />,
           changes: <Changes changes={changes} readOnly={readOnly} />,
         }}
       />
