@@ -1,7 +1,7 @@
 "use client";
 
 import { CalendarCheck2 } from "lucide-react";
-import type { DragEvent, HTMLAttributes, ReactNode } from "react";
+import type { DragEvent, HTMLAttributes, MouseEvent, ReactNode } from "react";
 import { fmtDistance, fmtPlanMin } from "@/lib/plan/describe";
 import type { ItemState } from "@/lib/plan/metrics";
 import type { PlanItem } from "@/lib/plan/types";
@@ -171,4 +171,17 @@ export function Legend({ children }: { children?: ReactNode }) {
       {readOnly ? null : <span className="hidden normal-case !tracking-normal lg:inline">Drag a session to move it. Click it to open it.</span>}
     </div>
   );
+}
+
+/** Server-rendered charts and lists link to days with plain links; this opens them without a page load. */
+export function useDayLinks() {
+  const { go } = usePlan();
+  return (e: MouseEvent) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+    const link = (e.target as Element).closest("a[href*='view=day']");
+    const date = link && new URL(link.getAttribute("href")!, location.href).searchParams.get("date");
+    if (!date) return;
+    e.preventDefault();
+    go("day", date);
+  };
 }

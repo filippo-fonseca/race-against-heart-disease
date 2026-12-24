@@ -307,6 +307,10 @@
     display: grid;
     grid-template-columns: repeat(3, 1fr);
   }
+  .neo .neo-seg-big [data-view="score"] {
+    grid-column: 1 / -1;
+    order: -1;
+  }
 }
 
 .neo .neo-chip {
@@ -697,6 +701,56 @@
     transform: translateY(40px);
     opacity: 0;
   }
+}
+
+/* The Filippo Score */
+.neo .score-stat {
+  border: 1.5px solid var(--card-edge);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--red) 3%, var(--fill));
+}
+.neo .day-link {
+  text-decoration: underline;
+  text-decoration-color: var(--red);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.neo .day-link:hover {
+  color: var(--red);
+}
+.neo .neo-score {
+  border-radius: 18px;
+  padding: 0.7rem 1.5rem 0.75rem;
+  text-align: center;
+  border: 1px solid var(--edge);
+  background: var(--press);
+  box-shadow: var(--button);
+  transition: border-color 160ms var(--ease), box-shadow 160ms var(--ease);
+}
+.neo .neo-score:hover {
+  border-color: var(--red);
+  background: var(--red-wash);
+}
+.neo .neo-score:active {
+  box-shadow: var(--pressed);
+}
+@media (max-width: 639px) {
+  .neo .neo-score {
+    padding-inline: 0.7rem;
+  }
+}
+.neo .score-fold > summary {
+  cursor: pointer;
+  list-style: none;
+}
+.neo .score-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.neo .score-fold > summary .chev {
+  transition: transform 200ms var(--ease);
+}
+.neo .score-fold[open] > summary .chev {
+  transform: rotate(90deg);
 }
 
 /* Charts, in as many columns as fit. A folded one keeps its title. */

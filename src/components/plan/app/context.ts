@@ -3,14 +3,17 @@
 import { createContext, useContext, useSyncExternalStore, type RefObject } from "react";
 import type { Analysis } from "@/lib/plan/metrics";
 import type { Recorded, UsualStart } from "@/lib/plan/schedule";
+import type { ScoreReport } from "@/lib/plan/score";
 import type { Plan, PlanItem } from "@/lib/plan/types";
 import type { SportBucket } from "@/lib/training/types";
 
-export const VIEWS = ["day", "week", "month", "timeline", "blocks", "stats"] as const;
+export const VIEWS = ["day", "score", "week", "month", "timeline", "blocks", "stats"] as const;
 export type View = (typeof VIEWS)[number];
 
 /** The parts of the analysis the views read; the rest stays on the server with the charts. */
-export type PlanStats = Pick<Analysis, "today" | "week" | "done" | "links" | "weeks" | "block" | "race" | "raceDay" | "raceStretch" | "soFar">;
+export type PlanStats = Pick<Analysis, "today" | "week" | "done" | "links" | "weeks" | "block" | "race" | "raceDay" | "raceStretch" | "soFar"> & {
+  score: Pick<ScoreReport, "now" | "gap" | "weekChange">;
+};
 
 /** What the side panel shows: a session, or an empty form for a new one. */
 export type Peek = { id: string } | { date: string; startTime?: string };

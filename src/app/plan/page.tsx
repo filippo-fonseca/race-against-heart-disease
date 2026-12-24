@@ -17,12 +17,14 @@ import { PlanCalendar } from "@/components/plan/charts/PlanCalendar";
 import { PlanCumulative } from "@/components/plan/charts/PlanCumulative";
 import { PlanHours } from "@/components/plan/charts/PlanHours";
 import { RaceProjection } from "@/components/plan/charts/RaceProjection";
+import { ScorePage } from "@/components/plan/score/ScorePage";
 import { ChartTips } from "@/components/training/ChartTips";
 import { fmtAgo } from "@/components/training/format";
 import { demoAllowed } from "@/lib/plan/demo";
 import { describeChange, fmtRaceTime } from "@/lib/plan/describe";
 import { analyse, type Analysis } from "@/lib/plan/metrics";
 import { recorded, usualStart } from "@/lib/plan/schedule";
+import { scoreReport } from "@/lib/plan/score";
 import type { Plan, PlanChange } from "@/lib/plan/types";
 import { site } from "@/lib/site";
 import { logout } from "./actions";
@@ -143,8 +145,9 @@ async function Body({ searchParams }: { searchParams: Promise<SearchParams> }) {
   // The demo can also show the editors; saving from it is refused without a session.
   const readOnly = demo && first(params.edit) !== "1";
   const a = analyse(plan, activities, today);
+  const score = scoreReport(plan, activities, a);
   const acts = recorded(activities);
-  const stats: PlanStats = { today: a.today, week: a.week, done: a.done, links: a.links, weeks: a.weeks, block: a.block, race: a.race, raceDay: a.raceDay, raceStretch: a.raceStretch, soFar: a.soFar };
+  const stats: PlanStats = { today: a.today, week: a.week, done: a.done, links: a.links, weeks: a.weeks, block: a.block, race: a.race, raceDay: a.raceDay, raceStretch: a.raceStretch, soFar: a.soFar, score: { now: score.now, gap: score.gap, weekChange: score.weekChange } };
   const settingsHref = `/plan/settings${demo ? `?demo=1${readOnly ? "" : "&edit=1"}` : ""}`;
   const dayHref = (date: string) => `/plan?${demo ? `demo=1&${readOnly ? "" : "edit=1&"}` : ""}view=day&date=${date}`;
   const settingsLink = (
@@ -189,13 +192,14 @@ async function Body({ searchParams }: { searchParams: Promise<SearchParams> }) {
         usual={usualStart(acts)}
         readOnly={readOnly}
         slots={{
+          score: <ScorePage r={score} blocks={plan.blocks} hrefFor={dayHref} />,
           charts: [
             { id: "race", node: <RaceProjection a={a} settings={plan.settings} /> },
             { id: "hours", node: <PlanHours a={a} selected={a.week} /> },
             { id: "calendar", node: <PlanCalendar items={plan.items} a={a} hrefFor={dayHref} /> },
             { id: "cumulative", node: <PlanCumulative items={plan.items} a={a} /> },
             { id: "long", node: <LongSessions a={a} /> },
-            { id: "fitness", node: <Fitness a={a} /> },
+            { id: "fitness", node: <Fitness a={a} score={score} /> },
           ],
           numbers: <Numbers plan={plan} a={a} readOnly={readOnly} settingsHref={settingsHref} />,
           changes: <Changes changes={changes} readOnly={readOnly} />,

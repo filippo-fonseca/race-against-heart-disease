@@ -1,16 +1,18 @@
-import { CalendarClock, Flag, Route } from "lucide-react";
+import { CalendarClock, Flag, HeartPulse, Route } from "lucide-react";
 import { seasonProgress } from "@/lib/plan/schedule";
+import { gapWords } from "@/lib/plan/score";
 import type { PlanBlock } from "@/lib/plan/types";
 import { TRAINING_WEEKS, daysToRace } from "@/lib/training/dates";
+import type { PlanStats } from "./context";
 
-/** How far through the whole build he is, by days, with every block on the way to race day. */
-export function SeasonBar({ blocks, today, week, onPick }: { blocks: PlanBlock[]; today: string; week: number; onPick: () => void }) {
+/** How far through the whole build he is, by days, the Filippo Score, and every block on the way to race day. */
+export function SeasonBar({ blocks, today, week, score, onPick, onScore }: { blocks: PlanBlock[]; today: string; week: number; score: PlanStats["score"]; onPick: () => void; onScore: () => void }) {
   const { day, days, percent } = seasonProgress(today);
   const togo = Math.max(0, daysToRace(today));
   const at = (day / days) * TRAINING_WEEKS;
   return (
     <section aria-label="Training progress" className="neo-card px-5 py-5 sm:px-7">
-      <div className="flex items-end justify-between gap-4">
+      <div className="grid grid-cols-2 items-end gap-x-3 gap-y-5 sm:grid-cols-[1fr_auto_1fr] sm:gap-6">
         <div>
           <p className="num text-[2.4rem] leading-none text-red sm:text-[3rem]">
             {percent}
@@ -21,6 +23,16 @@ export function SeasonBar({ blocks, today, week, onPick }: { blocks: PlanBlock[]
             of the way through Ironman training
           </p>
         </div>
+        <button type="button" className="neo-score max-sm:order-first max-sm:col-span-2" onClick={onScore} aria-label={`Filippo Score ${score.now.toFixed(1)}, ${gapWords(score.gap)}. Open its page`}>
+          <span className="label flex items-center justify-center gap-1.5 !text-ink">
+            <span className="neo-icon">
+              <HeartPulse aria-hidden="true" />
+            </span>
+            Filippo Score
+          </span>
+          <span className="num mt-1.5 block text-[1.9rem] leading-none sm:text-[2.6rem]">{score.now.toFixed(1)}</span>
+          <span className="mt-1.5 block font-serif text-[0.92rem] leading-tight text-ink-soft sm:text-[1.02rem]">{gapWords(score.gap)}</span>
+        </button>
         <div className="shrink-0 whitespace-nowrap text-right">
           <p className="num text-[1.7rem] leading-none sm:text-[2.2rem]">{togo}</p>
           <p className="mt-1.5 flex items-center justify-end gap-1.5 font-serif text-[0.98rem] leading-tight sm:text-[1.08rem]">

@@ -1,12 +1,12 @@
 "use client";
 
 import { CalendarDays, ChartBar, ChartLine, HeartPulse, History, Scale, SlidersHorizontal, Trophy, TrendingUp } from "lucide-react";
-import type { MouseEvent, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { fmtDistance, fmtPlanMin } from "@/lib/plan/describe";
 import { ENDURANCE, shareDone } from "@/lib/plan/metrics";
 import { sportFill } from "../../training/charts/frame";
 import { SportTag } from "./icons";
-import { FoldChart, Widget } from "./bits";
+import { FoldChart, Widget, useDayLinks } from "./bits";
 import { usePlan } from "./context";
 import { WeekWidget } from "./WeekWidget";
 
@@ -47,16 +47,8 @@ function SinceStart() {
 }
 
 export function StatsView({ charts, numbers, changes }: StatSlots) {
-  const { a, go } = usePlan();
-  // The calendar chart is server-rendered with plain links; open those days without a page load.
-  const onClick = (e: MouseEvent) => {
-    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
-    const link = (e.target as Element).closest("a[href*='view=day']");
-    const date = link && new URL(link.getAttribute("href")!, location.href).searchParams.get("date");
-    if (!date) return;
-    e.preventDefault();
-    go("day", date);
-  };
+  const { a } = usePlan();
+  const onClick = useDayLinks();
   return (
     <section aria-labelledby="stats-title" onClick={onClick}>
       <h2 id="stats-title" className="font-serif text-[2rem] leading-none tracking-tight sm:text-[2.6rem]">
