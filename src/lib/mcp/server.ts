@@ -499,8 +499,8 @@ export function registerTools(server: McpServer): void {
   server.registerTool(
     "update_plan_settings",
     {
-      title: "Edit plan settings",
-      description: "Change the plan's time zone (which day counts as today), weight, goal time, the threshold heart rates used for the load estimate, when the bike gets aero bars, or his standing notes (replaces the whole text, so read it first).",
+      title: "Edit plan settings and profile",
+      description: "Change the plan's time zone (which day counts as today), weight, goal time, the threshold heart rates used for the load estimate, when the bike gets aero bars, his standing notes, or his profile (name, birthday, home, height, heart rates, health, gear, fuel, about). Send only what changes. A text replaces the whole field, so read it in get_plan_overview first; an empty string or null clears a profile field.",
       inputSchema: z.object({
         time_zone: z.string().max(60).optional().describe("e.g. America/Chicago or America/New_York."),
         weight_kg: z.number().optional(),
@@ -509,6 +509,16 @@ export function registerTools(server: McpServer): void {
         threshold_hr_run: z.number().int().optional(),
         aero_bars_from: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/).optional().describe("Day the bike has clip-on aero bars from (YYYY-MM-DD), for the projected bike split. Empty string if none are planned."),
         standing_notes: z.string().max(6000).optional(),
+        name: z.string().max(80).optional(),
+        birth_date: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/).optional().describe("YYYY-MM-DD."),
+        home: z.string().max(120).optional().describe("Where he lives and trains."),
+        height_cm: z.number().nullish(),
+        resting_hr: z.number().int().nullish(),
+        max_hr: z.number().int().nullish().describe("Highest heart rate he has seen."),
+        health: z.string().max(4000).optional().describe("Injuries, allergies, anything to train around, in his words."),
+        gear: z.string().max(4000).optional().describe("Bike, shoes, wetsuit, watch."),
+        fuel: z.string().max(4000).optional().describe("What he eats and drinks on long sessions."),
+        about: z.string().max(4000).optional().describe("Anything else worth knowing about him."),
         by,
       }),
       annotations: WRITE,

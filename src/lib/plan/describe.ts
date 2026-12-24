@@ -1,4 +1,5 @@
 import { SPORTS, type SportBucket } from "../training/types";
+import { SETTINGS } from "./edit";
 import type { PlanChange } from "./types";
 
 /** Plain-language account of a change, for the page and the MCP tools. No em dashes, dates like "Thu Nov 12". */
@@ -73,15 +74,7 @@ function show(key: string, v: unknown, sport: SportBucket): string {
   return typeof v === "object" ? JSON.stringify(v) : String(v);
 }
 
-const SETTING_NAMES: Record<string, string> = {
-  time_zone: "time zone",
-  weight_kg: "weight",
-  goal_sec: "goal time",
-  threshold_hr_bike: "bike threshold heart rate",
-  threshold_hr_run: "run threshold heart rate",
-  aero_bars_from: "aero bars on the bike from",
-  reference: "standing notes",
-};
+const SETTING_NAMES: Record<string, string> = Object.fromEntries(Object.values(SETTINGS).map((s) => [s.key, s.name]));
 
 export function describeChange(c: PlanChange): string {
   const row = c.after ?? c.before ?? {};

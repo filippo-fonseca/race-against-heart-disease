@@ -1,7 +1,7 @@
 import { ENDURANCE, analyse, benchmarkAt, itemState, shareDone, type Analysis, type RaceEstimate } from "../plan/metrics";
 import { describeChange, fmtDistance, fmtPlanDay, fmtRaceTime } from "../plan/describe";
 import { REASON, describeEntry, gapWords, scoreReport, type ScoreReport } from "../plan/score";
-import { PlanInputError, type ItemPatch } from "../plan/edit";
+import { PlanInputError, ageOn, type ItemPatch } from "../plan/edit";
 import {
   addBenchmark,
   addItem,
@@ -18,7 +18,7 @@ import {
 } from "../plan/store";
 import { linkedByHand, type LinkEdit } from "../plan/links";
 import { recorded, toClock, type Recorded } from "../plan/schedule";
-import type { BenchmarkKind, Intensity, NoteKind, Plan, PlanItem } from "../plan/types";
+import type { BenchmarkKind, Intensity, NoteKind, Plan, PlanItem, PlanSettings } from "../plan/types";
 import { RACE_DAY, TRAINING_START, TRAINING_WEEKS, addDays, dayNumber, daysToRace, eachDay, todayISO, weekNumber, weekStartFor } from "../training/dates";
 import { listActivities } from "../training/queries";
 import type { Activity, SportBucket } from "../training/types";
@@ -155,6 +155,25 @@ const scoreOut = (r: ScoreReport) => ({
 /* Read                                                                */
 /* ------------------------------------------------------------------ */
 
+/** What he filled in on /plan/settings; null where he left it empty. */
+const profileOut = (s: PlanSettings, today: string) => ({
+  name: s.name || null,
+  birth_date: s.birthDate || null,
+  age: ageOn(s.birthDate, today),
+  home: s.home || null,
+  height_cm: s.heightCm,
+  weight_kg: s.weightKg,
+  resting_hr: s.restingHr,
+  max_hr: s.maxHr,
+  threshold_hr_bike: s.thresholdHrBike,
+  threshold_hr_run: s.thresholdHrRun,
+  health: s.health || null,
+  gear: s.gear || null,
+  fuel: s.fuel || null,
+  about: s.about || null,
+  page: "https://www.againstheartdisease.xyz/plan/settings",
+});
+
 export async function getPlanOverview() {
   const [{ plan, activities, a, acts }, changes] = await Promise.all([load(), listChanges({ limit: 50 })]);
   const current = (kind: BenchmarkKind) => {
@@ -193,6 +212,7 @@ export async function getPlanOverview() {
     tests: { bike_ftp: current("ftp_w"), run_5k: current("run_5k_sec"), swim_100m: current("swim_100_sec") },
     blocks: plan.blocks.map((b) => ({ id: b.id, name: b.name, weeks: `${b.startWeek}-${b.endWeek}`, focus: b.focus, key_sessions: b.keySessions })),
     standing_notes: plan.settings.reference,
+    profile: profileOut(plan.settings, a.today),
     edits_by_him: changesOut(changes.filter((c) => c.via === "app").slice(0, 10)),
     page: "https://www.againstheartdisease.xyz/plan",
   };
@@ -367,6 +387,16 @@ export async function updatePlanSettings(args: {
   threshold_hr_run?: number;
   aero_bars_from?: string;
   standing_notes?: string;
+  name?: string;
+  birth_date?: string;
+  home?: string;
+  height_cm?: number | null;
+  resting_hr?: number | null;
+  max_hr?: number | null;
+  health?: string;
+  gear?: string;
+  fuel?: string;
+  about?: string;
   by?: string | null;
 }) {
   return updateSettings(
@@ -378,6 +408,16 @@ export async function updatePlanSettings(args: {
       thresholdHrRun: args.threshold_hr_run,
       aeroBarsFrom: args.aero_bars_from,
       reference: args.standing_notes,
+      name: args.name,
+      birthDate: args.birth_date,
+      home: args.home,
+      heightCm: args.height_cm,
+      restingHr: args.resting_hr,
+      maxHr: args.max_hr,
+      health: args.health,
+      gear: args.gear,
+      fuel: args.fuel,
+      about: args.about,
     },
     actor(args.by),
   );

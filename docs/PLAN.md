@@ -26,6 +26,10 @@ The same single-admin session as `/admin` (see [ADMIN.md](ADMIN.md)): `ADMIN_PAS
 
 Above all of them, `SeasonBar` says how far through the training window he is by days (day 154 of 154 is race day). It is not a share of sessions done. It also holds the Filippo Score, which opens its view. The `score` view leaves the bar out.
 
+## Profile and settings
+
+`/plan/settings` holds who he is and what the plan runs on, in one place: profile, body and heart rate, race and goal, gear, food and health, standing notes, tests, connections, light or dark mode (kept in the browser) and sign-out. Each card saves only the fields he changed. The profile lives in `plan_settings` with the rest, so every edit is in the change log, and Claude reads it as `profile` in `get_plan_overview` and edits it with `update_plan_settings`. Anyone holding `MCP_TOKEN` can read it. `SETTINGS` in `edit.ts` lists every setting with its limits. The picture is the public one from `site.ts`. The demo works here too: `/plan/settings?demo=1`.
+
 ## Data (`supabase/migrations/0003_training_plan.sql`, `0005_plan_start_time.sql`, `0006_plan_strava_links.sql`)
 
 | Table | Holds |
@@ -35,7 +39,7 @@ Above all of them, `SeasonBar` says how far through the training window he is by
 | `training.plan_blocks` | Blocks as week ranges |
 | `training.plan_notes` | Briefings, notes and how sessions felt, by day |
 | `training.plan_benchmarks` | Test results (FTP, 5K, swim per 100 m); projections start from the newest of each |
-| `training.plan_settings` | Time zone, weight, goal, threshold heart rates, standing notes |
+| `training.plan_settings` | Time zone, weight, goal, threshold heart rates, standing notes and his profile, one row each |
 | `training.plan_changes` | Every edit, before and after, written by a trigger |
 
 Row Level Security is on with no policies and no grants to `anon` or `authenticated`, so only server code with the service role can read or write. Rows are never deleted, only marked (`deleted_at`), which is what makes Undo work. `version` goes up on every write; an edit made from an old version is refused instead of overwriting a newer one. Writes with `updated_via = 'import'` are not logged.
