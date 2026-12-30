@@ -4,10 +4,12 @@ import {
   createActivity,
   createActivityForm,
   getRateLimit,
+  getReadRateLimit,
   missingScopes,
   STRAVA_SCOPE,
   StravaError,
   StravaWriteAccessError,
+  nearRateLimit,
   updateActivity,
 } from "../strava";
 
@@ -123,4 +125,20 @@ test("other write failures stay plain StravaErrors", async () => {
     assert.match(err.body, /sport_type/);
     return true;
   });
+});
+
+test("nearRateLimit counts the lower limit too, and forgets it when the window resets", async () => {
+  const headers = { "x-ratelimit-limit": "200,2000", "x-ratelimit-usage": "85,300", "x-readratelimit-limit": "100,1000", "x-readratelimit-usage": "85,300" };
+  mockFetch(200, { id: 1 }, headers);
+  await updateActivity("tok", 1, { sport_type: "WeightTraining" });
+  const now = Date.now();
+  assert.deepEqual(getReadRateLimit(), { limit: [100, 1000], usage: [85, 300] });
+  assert.equal(nearRateLimit(10, now), false);
+  assert.equal(nearRateLimit(20, now), true, "85 of 100 leaves 15");
+  assert.equal(nearRateLimit(20, now + 15 * 60_000), false, "the next quarter hour starts from zero");
+
+  mockFetch(200, { id: 1 }, { ...headers, "x-readratelimit-usage": "5,990" });
+  await updateActivity("tok", 1, { sport_type: "WeightTraining" });
+  assert.equal(nearRateLimit(20, Date.now()), true, "the day is nearly used up");
+  assert.equal(nearRateLimit(20, Date.now() + 24 * 60 * 60_000), false);
 });

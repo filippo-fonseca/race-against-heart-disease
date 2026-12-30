@@ -138,18 +138,37 @@ export class StravaWriteAccessError extends StravaError {
 }
 
 let lastRateLimit: StravaRateLimit | null = null;
+/** Strava's lower limit, for every request except creating or uploading an activity. */
+let lastReadRateLimit: StravaRateLimit | null = null;
+/** When the two above were recorded (ms). */
+let rateLimitAt = 0;
 
 /** Rate-limit state from the most recent Strava response, if any. */
 export function getRateLimit(): StravaRateLimit | null {
   return lastRateLimit;
 }
 
-/** True when fewer than `margin` requests remain in the 15-minute window. */
-export function nearRateLimit(margin = 10): boolean {
-  if (!lastRateLimit) return false;
-  const [shortLimit, dailyLimit] = lastRateLimit.limit;
-  const [shortUsed, dailyUsed] = lastRateLimit.usage;
-  return shortLimit - shortUsed < margin || dailyLimit - dailyUsed < margin;
+/** The same for the lower limit that covers everything but creates and uploads, edits included. */
+export function getReadRateLimit(): StravaRateLimit | null {
+  return lastReadRateLimit;
+}
+
+const QUARTER_HOUR = 15 * 60_000;
+const DAY = 24 * 60 * 60_000;
+
+/**
+ * True when fewer than `margin` requests remain under either limit. Strava
+ * resets its windows on the quarter hour and at midnight UTC, so a count
+ * from an earlier window says nothing about this one.
+ */
+export function nearRateLimit(margin = 10, now = Date.now()): boolean {
+  const sameWindow = (length: number) => Math.floor(rateLimitAt / length) === Math.floor(now / length);
+  return [lastRateLimit, lastReadRateLimit].some((r) => {
+    if (!r) return false;
+    const [shortLimit, dailyLimit] = r.limit;
+    const [shortUsed, dailyUsed] = r.usage;
+    return (sameWindow(QUARTER_HOUR) && shortLimit - shortUsed < margin) || (sameWindow(DAY) && dailyLimit - dailyUsed < margin);
+  });
 }
 
 function parsePair(value: string | null): [number, number] | null {
@@ -161,7 +180,16 @@ function parsePair(value: string | null): [number, number] | null {
 function recordRateLimit(headers: Headers) {
   const limit = parsePair(headers.get("x-ratelimit-limit"));
   const usage = parsePair(headers.get("x-ratelimit-usage"));
-  if (limit && usage) lastRateLimit = { limit, usage };
+  if (limit && usage) {
+    lastRateLimit = { limit, usage };
+    rateLimitAt = Date.now();
+  }
+  const readLimit = parsePair(headers.get("x-readratelimit-limit"));
+  const readUsage = parsePair(headers.get("x-readratelimit-usage"));
+  if (readLimit && readUsage) {
+    lastReadRateLimit = { limit: readLimit, usage: readUsage };
+    rateLimitAt = Date.now();
+  }
 }
 
 function clientCredentials() {

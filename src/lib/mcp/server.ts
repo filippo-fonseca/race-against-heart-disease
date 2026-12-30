@@ -193,9 +193,9 @@ export function registerTools(server: McpServer): void {
     {
       title: "Edit an activity",
       description:
-        "Edit one activity on Strava, then refresh it on the site. Strava's API only lets these change: name, description, sport (or an exact sport_type), trainer, commute and hide_from_home. Date, time, duration, distance, heart rate and power cannot be edited through the API; for those, tell the athlete to edit the activity in the Strava app (the site follows automatically). Only the fields you pass change; null or an empty string clears description.",
+        "Edit one activity on Strava, then refresh it on the site. Strava's API only lets these change: name, description, sport (or an exact sport_type), trainer, commute and hide_from_home. Date, time, duration, distance, heart rate and power cannot be edited through the API; for those, tell the athlete to edit the activity in the Strava app (the site follows automatically). Only the fields you pass change; null or an empty string clears description. Also takes a Strava id from before day 1 (2026-11-02): that one changes on Strava only and never shows on the site, and needs an exact sport_type instead of sport. To make the same change on several activities, give up to 50 ids separated by commas; then only sport_type, trainer, commute and hide_from_home can change, and it returns updated_ids, failed and not_attempted (it stops before Strava's rate limit or when out of time; send those again).",
       inputSchema: z.object({
-        id: z.union([z.string(), z.number()]).describe("Activity id from list_activities."),
+        id: z.union([z.string().max(1000), z.number()]).describe("Activity id from list_activities, or up to 50 ids separated by commas."),
         fields: z
           .object({
             name: z.string().max(120).nullish(),
