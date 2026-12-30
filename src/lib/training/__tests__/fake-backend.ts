@@ -66,6 +66,10 @@ export function fakeBackend(): FakeBackend {
     if (url.origin === FAKE_SUPABASE_URL && url.pathname === "/rest/v1/activities") {
       const id = Number(eqFilter(url.searchParams, "id"));
       const select = url.searchParams.get("select");
+      if (method === "GET" && url.searchParams.get("order") === "id.asc") {
+        const first = [...backend.rows.values()].sort((a, b) => a.id - b.id).slice(0, Number(url.searchParams.get("limit")));
+        return json(200, first.map((r) => pick(r, select)));
+      }
       if (method === "GET") {
         const row = backend.rows.get(id);
         return json(200, row ? [pick(row, select)] : []);

@@ -183,6 +183,88 @@ export function buildStravaUpdate(current: Pick<Activity, "sport" | "stravaSport
   return patch;
 }
 
+/** Most activities one update_activity call may change. */
+export const BULK_UPDATE_MAX = 50;
+
+/** The fields that make sense on many activities at once. */
+const BULK_FIELDS = ["sport_type", "trainer", "commute", "hide_from_home"] as const;
+
+/** One activity id: a positive integer (a Strava id), as string or number. */
+export function parseActivityId(raw: string | number): number {
+  const n = typeof raw === "number" ? raw : Number(String(raw).trim());
+  if (!Number.isSafeInteger(n) || n <= 0) throw new McpToolError(`Activity id "${String(raw)}" is not a valid id (use the id from list_activities).`);
+  return n;
+}
+
+/** The id argument of update_activity: one id, or several separated by commas. Repeats count once. */
+export function parseActivityIds(raw: string | number): number[] {
+  const ids = [...new Set(String(raw).split(",").map(parseActivityId))];
+  if (ids.length > BULK_UPDATE_MAX) throw new McpToolError(`${ids.length} ids in one call; the most is ${BULK_UPDATE_MAX}. Nothing was changed.`);
+  return ids;
+}
+
+/** Refuse a bulk edit that would give many activities one name, description or guessed sport type. */
+export function checkBulkFields(fields: ActivityUpdateFields): void {
+  const bad = Object.entries(fields).filter(([key, value]) => value !== undefined && !(BULK_FIELDS as readonly string[]).includes(key));
+  if (bad.length > 0) throw new McpToolError(`${bad.map(([key]) => key).join(", ")} cannot be changed on several activities at once; only ${BULK_FIELDS.join(", ")} can.`);
+}
+
+/**
+ * The payload for an activity the site does not hold (from before training
+ * started). Its current type is unknown, so `sport` alone cannot be turned
+ * into a sport type without risking a wrong one.
+ */
+export function buildUnmirroredUpdate(fields: ActivityUpdateFields): UpdateActivityInput {
+  if (fields.sport && !fields.sport_type) throw new McpToolError("This activity is not on the site, so pass the exact sport_type instead of sport.");
+  return buildStravaUpdate({ sport: "strength", stravaSportType: "" }, fields);
+}
+
+/** What to do after a failed edit: try it once more, go on to the next one, or stop. */
+export type UpdateFailure = "retry" | "skip" | "stop";
+
+export interface BulkUpdateResult {
+  updated: number[];
+  failed: { id: number; message: string }[];
+  not_attempted: number[];
+  stopped_early: string | null;
+}
+
+/**
+ * Apply one edit to many activities, one at a time. Edits are safe to repeat,
+ * so a passing error is tried once more. `mustStop` gives the reason to stop
+ * before the next one (rate limit, time), and what is left is handed back so
+ * the caller can send it again.
+ */
+export async function updateSequentially(
+  ids: number[],
+  deps: { update: (id: number) => Promise<void>; classify: (err: unknown) => UpdateFailure; mustStop: () => string | null; pause: () => Promise<void> },
+): Promise<BulkUpdateResult> {
+  const updated: number[] = [];
+  const failed: { id: number; message: string }[] = [];
+  for (let i = 0; i < ids.length; i++) {
+    const reason = deps.mustStop();
+    if (reason) return { updated, failed, not_attempted: ids.slice(i), stopped_early: reason };
+    for (let attempt = 1; ; attempt++) {
+      try {
+        await deps.update(ids[i]);
+        updated.push(ids[i]);
+        break;
+      } catch (err) {
+        const next = deps.classify(err);
+        if (next === "retry" && attempt === 1) {
+          await deps.pause();
+          continue;
+        }
+        const message = err instanceof Error ? err.message : String(err);
+        if (next === "stop") return { updated, failed, not_attempted: ids.slice(i), stopped_early: message };
+        failed.push({ id: ids[i], message });
+        break;
+      }
+    }
+  }
+  return { updated, failed, not_attempted: [], stopped_early: null };
+}
+
 /** One Strava create the bulk loop will attempt. */
 export interface PlannedCreate {
   index: number;

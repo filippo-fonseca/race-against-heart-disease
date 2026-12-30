@@ -135,10 +135,17 @@ Creates up to 25 unrecorded sessions as manual activities on Strava (`POST /acti
 ```
 
 **`update_activity`** `{ id, fields }`
-Edits one activity on Strava (`PUT /activities/{id}`) and re-mirrors it. `fields` holds exactly what Strava's `UpdatableActivity` allows: `name`, `description` (`null` or `""` clears it), `sport` (sends the bucket's default type, and only if the bucket actually changes, so a VirtualRide stays virtual and WeightTraining stays weights), `sport_type` (exact, takes priority), `trainer`, `commute`, `hide_from_home`. Date, start time, duration, distance, heart rate and power cannot be changed through Strava's API; they are edited in the Strava app and the webhook brings the change in.
+Edits an activity on Strava (`PUT /activities/{id}`) and re-mirrors it. `fields` holds exactly what Strava's `UpdatableActivity` allows: `name`, `description` (`null` or `""` clears it), `sport` (sends the bucket's default type, and only if the bucket actually changes, so a VirtualRide stays virtual and WeightTraining stays weights), `sport_type` (exact, takes priority), `trainer`, `commute`, `hide_from_home`. Date, start time, duration, distance, heart rate and power cannot be changed through Strava's API; they are edited in the Strava app and the webhook brings the change in.
 
 ```json
 { "name": "update_activity", "arguments": { "id": "16123456789", "fields": { "name": "Brick: ride + 15 min run", "description": "Legs heavy off the bike." } } }
+```
+
+- An id from before 2026-11-02 works too. The edit goes to Strava only: nothing is stored here, the site and its totals do not change, and the webhook ignores the event Strava sends back. It needs an exact `sport_type`, because the site does not know the activity's current one.
+- Several ids separated by commas (at most 50) get the same change, for example a wrong sport type on a run of old workouts. Only `sport_type`, `trainer`, `commute` and `hide_from_home` can change this way. Edits run one at a time and stop with 20 Strava requests left in the window or after 40 seconds; the result lists `updated_ids`, `failed` and `not_attempted`, so the rest can be sent again. Edits count toward Strava's lower limit (100 requests per 15 minutes and 1,000 per day by default).
+
+```json
+{ "name": "update_activity", "arguments": { "id": "10000000001,10000000002", "fields": { "sport_type": "WeightTraining" } } }
 ```
 
 **`delete_activity`** `{ id }`

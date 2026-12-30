@@ -2,7 +2,19 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { keepUploadedPhotos } from "../../training/photos";
 import type { Activity } from "../../training/types";
-import { bucketOf, buildStravaCreate, buildStravaUpdate, compactActivity, createSequentially, sportTotals, type PlannedCreate } from "../activity-logic";
+import {
+  bucketOf,
+  buildStravaCreate,
+  buildStravaUpdate,
+  buildUnmirroredUpdate,
+  checkBulkFields,
+  compactActivity,
+  createSequentially,
+  parseActivityIds,
+  sportTotals,
+  updateSequentially,
+  type PlannedCreate,
+} from "../activity-logic";
 import { checkMcpAuth, extractBearer, requestCredential } from "../auth";
 import { applyPhotoEdit, compactPhoto, pickPhotoTarget, withoutPhoto } from "../photo-edit";
 import { checkImageUrl, decodeBase64Image, imageDimensions, pathFromPublicUrl, sniffImageType, validateImage } from "../photo-logic";
@@ -164,6 +176,52 @@ test("buildStravaUpdate sends only Strava-updatable fields and skips no-op sport
   const weights = { sport: "other" as never, stravaSportType: "WeightTraining" };
   assert.throws(() => buildStravaUpdate(weights, { sport: "strength" }), /nothing to update/);
   assert.deepEqual(buildStravaUpdate({ sport: "run" as const, stravaSportType: "Run" }, { sport: "strength" }), { sport_type: "HighIntensityIntervalTraining" });
+});
+
+test("parseActivityIds takes one id or a comma-separated list, without repeats", () => {
+  assert.deepEqual(parseActivityIds(21000000001), [21000000001]);
+  assert.deepEqual(parseActivityIds(" 21000000001 "), [21000000001]);
+  assert.deepEqual(parseActivityIds("3, 1,3,2"), [3, 1, 2]);
+  assert.throws(() => parseActivityIds("1,,2"), /not a valid id/);
+  assert.throws(() => parseActivityIds("1,abc"), /"abc" is not a valid id/);
+  assert.throws(() => parseActivityIds(Array.from({ length: 51 }, (_, i) => i + 1).join(",")), /most is 50/);
+});
+
+test("bulk and unmirrored edits refuse what they cannot do safely", () => {
+  assert.doesNotThrow(() => checkBulkFields({ sport_type: "WeightTraining", trainer: false }));
+  assert.throws(() => checkBulkFields({ sport_type: "WeightTraining", name: "Lift", sport: "strength" }), /name, sport cannot be changed/);
+  assert.deepEqual(buildUnmirroredUpdate({ sport_type: "WeightTraining" }), { sport_type: "WeightTraining" });
+  assert.throws(() => buildUnmirroredUpdate({ sport: "strength" }), /exact sport_type/);
+  assert.throws(() => buildUnmirroredUpdate({}), /nothing to update/);
+});
+
+test("updateSequentially retries a hiccup once, skips a bad one, and hands back what it did not reach", async () => {
+  const tries = new Map<number, number>();
+  const deps = {
+    update: async (id: number) => {
+      const n = (tries.get(id) ?? 0) + 1;
+      tries.set(id, n);
+      if (id === 2 && n === 1) throw new Error("503");
+      if (id === 3) throw new Error("503");
+      if (id === 4) throw new Error("404");
+      if (id === 6) throw new Error("429");
+    },
+    classify: (err: unknown) => ((err as Error).message === "503" ? "retry" : (err as Error).message === "429" ? "stop" : "skip") as "retry" | "stop" | "skip",
+    mustStop: () => null as string | null,
+    pause: async () => {},
+  };
+  assert.deepEqual(await updateSequentially([1, 2, 3, 4, 5, 6, 7], deps), {
+    updated: [1, 2, 5],
+    failed: [{ id: 3, message: "503" }, { id: 4, message: "404" }],
+    not_attempted: [6, 7],
+    stopped_early: "429",
+  });
+  assert.equal(tries.get(3), 2);
+  assert.equal(tries.has(7), false);
+
+  let done = 0;
+  const limited = await updateSequentially([1, 2, 3], { ...deps, update: async () => void done++, mustStop: () => (done >= 2 ? "limit" : null) });
+  assert.deepEqual(limited, { updated: [1, 2], failed: [], not_attempted: [3], stopped_early: "limit" });
 });
 
 const plannedCreate = (index: number): PlannedCreate => ({

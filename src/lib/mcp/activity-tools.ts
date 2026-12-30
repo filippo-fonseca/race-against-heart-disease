@@ -1,6 +1,15 @@
 import { loadAthleteRow, type AthleteRow } from "../training/db";
 import { getActivity, listActivities } from "../training/queries";
-import { createActivity, getValidToken, nearRateLimit, StravaError, StravaWriteAccessError, updateActivity } from "../training/strava";
+import {
+  createActivity,
+  getReadRateLimit,
+  getValidToken,
+  nearRateLimit,
+  normalizeActivity,
+  StravaError,
+  StravaWriteAccessError,
+  updateActivity,
+} from "../training/strava";
 import { syncActivity, syncAthlete, TRAINING_START, type SyncStats } from "../training/sync";
 import type { Activity } from "../training/types";
 import {
@@ -8,12 +17,18 @@ import {
   BUCKET_LABEL,
   buildStravaCreate,
   buildStravaUpdate,
+  buildUnmirroredUpdate,
+  checkBulkFields,
   compactActivity,
   createSequentially,
+  parseActivityId,
+  parseActivityIds,
   stravaActivityUrl,
+  updateSequentially,
   type ActivityUpdateFields,
   type LogActivityInput,
   type PlannedCreate,
+  type UpdateFailure,
 } from "./activity-logic";
 import { invalidateTraining } from "./cache";
 import { assertDate, ATHLETE, McpToolError, todayForAthletes, TRAINING_START_DATE, validateRange } from "./validate";
@@ -31,12 +46,11 @@ export const ACTIVITY_LIST_MAX_DAYS = 200;
 /** Keep this many Strava requests in reserve; each logged session costs about three. */
 const RATE_LIMIT_MARGIN = 10;
 
-/** Parse an activity id from the caller: a positive integer (a Strava id), as string or number. */
-export function parseActivityId(raw: string | number): number {
-  const n = typeof raw === "number" ? raw : Number(String(raw).trim());
-  if (!Number.isSafeInteger(n) || n <= 0) throw new McpToolError(`Activity id "${String(raw)}" is not a valid id (use the id from list_activities).`);
-  return n;
-}
+/** A bulk edit leaves more than that, so new workouts still sync while it runs. */
+const BULK_RATE_LIMIT_MARGIN = 20;
+
+/** A bulk edit starts nothing new after this long, to finish inside the route's 60 s. */
+const BULK_TIME_BUDGET_MS = 40_000;
 
 /** An activity that is already in the mirror (so it exists on Strava) and belongs to the tracked athlete. */
 export async function requireActivity(id: number): Promise<Activity> {
@@ -153,23 +167,83 @@ export async function logActivities(args: { activities: LogActivityInput[]; allo
   };
 }
 
-/** Edit the Strava-updatable fields of one activity, then re-mirror it. */
+/**
+ * Edit one activity on Strava. One the site holds is mirrored again. One from
+ * before training started is only changed on Strava (a single request, since
+ * the answer to the edit is the edited activity) and never stored here.
+ */
+async function editActivity(athlete: AthleteRow, id: number, fields: ActivityUpdateFields) {
+  const current = await getActivity(id);
+  if (current && current.athlete !== ATHLETE) throw new McpToolError(`Activity ${id} is not one of ${ATHLETE}'s activities.`);
+  const patch = current ? buildStravaUpdate(current, fields) : buildUnmirroredUpdate(fields);
+  const saved = await updateActivity(await getValidToken(athlete), id, patch);
+  if (patch.sport_type && saved.sport_type !== patch.sport_type) {
+    throw new McpToolError(`Strava kept activity ${id} as ${saved.sport_type} instead of ${patch.sport_type}.`);
+  }
+  const edited = normalizeActivity(ATHLETE, saved);
+  const onSite = current !== null || edited.date >= TRAINING_START_DATE;
+  return { activity: onSite ? await syncActivity(athlete, id) : edited, onSite, changed: Object.keys(patch) };
+}
+
+/** A lost permission or a used-up limit fails every edit after it; Strava's own hiccups pass. */
+function classifyUpdateFailure(err: unknown): UpdateFailure {
+  if (err instanceof StravaWriteAccessError) return "stop";
+  if (!(err instanceof StravaError)) return "skip";
+  if (err.status === 429) return "stop";
+  return err.status >= 500 ? "retry" : "skip";
+}
+
+/** Edit the Strava-updatable fields of one activity, or a few of them on several at once. */
 export async function updateActivityTool(args: { id: string | number; fields: ActivityUpdateFields }) {
-  const id = parseActivityId(args.id);
-  const current = await requireActivity(id);
-  const patch = buildStravaUpdate(current, args.fields);
+  const ids = parseActivityIds(args.id);
+  if (ids.length > 1) return updateManyActivities(ids, args.fields);
   const athlete = await linkedAthlete();
-  const token = await getValidToken(athlete);
+  let result;
   try {
-    await updateActivity(token, id, patch);
+    result = await editActivity(athlete, ids[0], args.fields);
   } catch (err) {
+    if (err instanceof StravaError && err.status === 404) {
+      throw new McpToolError(`No activity with id ${ids[0]}. Call list_activities to find it, or resync_strava if it is new on Strava.`);
+    }
     stravaFailure(err);
   }
-  const updated = await syncActivity(athlete, id);
-  invalidateTraining();
+  if (result.onSite) invalidateTraining();
   return {
-    updated: compactActivity(updated),
-    changed_fields: Object.keys(patch),
+    updated: compactActivity(result.activity),
+    changed_fields: result.changed,
+    on_site: result.onSite,
+  };
+}
+
+async function updateManyActivities(ids: number[], fields: ActivityUpdateFields) {
+  checkBulkFields(fields);
+  buildUnmirroredUpdate(fields); // refuse an empty or malformed edit before the first request
+  const athlete = await linkedAthlete();
+  const startedAt = Date.now();
+  let onSite = 0;
+  const result = await updateSequentially(ids, {
+    update: async (id) => {
+      if ((await editActivity(athlete, id, fields)).onSite) onSite++;
+    },
+    classify: classifyUpdateFailure,
+    mustStop: () => {
+      if (nearRateLimit(BULK_RATE_LIMIT_MARGIN)) return "Strava's rate limit is nearly used up; send the rest after the next quarter hour.";
+      if (Date.now() - startedAt > BULK_TIME_BUDGET_MS) return "Out of time for one call; send the rest in another.";
+      return null;
+    },
+    pause: () => new Promise((resolve) => setTimeout(resolve, 1500)),
+  });
+  if (onSite > 0) invalidateTraining();
+  const limits = getReadRateLimit();
+  return {
+    requested: ids.length,
+    updated: result.updated.length,
+    updated_ids: result.updated.map(String),
+    on_site: onSite,
+    failed: result.failed.map((f) => ({ id: String(f.id), message: f.message })),
+    not_attempted: result.not_attempted.map(String),
+    stopped_early: result.stopped_early,
+    strava_requests: limits ? { last_15_min: `${limits.usage[0]} of ${limits.limit[0]}`, today_utc: `${limits.usage[1]} of ${limits.limit[1]}` } : null,
   };
 }
 

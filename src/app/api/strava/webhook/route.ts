@@ -2,7 +2,7 @@ import { after, type NextRequest } from "next/server";
 import { revalidateTag } from "next/cache";
 import { loadAthleteRowByStravaId } from "@/lib/training/db";
 import { getActivity, TRAINING_CACHE_TAG } from "@/lib/training/queries";
-import { deleteActivity, syncActivity } from "@/lib/training/sync";
+import { deleteActivity, isOlderThanMirror, syncActivity } from "@/lib/training/sync";
 import { removeStoredPhotos } from "@/lib/mcp/photo-storage";
 
 /**
@@ -13,7 +13,8 @@ import { removeStoredPhotos } from "@/lib/mcp/photo-storage";
  * POST acknowledges events immediately (Strava expects a 200 within two
  *      seconds) and does the work after the response is sent: `create` and
  *      `update` refetch the activity, `delete` removes the row and any
- *      photos uploaded to it through the MCP server.
+ *      photos uploaded to it through the MCP server. Edits to activities from
+ *      before training started are ignored: the site does not hold them.
  */
 
 export const maxDuration = 30;
@@ -63,6 +64,7 @@ async function handleActivityEvent(event: StravaEvent) {
       console.warn(`strava webhook: unknown owner ${event.owner_id}, ignoring`);
       return;
     }
+    if (event.aspect_type === "update" && (await isOlderThanMirror(event.object_id))) return;
     if (event.aspect_type === "delete") {
       // Strava is the source of truth: once it is gone there, it goes here.
       const existing = await getActivity(event.object_id);

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import type { AthleteRow } from "../db";
 import { updateActivity } from "../strava";
-import { nextStamp, syncActivity, updateActivityPhotos } from "../sync";
+import { isOlderThanMirror, nextStamp, syncActivity, updateActivityPhotos } from "../sync";
 import type { ActivityPhoto } from "../types";
 import { fakeBackend, stravaDetail, stravaPhoto, pointDbAtFakeSupabase, type FakeBackend, type Row } from "./fake-backend";
 
@@ -164,4 +164,26 @@ test("needsDetail re-fetches an activity whose photo count changed on Strava", a
   assert.equal(needsDetail(3, 0), true, "photos added after upload");
   assert.equal(needsDetail(1, 2), true, "a photo removed");
   assert.equal(needsDetail(undefined, 2), false, "list without a count keeps the stored row");
+});
+
+test("an activity from before training is returned but never stored", async () => {
+  const old = 11000000001;
+  backend.strava.set(old, {
+    detail: stravaDetail(old, { name: "Old lift", sport_type: "WeightTraining", start_date: "2024-03-31T20:00:00Z", start_date_local: "2024-03-31T16:00:00Z" }),
+    photos: [],
+  });
+  const activity = await syncActivity(athlete, old);
+  assert.equal(activity.name, "Old lift");
+  assert.equal(backend.rows.size, 0);
+  assert.equal(backend.traces.size, 0);
+  assert.equal(backend.calls.filter((c) => c.url.includes("/streams")).length, 0, "no route or graph is fetched for it");
+});
+
+test("isOlderThanMirror is true only for ids below every mirrored one, and asks Strava nothing", async () => {
+  assert.equal(await isOlderThanMirror(5), false, "an empty mirror rules nothing out");
+  seedRow([]);
+  assert.equal(await isOlderThanMirror(ID - 1), true);
+  assert.equal(await isOlderThanMirror(ID), false);
+  assert.equal(await isOlderThanMirror(ID + 1), false);
+  assert.equal(backend.calls.filter((c) => c.url.includes("strava.com")).length, 0);
 });

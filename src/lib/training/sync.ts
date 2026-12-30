@@ -22,6 +22,8 @@ import { TRACE_VERSION, buildTrace } from "./trace";
 
 /** Training starts here; nothing earlier is synced. */
 export const TRAINING_START = new Date("2026-11-02T00:00:00Z");
+/** The same day as a local date, for a single activity's own `date`. */
+const TRAINING_START_DAY = TRAINING_START.toISOString().slice(0, 10);
 
 export interface SyncStats {
   athlete: string;
@@ -138,11 +140,28 @@ export async function deleteActivity(id: number | string): Promise<void> {
   if (error) throw error;
 }
 
-/** Fetch one activity in full (detail + photos) and store it. */
+/**
+ * True for an id lower than every mirrored one. Strava numbers activities in
+ * upload order, so it was uploaded before training started and the site has
+ * nothing to update. The webhook asks before spending Strava requests: a bulk
+ * edit of old activities sends it hundreds of events.
+ */
+export async function isOlderThanMirror(id: number): Promise<boolean> {
+  const { data, error } = await db().from("activities").select("id").order("id", { ascending: true }).limit(1);
+  if (error) throw error;
+  const oldest = (data as { id: number }[] | null)?.[0];
+  return oldest !== undefined && id < Number(oldest.id);
+}
+
+/**
+ * Fetch one activity in full (detail + photos) and store it. One from before
+ * training started is returned but not stored, unless it is mirrored already.
+ */
 export async function syncActivity(athlete: AthleteRow, id: number | string): Promise<Activity> {
   const token = await getValidToken(athlete);
   const { detail, photos } = await getActivity(token, id);
   const activity = normalizeActivity(athlete.slug, detail, photos, true);
+  if (activity.date < TRAINING_START_DAY && !(await readPhotoState(Number(id)))) return activity;
   await upsertActivity(activity, detail);
   try {
     await syncTrace(token, detail);
