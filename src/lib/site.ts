@@ -63,12 +63,13 @@ export const site = {
   /**
    * "Why I'm doing this" video on the letter. Paste any YouTube link (watch,
    * youtu.be or Shorts); leave it empty to hide the section. Set `vertical`
-   * for a 9:16 Short.
+   * for a 9:16 Short. `poster` is the cover in /public; empty uses YouTube's.
    */
   video: {
-    url: "" as string,
+    url: "https://youtube.com/shorts/mBtkydg5H4I" as string,
     title: "Why I'm doing this",
-    vertical: false as boolean,
+    vertical: true as boolean,
+    poster: "/why-video-poster.jpg" as string,
   },
   charity: {
     name: "The IRONMAN Foundation",

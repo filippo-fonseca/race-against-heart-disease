@@ -8,7 +8,18 @@ import { useState } from "react";
  * and a button, so nothing from YouTube runs and no cookies are set; on play
  * it swaps in the privacy-enhanced (youtube-nocookie) player and starts it.
  */
-export function YouTubeLite({ id, title, vertical = false }: { id: string; title: string; vertical?: boolean }) {
+export function YouTubeLite({
+  id,
+  title,
+  vertical = false,
+  poster,
+}: {
+  id: string;
+  title: string;
+  vertical?: boolean;
+  /** Cover image in /public. Falls back to YouTube's own thumbnail. */
+  poster?: string;
+}) {
   const [playing, setPlaying] = useState(false);
   const aspect = vertical ? "aspect-[9/16] max-w-[360px]" : "aspect-video max-w-[720px]";
 
@@ -31,13 +42,14 @@ export function YouTubeLite({ id, title, vertical = false }: { id: string; title
           className="group absolute inset-0 h-full w-full"
         >
           <Image
-            src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`}
+            src={poster || `https://i.ytimg.com/vi/${id}/hqdefault.jpg`}
             alt=""
             fill
             sizes={vertical ? "360px" : "(min-width: 768px) 720px, 100vw"}
-            className="object-cover opacity-90 transition-[opacity,transform] duration-500 group-hover:scale-[1.02] group-hover:opacity-100"
+            className={`object-cover transition-[opacity,transform] duration-500 group-hover:scale-[1.02] ${poster ? "" : "opacity-90 group-hover:opacity-100"}`}
           />
-          <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-ink/55 via-transparent to-transparent" />
+          {/* A poster carries its own title, so it needs no scrim or label. */}
+          {!poster && <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent" />}
           {/* Outer span centers; inner span carries the glow (cta-glow sets its own position). */}
           <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
             <span className="cta-glow flex h-16 w-16 items-center justify-center rounded-full text-white group-hover:scale-105">
@@ -46,7 +58,7 @@ export function YouTubeLite({ id, title, vertical = false }: { id: string; title
               </svg>
             </span>
           </span>
-          <span className="label absolute bottom-3 left-4 !text-white/90">{title}</span>
+          {!poster && <span className="label absolute bottom-3 left-4 !text-white/90">{title}</span>}
         </button>
       )}
     </div>
